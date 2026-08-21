@@ -1,0 +1,225 @@
+# 11 — Implementacioni plan
+
+## Pravila plana
+
+Ovo je redosled budućeg rada, ne evidencija već implementiranog backend-a.
+Svaka faza dobija zaseban mali PR gde je praktično. Sledeća faza ne počinje dok
+zavisnosti i verification prethodne faze nisu zadovoljeni.
+
+## 1. Potvrda lokalne strukture
+
+- **Cilj:** zaključati odluku da frontend ostaje u root-u, a backend ide u
+  `backend/`.
+- **Fajlovi:** `docs/01-local-project-analysis.md`, `README.md`, `AGENTS.md`.
+- **Zavisnosti:** postojeći Figma Make/Vite projekat.
+- **Testovi:** nema code testa; read-only strukturalna provera.
+- **Verifikacija:** `pnpm install --frozen-lockfile` i `pnpm build` sa Node 22
+  kada se odobri generisanje build output-a.
+- **Commit:** `docs(project): confirm local repository structure`.
+
+## 2. Git inicijalizacija
+
+- **Cilj:** kreirati lokalni Git repository sa `main` granom i čistim initial
+  snapshot-om.
+- **Fajlovi:** `.gitignore`, `.gitattributes`, svi odobreni source/docs fajlovi.
+- **Zavisnosti:** potvrda korisnika, Git LFS odluka i secret pregled.
+- **Testovi:** `git diff --cached --check`; ručna secret/build-artifact provera.
+- **Verifikacija:** `git status --short`, branch `main`, bez remote-a dok nije
+  posebno odobren.
+- **Commit:** `chore: initialize BakiniRecepti repository`.
+
+## 3. Osnovna dokumentacija
+
+- **Cilj:** omogućiti onboarding i jasan contribution/security proces.
+- **Fajlovi:** `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `CHANGELOG.md`,
+  `docs/*`, `.github/*`.
+- **Zavisnosti:** potvrđeni product/repository naziv i license odluka.
+- **Testovi:** link/path pregled i Markdown lint tek ako se odobri tooling.
+- **Verifikacija:** sve komande/status tvrdnje odgovaraju stvarnom repository-ju.
+- **Commit:** `docs: add project planning and contribution guides`.
+
+## 4. Spring Boot backend skeleton
+
+- **Cilj:** minimalna buildable aplikacija bez poslovne implementacije.
+- **Fajlovi:** `backend/pom.xml`, `backend/mvnw*`, `.mvn/wrapper/*`, application
+  class, minimalni `application.yml`, početni context test.
+- **Zavisnosti:** potvrđena Spring Boot/Java compatibility matrica i groupId.
+- **Testovi:** context load bez spoljne produkcione baze; Maven Wrapper smoke.
+- **Verifikacija:** `backend/mvnw verify`, reproducibilno na čistoj mašini.
+- **Commit:** `feat(backend): initialize Spring Boot service`.
+
+## 5. PostgreSQL i Docker Compose
+
+- **Cilj:** lokalna ciljna baza sa healthcheck-om.
+- **Fajlovi:** `docker-compose.yml`, `.env.example`, backend datasource config.
+- **Zavisnosti:** Docker, potvrđen PostgreSQL image/version.
+- **Testovi:** connection smoke kroz integration test, ne ručni credential u kodu.
+- **Verifikacija:** `docker compose config`, `up -d postgres`, healthy status i
+  kontrolisano `down` bez brisanja volume-a.
+- **Commit:** `chore(dev): configure local PostgreSQL service`.
+
+## 6. Environment konfiguracija
+
+- **Cilj:** `local`, `test`, `prod` profili bez tajni u repository-ju.
+- **Fajlovi:** `application.yml`, profile fajlovi, typed configuration properties,
+  `.env.example`, config testovi.
+- **Zavisnosti:** datasource, CORS i deployment pretpostavke.
+- **Testovi:** missing required prod variable; local defaults; config binding.
+- **Verifikacija:** startup po profilima, logovi bez credentials.
+- **Commit:** `chore(config): add application profiles and environment contract`.
+
+## 7. Database migrations
+
+- **Cilj:** Flyway schema za users, categories, ingredients, recipes, steps,
+  ingredient lines i favorites.
+- **Fajlovi:** `backend/src/main/resources/db/migration/V*__*.sql`.
+- **Zavisnosti:** potvrđeni auth/ownership, duplicate title i unit zahtevi.
+- **Testovi:** prazna PostgreSQL migracija, seed categories, constraints i JPA
+  validation.
+- **Verifikacija:** `mvnw verify`; Flyway schema history bez checksum greške.
+- **Commit:** `feat(db): add initial PostgreSQL schema migrations`.
+
+## 8. Domain modeli
+
+- **Cilj:** entities/enums sa invariant-ima i bez HTTP coupling-a.
+- **Fajlovi:** `recipe/domain`, `ingredient/domain`, `category/domain`,
+  `user/domain`.
+- **Zavisnosti:** migrations i JPA mapping odluke.
+- **Testovi:** entity/value behavior, normalization, ordered children, version.
+- **Verifikacija:** JPA mappings validiraju schema-u na PostgreSQL-u.
+- **Commit:** `feat(domain): add recipe and user domain models`.
+
+## 9. Repositories
+
+- **Cilj:** persistence queries za ownership, filters, projections i details.
+- **Fajlovi:** module `infrastructure/*Repository`, specification/query helpers.
+- **Zavisnosti:** entities, indexes, pagination contract.
+- **Testovi:** PostgreSQL repository testovi za kombinovane filtere, duplicate
+  join rezultat, favorite flag i stable sort.
+- **Verifikacija:** query plans/reprezentativni query count; nema N+1 u listi.
+- **Commit:** `feat(persistence): add PostgreSQL repositories and recipe queries`.
+
+## 10. Services
+
+- **Cilj:** application use-case-ovi i transaction boundaries.
+- **Fajlovi:** module `application` services, exceptions i public module API.
+- **Zavisnosti:** repositories, clock/security principal abstraction.
+- **Testovi:** unit testovi za create/update/delete, ownership, categories,
+  normalization i favorite idempotency.
+- **Verifikacija:** service suite i transakcioni integration scenariji.
+- **Commit:** `feat(recipe): implement recipe application services`.
+
+## 11. DTO modeli i mappers
+
+- **Cilj:** stabilan API boundary nezavisan od JPA entities.
+- **Fajlovi:** module `api/*Request`, `*Response`, ručni mapper-i, shared page DTO.
+- **Zavisnosti:** OpenAPI schema i service results.
+- **Testovi:** null/enum/time/category/ingredient/step mapping; no entity leak.
+- **Verifikacija:** response fixtures validiraju OpenAPI contract.
+- **Commit:** `feat(api): add recipe DTOs and explicit mappers`.
+
+## 12. Controllers
+
+- **Cilj:** izložiti `/api/v1` CRUD/list/category/ingredient/favorite endpoint-e.
+- **Fajlovi:** module controllers i route config.
+- **Zavisnosti:** services, DTOs, security principal.
+- **Testovi:** MockMvc happy path, status/header/body, pagination/query parsing.
+- **Verifikacija:** OpenAPI primeri prolaze prema stvarnom endpoint-u.
+- **Commit:** `feat(api): expose recipe and favorite endpoints`.
+
+## 13. Validation i error handling
+
+- **Cilj:** Bean Validation i konzistentan RFC 9457 Problem Details.
+- **Fajlovi:** validation annotations/validators, `common/api` advice i problem
+  model, exception mapping.
+- **Zavisnosti:** potvrđen status/code contract.
+- **Testovi:** boundary matrica, malformed JSON, 401/404/409/422/500, no leaks.
+- **Verifikacija:** svi error response-i imaju content type, code i trace ID.
+- **Commit:** `feat(api): add validation and problem details handling`.
+
+## 14. OpenAPI dokumentacija
+
+- **Cilj:** generated i committed contract bez divergence-a.
+- **Fajlovi:** springdoc config/annotations, `docs/openapi.yaml`, API docs.
+- **Zavisnosti:** stabilni controllers/DTOs.
+- **Testovi:** schema validation i contract diff; representative example test.
+- **Verifikacija:** Swagger UI samo u dozvoljenim profilima; spec bez internih
+  modela i tajni.
+- **Commit:** `docs(api): publish and verify OpenAPI contract`.
+
+## 15. Frontend–backend integracija
+
+- **Cilj:** zameniti in-memory data sa typed API client-om bez regresije UI-ja.
+- **Fajlovi:** budući `src/api/*`, domain/UI adapteri, auth context, komponentni
+  loading/error states; kontrolisane izmene `src/App.tsx` ili refactor u module.
+- **Zavisnosti:** backend API, CORS, auth UI odluka.
+- **Testovi:** mapper/contract, loading/error/empty, favorite rollback, auth
+  expiration, create form errors.
+- **Verifikacija:** postojeći home/recipes/detail/add/search/pantry/profile tokovi
+  koriste realne persistence podatke i preživljavaju refresh.
+- **Commit:** `feat(frontend): integrate versioned recipes API`.
+
+## 16. Unit testovi
+
+- **Cilj:** zatvoriti service i mapper branch-e pre integration finalizacije.
+- **Fajlovi:** `backend/src/test/java/**/**/*Test.java`.
+- **Zavisnosti:** services i test fixtures.
+- **Testovi:** svi business edge cases iz `08-testing-strategy.md`.
+- **Verifikacija:** `mvnw test`, JaCoCo service prag i bez flaky testova.
+- **Commit:** `test(recipe): cover service and mapper behavior`.
+
+## 17. Integration testovi
+
+- **Cilj:** dokazati API + security + Flyway + PostgreSQL tokove.
+- **Fajlovi:** `*IT`, Testcontainers config/fixtures, Failsafe config.
+- **Zavisnosti:** Docker i kompletni critical endpoint-i.
+- **Testovi:** register/login, recipe CRUD/search, ownership, favorites, cascade,
+  migrations, readiness.
+- **Verifikacija:** `mvnw verify` na čistom Docker okruženju i u CI-u.
+- **Commit:** `test(integration): verify critical PostgreSQL API workflows`.
+
+## 18. GitHub Actions CI
+
+- **Cilj:** required reproducible frontend/backend checks.
+- **Fajlovi:** `.github/workflows/ci.yml`, eventualni report config.
+- **Zavisnosti:** GitHub repository i stabilne scripts/wrapper komande.
+- **Testovi:** PR sa namerno failing testom u kontrolisanoj grani; artifact check.
+- **Verifikacija:** frontend-build/backend-verify stabilno prolaze i postaju
+  branch protection required checks.
+- **Commit:** `ci: verify frontend and backend on pull requests`.
+
+## 19. Security hardening
+
+- **Cilj:** finalizovati authentication, authorization, CORS, cookies/tokens,
+  rate limiting, headers i secret handling.
+- **Fajlovi:** Spring Security config, auth services/store, CORS config, security
+  tests, deployment docs.
+- **Zavisnosti:** HTTPS/topologija/domen i auth ADR potvrda.
+- **Testovi:** pozitivni/negativni auth, cross-user access, refresh reuse, logout,
+  CORS/CSRF, disabled account i no-secret logs.
+- **Verifikacija:** threat-model checklist, dependency scan i production profile
+  smoke bez default password-a.
+- **Commit:** `feat(auth): harden authentication and authorization boundaries`.
+
+## 20. Cleanup i release priprema
+
+- **Cilj:** ukloniti mock/fallback ponašanje, zatvoriti dokumentacione razlike i
+  pripremiti prvi release/deployment.
+- **Fajlovi:** README, CHANGELOG, OpenAPI, deployment config/docs, version metadata.
+- **Zavisnosti:** svi MVP acceptance kriterijumi i potvrđen deployment.
+- **Testovi:** full `pnpm build`, frontend tests, `mvnw verify`, migration/restore
+  rehearsal i ručni acceptance smoke.
+- **Verifikacija:** clean checkout reproducibility, CI green, nema open critical
+  rizika, tagged release plan i rollback uputstvo.
+- **Commit:** `chore(release): prepare BakiniRecepti MVP`.
+
+## Predložene tačke potvrde korisnika
+
+Pre faze 4: Java/Spring verzije, auth MVP i package/repository naziv.
+
+Pre faze 7: schema otvorena pitanja (ownership, duplicate title, units, tags).
+
+Pre faze 15: dozvola za menjanje postojećeg frontenda i auth UX odluka.
+
+Pre faze 19/20: deployment provider, domen, secret manager, backup i repository
+visibility/license.

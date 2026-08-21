@@ -1,0 +1,47 @@
+name: Bug report
+description: Prijavi reproduktivan problem u aplikaciji ili razvojnim alatima.
+title: "bug: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: Hvala na prijavi. Ne unosite lozinke, tokene ili lične podatke.
+  - type: textarea
+    id: description
+    attributes:
+      label: Opis
+      description: Šta se dogodilo i šta ste očekivali?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Koraci za reprodukciju
+      placeholder: |
+        1. Otvori...
+        2. Izaberi...
+        3. Primeti...
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Okruženje
+      description: Browser/OS, frontend ili backend profil i relevantna verzija.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Logovi ili snimci
+      description: Uklonite tajne i lične podatke pre dodavanja.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Provera
+      options:
+        - label: Pretražio/la sam postojeće issue-e.
+          required: true
+        - label: Priloženi sadržaj ne sadrži tajne ili lične podatke.
+          required: true

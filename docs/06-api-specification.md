@@ -1,0 +1,343 @@
+# 06 — API specifikacija
+
+## Status i kompatibilnost
+
+Ovo je planirani contract; backend još ne postoji. Frontend trenutno nema
+stvarne API pozive, pa ne postoji legacy endpoint koji mora biti očuvan.
+
+Base path: `/api/v1`
+
+Content types:
+
+- request/response: `application/json`;
+- error: `application/problem+json`;
+- budući image upload: `multipart/form-data`.
+
+Privatni endpoint-i koriste `Authorization: Bearer <access-token>`. Konačna
+token/cookie topologija ostaje uslovljena deployment odlukom.
+
+## Frontend mapping
+
+Backend contract koristi normalizovane, jezički neutralne vrednosti. Budući
+frontend API adapter mapira:
+
+| Trenutni frontend | API | Mapiranje |
+| --- | --- | --- |
+| `id: number` | `id: int64` | direktno dok ID ostaje unutar JS safe integer opsega |
+| `category: string` | `category: {id,name,slug}` | `category.name` |
+| `time: "45 min"` | `prepTimeMinutes: 45` | formatirati `${n} min` u UI-ju |
+| `image` | `imageUrl` | rename/null fallback |
+| `ingredients: string[]` | structured ingredient lines | format quantity + unit + name + note |
+| `steps: string[]` | `{position,instruction}[]` | sortirati po position i uzeti instruction |
+| `favorite` | `isFavorite` | rename |
+| `Lako/Srednje/Teško` | `EASY/MEDIUM/HARD` | localization mapa |
+
+Direktno vraćanje trenutnog presentation modela iz backend-a nije preporučeno,
+jer bi database i API trajno vezalo za srpski tekst i nestrukturisane sastojke.
+
+## Zajednički modeli
+
+### CategoryResponse
+
+```json
+{ "id": 1, "name": "Glavno jelo", "slug": "glavno-jelo" }
+```
+
+### RecipeIngredientResponse
+
+```json
+{
+  "ingredientId": 12,
+  "name": "beli pasulj",
+  "quantity": 500.000,
+  "unit": "g",
+  "note": "potopljen preko noći",
+  "position": 1
+}
+```
+
+`quantity`, `unit` i `note` mogu biti `null`, na primer „so po ukusu“.
+
+### RecipeStepResponse
+
+```json
+{ "position": 1, "instruction": "Potopiti pasulj preko noći." }
+```
+
+### RecipeDetailResponse
+
+```json
+{
+  "id": 42,
+  "title": "Pasulj sa suvim mesom",
+  "description": null,
+  "category": { "id": 1, "name": "Glavno jelo", "slug": "glavno-jelo" },
+  "prepTimeMinutes": 90,
+  "servings": 6,
+  "difficulty": "MEDIUM",
+  "imageUrl": "https://images.example.test/pasulj.jpg",
+  "ingredients": [],
+  "steps": [],
+  "isFavorite": true,
+  "createdAt": "2026-08-22T10:00:00Z",
+  "updatedAt": "2026-08-22T10:00:00Z",
+  "version": 0
+}
+```
+
+### CreateRecipeRequest
+
+```json
+{
+  "title": "Pasulj sa suvim mesom",
+  "description": null,
+  "categoryId": 1,
+  "prepTimeMinutes": 90,
+  "servings": 6,
+  "difficulty": "MEDIUM",
+  "imageUrl": null,
+  "ingredients": [
+    { "name": "beli pasulj", "quantity": 500, "unit": "g", "note": null, "position": 1 }
+  ],
+  "steps": [
+    { "position": 1, "instruction": "Potopiti pasulj preko noći." }
+  ]
+}
+```
+
+### UpdateRecipeRequest
+
+Ima ista poslovna polja kao create i obavezno `version` polje. `PUT` predstavlja
+potpunu zamenu editabilnog recipe sadržaja. Izostavljen obavezan atribut je
+validation greška, ne zahtev da se zadrži stara vrednost.
+
+### PageResponse
+
+```json
+{
+  "content": [],
+  "page": 0,
+  "size": 20,
+  "totalElements": 0,
+  "totalPages": 0,
+  "first": true,
+  "last": true,
+  "sort": "createdAt,desc"
+}
+```
+
+### Problem Details
+
+```json
+{
+  "type": "https://api.example.test/problems/validation",
+  "title": "Validation failed",
+  "status": 422,
+  "detail": "Request contains invalid fields.",
+  "instance": "/api/v1/recipes",
+  "code": "VALIDATION_FAILED",
+  "fieldErrors": [
+    { "field": "prepTimeMinutes", "message": "must be greater than 0" }
+  ],
+  "traceId": "01J...",
+  "timestamp": "2026-08-22T10:00:00Z"
+}
+```
+
+## Recipe endpoint-i
+
+### `GET /recipes`
+
+Vraća recipes vidljive autentifikovanom korisniku.
+
+Query parametri:
+
+| Parametar | Tip/default | Pravilo |
+| --- | --- | --- |
+| `q` | string | title/category/ingredient search, max 100 |
+| `category` | slug | active category slug |
+| `difficulty` | enum | `EASY`, `MEDIUM`, `HARD` |
+| `minPrepTime` | integer | najmanje 1 |
+| `maxPrepTime` | integer | najmanje 1; >= min |
+| `ingredient` | string | normalized ingredient search, max 100 |
+| `favorite` | boolean | samo recipes favorite-ovane od trenutnog user-a |
+| `sort` | string | allowlist: `createdAt`, `updatedAt`, `title`, `prepTime`; asc/desc |
+| `page` | integer, 0 | >= 0 |
+| `size` | integer, 20 | 1–100 |
+
+Response: `200 PageResponse<RecipeSummaryResponse>`.
+
+Greške: `400` za malformed/unsupported query, `401` bez validnog identiteta.
+
+### `GET /recipes/{id}`
+
+Path `id`: positive int64.
+
+Response: `200 RecipeDetailResponse`.
+
+Greške: `400` malformed ID, `401`, `404` ako recipe ne postoji ili nije vidljiv.
+
+### `POST /recipes`
+
+Body: `CreateRecipeRequest`.
+
+Response: `201 RecipeDetailResponse`, header `Location: /api/v1/recipes/{id}`.
+
+Validacije:
+
+- title 1–160 nakon trimovanja;
+- description najviše 2000;
+- category mora postojati i biti aktivna;
+- prep time 1–10080 minuta;
+- servings 1–1000;
+- validna difficulty;
+- image URL null ili HTTPS, najviše 2048;
+- 1–200 ingredients i 1–100 steps;
+- unique, kontinuirane positions od 1;
+- ingredient name 1–120; quantity > 0 ako postoji; unit najviše 32; note 255;
+- instruction 1–2000.
+
+Greške: `400` malformed JSON, `401`, `404` za nepostojeću category ako se taj
+stil usvoji, `422` validation/semantic error, `409` samo za potvrđen konflikt.
+
+### `PUT /recipes/{id}`
+
+Body: `UpdateRecipeRequest`, uključujući trenutni `version`.
+
+Response: `200 RecipeDetailResponse`.
+
+Greške: `400`, `401`, `404`, `409` za stale version, `422`.
+
+Authorization: samo owner ili buduća eksplicitna admin dozvola. Za tuđ privatni
+recipe vraća se `404` radi smanjenja enumeration-a.
+
+### `DELETE /recipes/{id}`
+
+Response: `204`, bez body-ja. Recipe children i favorites brišu se database
+cascade pravilima. Image object cleanup, kada upload postoji, mora biti pouzdan i
+idempotentan.
+
+Greške: `401`, `404`, opciono `409` ako resource trenutno ne može biti obrisan.
+
+## Category i ingredient endpoint-i
+
+### `GET /categories`
+
+Vraća aktivne kategorije sortirane po display name-u.
+
+Response: `200 CategoryResponse[]`. Može biti javan da login/register UI unapred
+učita metadata; odluku finalizovati sa security konfiguracijom.
+
+### `GET /ingredients`
+
+Query: `q`, `page`, `size`. Response:
+`200 PageResponse<IngredientSummaryResponse>`.
+
+Koristi se za autocomplete i pantry. `q` je max 100, `size` max 100. Statusi:
+`200`, `400`, `401` ako katalog nije javno dostupan.
+
+## Favorite endpoint-i
+
+### `GET /me/favorites`
+
+Query: standardni `page`, `size`, `sort`. Response:
+`200 PageResponse<RecipeSummaryResponse>`. Zahteva auth.
+
+### `PUT /me/favorites/{recipeId}`
+
+Idempotentno dodaje favorite. Nema request body. Response `204`, uključujući
+slučaj kada veza već postoji. Greške: `401`, `404` za nepostojeći/nevidljiv
+recipe.
+
+### `DELETE /me/favorites/{recipeId}`
+
+Idempotentno uklanja favorite. Response `204` i kada veza već ne postoji.
+Greške: `401`; `404` samo ako policy želi da razlikuje nepostojeći recipe, ali
+preporuka je idempotentni `204` za poznat/odsutan favorite link.
+
+## Auth i user endpoint-i
+
+### `POST /auth/register`
+
+```json
+{
+  "email": "korisnik@example.test",
+  "displayName": "Marija Petrović",
+  "password": "<user-supplied>"
+}
+```
+
+Response: `201 AuthResponse`. Statusi: `400`, `409` duplicate normalized email,
+`422`, `429`.
+
+Password se nikad ne vraća ili loguje. Konkretna password politika mora biti
+usklađena sa UX-om; server mora dozvoliti password manager paste i dovoljno dugu
+passphrase.
+
+### `POST /auth/login`
+
+Body: email + password. Response `200 AuthResponse`; invalid credentials uvek
+daju generic `401`; rate limit `429`. Odgovor ne sme otkriti da li email postoji.
+
+### `POST /auth/refresh`
+
+Koristi refresh credential po finalnoj cookie/token odluci. Response `200` sa
+novim kratkotrajnim access token-om i rotiranim refresh credential-om. Greške:
+`401`, `429`.
+
+### `POST /auth/logout`
+
+Invalidira refresh session/token kada je server-side revocation podržan i briše
+cookie. Response `204`; operacija je idempotentna.
+
+### `GET /me`
+
+Response `200` sa `id`, `email`, `displayName`, `role`, `createdAt`; zahteva
+auth. Ne vraća password hash, token metadata ili interne security flagove.
+
+## Pantry suggestions — kasnija faza
+
+### `POST /recipe-suggestions`
+
+```json
+{
+  "ingredientIds": [1, 2, 3],
+  "page": 0,
+  "size": 20
+}
+```
+
+Response `200` sa recipe summary, `matchedCount`, `totalCount`, `matchPercent` i
+missing ingredients. Statusi: `400`, `401`, `422`. Tie-break mora biti
+determinističan.
+
+## Image upload — kasnija faza
+
+### `POST /recipes/{id}/image`
+
+Multipart field `file`. Response `201 ImageResponse`. Statusi: `400`, `401`,
+`404`, `413`, `415`, `422`, `503` za privremeni storage problem. Authorization
+je ownership; original filename nije storage key.
+
+### `DELETE /recipes/{id}/image`
+
+Idempotentno uklanjanje primarne slike: `204`, uz ownership proveru.
+
+## Health endpoint-i
+
+- `GET /actuator/health/liveness`: `200`/`503`.
+- `GET /actuator/health/readiness`: `200`/`503`, uključuje database readiness.
+
+Javni response prikazuje samo minimalan status. Detalji component-a nisu javni.
+
+## HTTP i caching pravila
+
+- Timestamp-i su UTC ISO-8601.
+- IDs su JSON integers dok se koriste `BIGINT`; backend mora sprečiti vrednosti
+  izvan JavaScript safe integer opsega ili preći na string ID contract pre toga.
+- `ETag` može kasnije zameniti body `version`, ali se ne uvodi paralelno bez
+  jasne client strategije.
+- Authenticated user-specific response-i ne smeju biti keširani kao public.
+- `Location` je obavezan za create response.
+- Collection empty state je `200` sa praznim `content`, ne `404`.
+- DELETE/favorite `204` nema response body.

@@ -1,0 +1,1025 @@
+openapi: 3.0.3
+info:
+  title: BakiniRecepti API
+  version: 0.1.0-planned
+  description: |
+    Planning contract for the BakiniRecepti backend. The backend is not yet
+    implemented. Core endpoints are targeted for the MVP; suggestion and image
+    upload endpoints are explicitly marked as later-phase work.
+servers:
+  - url: http://localhost:8080
+    description: Local development
+tags:
+  - name: Auth
+  - name: Users
+  - name: Recipes
+  - name: Categories
+  - name: Ingredients
+  - name: Favorites
+  - name: Suggestions
+  - name: Images
+  - name: Health
+security:
+  - bearerAuth: []
+paths:
+  /api/v1/auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a user
+      security: []
+      operationId: register
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: User registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      summary: Authenticate a user
+      security: []
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Authenticated
+          headers:
+            Set-Cookie:
+              description: Planned HttpOnly refresh credential cookie.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+  /api/v1/auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Rotate refresh credential and issue an access token
+      security:
+        - refreshCookie: []
+      operationId: refreshAccessToken
+      responses:
+        "200":
+          description: Token refreshed
+          headers:
+            Set-Cookie:
+              description: Rotated HttpOnly refresh credential cookie.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Revoke the current refresh session
+      security:
+        - bearerAuth: []
+        - refreshCookie: []
+      operationId: logout
+      responses:
+        "204":
+          description: Logged out or session already absent
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/v1/me:
+    get:
+      tags: [Users]
+      summary: Get the current user profile
+      operationId: getCurrentUser
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/v1/recipes:
+    get:
+      tags: [Recipes]
+      summary: List and search visible recipes
+      operationId: listRecipes
+      parameters:
+        - $ref: "#/components/parameters/SearchQuery"
+        - $ref: "#/components/parameters/CategorySlug"
+        - $ref: "#/components/parameters/DifficultyQuery"
+        - $ref: "#/components/parameters/MinPrepTime"
+        - $ref: "#/components/parameters/MaxPrepTime"
+        - $ref: "#/components/parameters/IngredientQuery"
+        - $ref: "#/components/parameters/FavoriteQuery"
+        - $ref: "#/components/parameters/RecipeSort"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+      responses:
+        "200":
+          description: Recipe page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecipePage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [Recipes]
+      summary: Create a recipe
+      operationId: createRecipe
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRecipeRequest"
+      responses:
+        "201":
+          description: Recipe created
+          headers:
+            Location:
+              description: URI of the new recipe
+              schema:
+                type: string
+                format: uri-reference
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecipeDetail"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /api/v1/recipes/{recipeId}:
+    parameters:
+      - $ref: "#/components/parameters/RecipeId"
+    get:
+      tags: [Recipes]
+      summary: Get a recipe
+      operationId: getRecipe
+      responses:
+        "200":
+          description: Recipe detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecipeDetail"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags: [Recipes]
+      summary: Replace editable recipe content
+      operationId: updateRecipe
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateRecipeRequest"
+      responses:
+        "200":
+          description: Recipe updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecipeDetail"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    delete:
+      tags: [Recipes]
+      summary: Delete a recipe
+      operationId: deleteRecipe
+      responses:
+        "204":
+          description: Recipe deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /api/v1/categories:
+    get:
+      tags: [Categories]
+      summary: List active categories
+      security: []
+      operationId: listCategories
+      responses:
+        "200":
+          description: Active categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
+  /api/v1/ingredients:
+    get:
+      tags: [Ingredients]
+      summary: Search the ingredient catalog
+      operationId: listIngredients
+      parameters:
+        - $ref: "#/components/parameters/SearchQuery"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+      responses:
+        "200":
+          description: Ingredient page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IngredientPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/v1/me/favorites:
+    get:
+      tags: [Favorites]
+      summary: List the current user's favorite recipes
+      operationId: listFavorites
+      parameters:
+        - $ref: "#/components/parameters/RecipeSort"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+      responses:
+        "200":
+          description: Favorite recipe page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecipePage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/v1/me/favorites/{recipeId}:
+    parameters:
+      - $ref: "#/components/parameters/RecipeId"
+    put:
+      tags: [Favorites]
+      summary: Add a favorite idempotently
+      operationId: addFavorite
+      responses:
+        "204":
+          description: Favorite exists
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Favorites]
+      summary: Remove a favorite idempotently
+      operationId: removeFavorite
+      responses:
+        "204":
+          description: Favorite is absent
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/v1/recipe-suggestions:
+    post:
+      tags: [Suggestions]
+      summary: Rank recipes for available ingredients
+      description: Later phase; not required for the first backend increment.
+      x-implementation-phase: later
+      operationId: suggestRecipes
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SuggestionRequest"
+      responses:
+        "200":
+          description: Ranked suggestions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuggestionPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+  /api/v1/recipes/{recipeId}/image:
+    parameters:
+      - $ref: "#/components/parameters/RecipeId"
+    post:
+      tags: [Images]
+      summary: Upload a primary recipe image
+      description: Later phase; requires an approved object-storage decision.
+      x-implementation-phase: later
+      operationId: uploadRecipeImage
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "201":
+          description: Image stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImageResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "415":
+          $ref: "#/components/responses/UnsupportedMediaType"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+    delete:
+      tags: [Images]
+      summary: Remove the primary recipe image
+      description: Later phase.
+      x-implementation-phase: later
+      operationId: deleteRecipeImage
+      responses:
+        "204":
+          description: Primary image is absent
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /actuator/health/liveness:
+    get:
+      tags: [Health]
+      summary: Liveness probe
+      security: []
+      operationId: liveness
+      responses:
+        "200":
+          $ref: "#/components/responses/HealthUp"
+        "503":
+          $ref: "#/components/responses/HealthDown"
+  /actuator/health/readiness:
+    get:
+      tags: [Health]
+      summary: Readiness probe
+      security: []
+      operationId: readiness
+      responses:
+        "200":
+          $ref: "#/components/responses/HealthUp"
+        "503":
+          $ref: "#/components/responses/HealthDown"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: refresh_token
+  parameters:
+    RecipeId:
+      name: recipeId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    SearchQuery:
+      name: q
+      in: query
+      schema:
+        type: string
+        maxLength: 100
+    CategorySlug:
+      name: category
+      in: query
+      schema:
+        type: string
+        maxLength: 120
+    DifficultyQuery:
+      name: difficulty
+      in: query
+      schema:
+        $ref: "#/components/schemas/Difficulty"
+    MinPrepTime:
+      name: minPrepTime
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 10080
+    MaxPrepTime:
+      name: maxPrepTime
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 10080
+    IngredientQuery:
+      name: ingredient
+      in: query
+      schema:
+        type: string
+        maxLength: 100
+    FavoriteQuery:
+      name: favorite
+      in: query
+      schema:
+        type: boolean
+    RecipeSort:
+      name: sort
+      in: query
+      schema:
+        type: string
+        default: createdAt,desc
+        enum:
+          - createdAt,asc
+          - createdAt,desc
+          - updatedAt,asc
+          - updatedAt,desc
+          - title,asc
+          - title,desc
+          - prepTime,asc
+          - prepTime,desc
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    Size:
+      name: size
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+  responses:
+    BadRequest:
+      description: Malformed JSON, parameter, or unsupported query value
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Unauthorized:
+      description: Authentication is missing or invalid
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    NotFound:
+      description: Resource does not exist or is not visible to the user
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Conflict:
+      description: Optimistic-lock or confirmed uniqueness conflict
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    ValidationError:
+      description: Request is syntactically valid but violates validation rules
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    TooManyRequests:
+      description: Rate limit exceeded
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    PayloadTooLarge:
+      description: Uploaded file exceeds the configured limit
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    UnsupportedMediaType:
+      description: Uploaded media type is not allowed
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    HealthUp:
+      description: Probe is UP
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Health"
+    HealthDown:
+      description: Probe is DOWN
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Health"
+  schemas:
+    Difficulty:
+      type: string
+      enum: [EASY, MEDIUM, HARD]
+    RegisterRequest:
+      type: object
+      additionalProperties: false
+      required: [email, displayName, password]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 320
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 120
+        password:
+          type: string
+          minLength: 12
+          maxLength: 128
+          writeOnly: true
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 320
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+          writeOnly: true
+    AuthResponse:
+      type: object
+      additionalProperties: false
+      required: [accessToken, tokenType, expiresIn, user]
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+          enum: [Bearer]
+        expiresIn:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Access-token lifetime in seconds.
+        user:
+          $ref: "#/components/schemas/UserResponse"
+    UserResponse:
+      type: object
+      additionalProperties: false
+      required: [id, email, displayName, role, createdAt]
+      properties:
+        id:
+          type: integer
+          format: int64
+        email:
+          type: string
+          format: email
+        displayName:
+          type: string
+        role:
+          type: string
+          enum: [USER, ADMIN]
+        createdAt:
+          type: string
+          format: date-time
+    Category:
+      type: object
+      additionalProperties: false
+      required: [id, name, slug]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        slug:
+          type: string
+    IngredientSummary:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+    IngredientInput:
+      type: object
+      required: [name, position]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        quantity:
+          type: number
+          format: double
+          minimum: 0.001
+          maximum: 9999999.999
+          nullable: true
+        unit:
+          type: string
+          maxLength: 32
+          nullable: true
+        note:
+          type: string
+          maxLength: 255
+          nullable: true
+        position:
+          type: integer
+          minimum: 1
+          maximum: 200
+    RecipeIngredient:
+      allOf:
+        - $ref: "#/components/schemas/IngredientInput"
+        - type: object
+          required: [ingredientId]
+          properties:
+            ingredientId:
+              type: integer
+              format: int64
+    StepInput:
+      type: object
+      additionalProperties: false
+      required: [position, instruction]
+      properties:
+        position:
+          type: integer
+          minimum: 1
+          maximum: 100
+        instruction:
+          type: string
+          minLength: 1
+          maxLength: 2000
+    RecipeBaseInput:
+      type: object
+      required:
+        - title
+        - categoryId
+        - prepTimeMinutes
+        - servings
+        - difficulty
+        - ingredients
+        - steps
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 160
+        description:
+          type: string
+          maxLength: 2000
+          nullable: true
+        categoryId:
+          type: integer
+          format: int64
+          minimum: 1
+        prepTimeMinutes:
+          type: integer
+          minimum: 1
+          maximum: 10080
+        servings:
+          type: integer
+          minimum: 1
+          maximum: 1000
+        difficulty:
+          $ref: "#/components/schemas/Difficulty"
+        imageUrl:
+          type: string
+          format: uri
+          pattern: ^https://
+          maxLength: 2048
+          nullable: true
+        ingredients:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            $ref: "#/components/schemas/IngredientInput"
+        steps:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/StepInput"
+    CreateRecipeRequest:
+      allOf:
+        - $ref: "#/components/schemas/RecipeBaseInput"
+    UpdateRecipeRequest:
+      allOf:
+        - $ref: "#/components/schemas/RecipeBaseInput"
+        - type: object
+          required: [version]
+          properties:
+            version:
+              type: integer
+              format: int64
+              minimum: 0
+    RecipeSummary:
+      type: object
+      required:
+        - id
+        - title
+        - category
+        - prepTimeMinutes
+        - servings
+        - difficulty
+        - isFavorite
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        category:
+          $ref: "#/components/schemas/Category"
+        prepTimeMinutes:
+          type: integer
+        servings:
+          type: integer
+        difficulty:
+          $ref: "#/components/schemas/Difficulty"
+        imageUrl:
+          type: string
+          format: uri
+          nullable: true
+        isFavorite:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    RecipeDetail:
+      allOf:
+        - $ref: "#/components/schemas/RecipeSummary"
+        - type: object
+          required: [ingredients, steps, version]
+          properties:
+            description:
+              type: string
+              nullable: true
+            ingredients:
+              type: array
+              items:
+                $ref: "#/components/schemas/RecipeIngredient"
+            steps:
+              type: array
+              items:
+                $ref: "#/components/schemas/StepInput"
+            version:
+              type: integer
+              format: int64
+    RecipePage:
+      type: object
+      additionalProperties: false
+      required: [content, page, size, totalElements, totalPages, first, last, sort]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecipeSummary"
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+        first:
+          type: boolean
+        last:
+          type: boolean
+        sort:
+          type: string
+    IngredientPage:
+      type: object
+      additionalProperties: false
+      required: [content, page, size, totalElements, totalPages, first, last, sort]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/IngredientSummary"
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+        first:
+          type: boolean
+        last:
+          type: boolean
+        sort:
+          type: string
+    SuggestionRequest:
+      type: object
+      additionalProperties: false
+      required: [ingredientIds]
+      properties:
+        ingredientIds:
+          type: array
+          minItems: 1
+          maxItems: 200
+          uniqueItems: true
+          items:
+            type: integer
+            format: int64
+            minimum: 1
+        page:
+          type: integer
+          minimum: 0
+          default: 0
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+    Suggestion:
+      type: object
+      additionalProperties: false
+      required: [recipe, matchedCount, totalCount, matchPercent, missingIngredients]
+      properties:
+        recipe:
+          $ref: "#/components/schemas/RecipeSummary"
+        matchedCount:
+          type: integer
+        totalCount:
+          type: integer
+        matchPercent:
+          type: integer
+          minimum: 0
+          maximum: 100
+        missingIngredients:
+          type: array
+          items:
+            $ref: "#/components/schemas/IngredientSummary"
+    SuggestionPage:
+      type: object
+      additionalProperties: false
+      required: [content, page, size, totalElements, totalPages, first, last]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/Suggestion"
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+        first:
+          type: boolean
+        last:
+          type: boolean
+    ImageResponse:
+      type: object
+      additionalProperties: false
+      required: [id, url, contentType, byteSize, createdAt]
+      properties:
+        id:
+          type: integer
+          format: int64
+        url:
+          type: string
+          format: uri
+        contentType:
+          type: string
+        byteSize:
+          type: integer
+          format: int64
+        width:
+          type: integer
+          nullable: true
+        height:
+          type: integer
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+    FieldError:
+      type: object
+      additionalProperties: false
+      required: [field, message]
+      properties:
+        field:
+          type: string
+        message:
+          type: string
+    Problem:
+      type: object
+      required: [type, title, status, detail, instance, code, traceId, timestamp]
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+        fieldErrors:
+          type: array
+          items:
+            $ref: "#/components/schemas/FieldError"
+        traceId:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+    Health:
+      type: object
+      additionalProperties: true
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [UP, DOWN, OUT_OF_SERVICE, UNKNOWN]

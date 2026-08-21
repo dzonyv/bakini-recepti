@@ -1,0 +1,22 @@
+name: bakini-recepti
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-recepti}
+      POSTGRES_USER: ${POSTGRES_USER:-recepti_app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-replace-for-local-development}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-recepti_app} -d ${POSTGRES_DB:-recepti}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  postgres-data:

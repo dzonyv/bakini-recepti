@@ -1,0 +1,10 @@
+{
+  "description": "Easily store and organize your favorite recipes with a user-friendly interface designed for all ages, including seniors, ensuring a seamless cooking experience.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

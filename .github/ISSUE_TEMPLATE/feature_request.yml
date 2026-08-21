@@ -1,0 +1,46 @@
+name: Feature request
+description: Predloži funkcionalnost ili poboljšanje.
+title: "feat: "
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem ili potreba
+      description: Koji korisnički ili poslovni problem rešavamo?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Predlog
+      description: Opišite željeno ponašanje, bez vezivanja za implementaciju kada nije neophodno.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      placeholder: |
+        - [ ] Kada..., korisnik može...
+        - [ ] Greška je prikazana kada...
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Oblast
+      options:
+        - frontend
+        - backend
+        - database
+        - security
+        - documentation
+        - CI/infrastructure
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternative i posledice
