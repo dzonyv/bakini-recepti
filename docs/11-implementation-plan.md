@@ -78,6 +78,8 @@ zavisnosti i verification prethodne faze nisu zadovoljeni.
 
 ## 7. Database migrations
 
+> Status: Implementirano na grani `feature/flyway-schema`; pet Flyway migracija je potvrđeno na praznoj PostgreSQL Testcontainers instanci.
+
 - **Cilj:** Flyway schema za users, categories, ingredients, recipes, steps,
   ingredient lines i favorites.
 - **Fajlovi:** `backend/src/main/resources/db/migration/V*__*.sql`.
