@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: bakini-recepti-backend
+  main:
+    banner-mode: "off"
+
+server:
+  shutdown: graceful
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true

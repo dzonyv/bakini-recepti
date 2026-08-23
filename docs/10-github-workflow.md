@@ -75,9 +75,7 @@ Committed `.github/workflows/ci.yml` trenutno:
    `mvnw verify` ili sistemski Maven fallback;
 7. čuva Surefire/Failsafe reports 14 dana i pri failure-u.
 
-Backend job je namerno preskočen dok postoji samo `backend/README.md`. Kada se
-doda skeleton, Maven Wrapper treba da postane obavezan i fallback na sistemski
-Maven može biti uklonjen radi potpune reproducibility.
+Backend job je sada aktivan jer postoji `backend/pom.xml`; izvršiće se pri sledećem push-u ili Pull Request-u. Maven Wrapper je obavezan, pa se fallback na sistemski Maven može ukloniti u sledećem CI održavanju radi potpune reproducibility.
 
 ## Budući required CI checks
 

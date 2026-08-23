@@ -38,7 +38,11 @@ zavisnosti i verification prethodne faze nisu zadovoljeni.
 - **Verifikacija:** sve komande/status tvrdnje odgovaraju stvarnom repository-ju.
 - **Commit:** `docs: add project planning and contribution guides`.
 
+
+
 ## 4. Spring Boot backend skeleton
+
+> Status: Implementirano na grani `feature/backend-skeleton`; provereno kroz `mvnw.cmd -B verify` i Actuator smoke test.
 
 - **Cilj:** minimalna buildable aplikacija bez poslovne implementacije.
 - **Fajlovi:** `backend/pom.xml`, `backend/mvnw*`, `.mvn/wrapper/*`, application
@@ -49,6 +53,8 @@ zavisnosti i verification prethodne faze nisu zadovoljeni.
 - **Commit:** `feat(backend): initialize Spring Boot service`.
 
 ## 5. PostgreSQL i Docker Compose
+
+> Status: Implementirano i provereno lokalno 23. 8. 2026: Docker Compose healthcheck i SQL smoke provera su uspešni.
 
 - **Cilj:** lokalna ciljna baza sa healthcheck-om.
 - **Fajlovi:** `docker-compose.yml`, `.env.example`, backend datasource config.

@@ -12,6 +12,8 @@ Semantic Versioning nakon prvog release-a.
   API, PostgreSQL model, test strategiju i GitHub workflow.
 - Repository metadata, contribution pravila, environment primer i PostgreSQL
   Docker Compose predlog.
+- Minimalni Spring Boot backend skeleton sa Java 21, Maven Wrapper-om, Actuator
+  health konfiguracijom i context-load testom.
 
 ### Changed
 

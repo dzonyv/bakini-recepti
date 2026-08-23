@@ -1,27 +1,40 @@
-# Backend placeholder
+# BakiniRecepti Backend
 
-Ovaj folder je rezervisan za budući Spring Boot backend. Backend kod nije deo
-trenutne planning faze i još nije implementiran.
+Ovaj folder sadrži minimalni Spring Boot skeleton za budući modularni monolith.
+Trenutno postoje application bootstrap, Actuator health konfiguracija i
+context-load test; poslovni moduli, persistence i REST endpoint-i još nisu
+implementirani.
 
-Odobrena ciljna osnova je:
+## Tehnologije u skeleton-u
 
 - Java 21 LTS
+- Spring Boot 3.5.0
+- Spring Web
+- Bean Validation
+- Spring Boot Actuator
+- JUnit 5 kroz `spring-boot-starter-test`
 - Maven Wrapper
-- Spring Boot modularni monolith
-- Spring Web, Spring Data JPA i Bean Validation
-- PostgreSQL i Flyway
-- OpenAPI
-- JUnit 5, Mockito, MockMvc i Testcontainers
 
-Planirana Maven koordinata:
+Spring Data JPA, PostgreSQL, Flyway, Mockito, MockMvc, Testcontainers i OpenAPI
+biće dodati kada budu uvedeni datasource, migrations i stvarni API use-case-ovi.
 
-```text
-groupId: rs.bakinirecepti
-artifactId: backend
-name: BakiniRecepti Backend
-package: rs.bakinirecepti
+## Lokalno pokretanje
+
+Na Windows-u:
+
+```powershell
+./mvnw.cmd spring-boot:run
 ```
 
-Pre kreiranja skeleton-a potvrditi otvorena pitanja iz
-`docs/12-risks-and-open-questions.md`, naročito authentication scope, recipe
-ownership, image storage i deployment cilj.
+Test i build:
+
+```powershell
+./mvnw.cmd verify
+```
+
+Nakon pokretanja Actuator liveness i readiness endpoint-i biće dostupni na:
+
+```text
+http://localhost:8080/actuator/health/liveness
+http://localhost:8080/actuator/health/readiness
+```
