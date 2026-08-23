@@ -7,7 +7,8 @@ je trenutno u fazi projektovanja i još nije implementiran.
 ## Status
 
 - Frontend: React prototip u root folderu
-- Backend: planiran modularni monolith u `backend/`
+- Backend: minimalni Spring Boot skeleton u `backend/`; poslovne funkcionalnosti
+  još nisu implementirane
 - Database: planiran PostgreSQL
 - API: planiran REST API pod `/api/v1`
 - Git/GitHub: repository još nije inicijalizovan niti povezan sa remote-om

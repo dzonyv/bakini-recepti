@@ -4,9 +4,9 @@ React + Vite + Tailwind CSS project running inside Figma Make.
 
 This repository is the planned **BakiniRecepti** application. The existing
 frontend remains in the repository root because the Figma Make and Vite setup
-depends on that layout. A Java/Spring Boot backend will later live in
-`backend/`; until a backend skeleton is explicitly approved, that directory
-contains documentation only.
+depends on that layout. The Java/Spring Boot backend skeleton lives in
+`backend/`; business modules and persistence are still awaiting explicit
+implementation tasks.
 
 ## Development Server
 
