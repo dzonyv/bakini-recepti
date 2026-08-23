@@ -66,6 +66,8 @@ zavisnosti i verification prethodne faze nisu zadovoljeni.
 
 ## 6. Environment konfiguracija
 
+> Status: Implementirano na grani `feature/environment-config`; lokalni, testni i produkcioni profil imaju odvojene datasource/CORS ugovore.
+
 - **Cilj:** `local`, `test`, `prod` profili bez tajni u repository-ju.
 - **Fajlovi:** `application.yml`, profile fajlovi, typed configuration properties,
   `.env.example`, config testovi.

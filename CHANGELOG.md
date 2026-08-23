@@ -8,6 +8,8 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
+- Dodata Spring Boot konfiguracija za `local`, `test` i `prod` profile, uz PostgreSQL datasource environment ugovor i typed CORS konfiguraciju.
+
 - Inicijalna planning dokumentacija za frontend analizu, backend arhitekturu,
   API, PostgreSQL model, test strategiju i GitHub workflow.
 - Repository metadata, contribution pravila, environment primer i PostgreSQL

@@ -3,6 +3,8 @@ spring:
     name: bakini-recepti-backend
   main:
     banner-mode: "off"
+  profiles:
+    default: local
 
 server:
   shutdown: graceful
@@ -12,3 +14,6 @@ management:
     health:
       probes:
         enabled: true
+
+cors:
+  allowed-origins: "${CORS_ALLOWED_ORIGINS:http://localhost:8443}"
