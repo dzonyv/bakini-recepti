@@ -1,0 +1,10 @@
+spring:
+  datasource:
+    url: "jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:recepti}"
+    username: "${POSTGRES_USER:recepti_app}"
+    password: "${POSTGRES_PASSWORD:replace-for-local-development}"
+    driver-class-name: org.postgresql.Driver
+
+logging:
+  level:
+    org.springframework.jdbc: INFO

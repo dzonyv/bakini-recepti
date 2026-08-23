@@ -1,26 +1,44 @@
 # BakiniRecepti Backend
 
-Ovaj folder sadrži minimalni Spring Boot skeleton za budući modularni monolith.
-Trenutno postoje application bootstrap, Actuator health konfiguracija i
-context-load test; poslovni moduli, persistence i REST endpoint-i još nisu
-implementirani.
+Ovaj folder sadrži Spring Boot osnovu za budući modularni monolith. Trenutno
+postoje application bootstrap, Actuator health konfiguracija, environment
+profili i context-load test; poslovni moduli, JPA, Flyway migracije i REST
+endpoint-i još nisu implementirani.
 
-## Tehnologije u skeleton-u
+## Tehnologije
 
 - Java 21 LTS
 - Spring Boot 3.5.0
-- Spring Web
-- Bean Validation
-- Spring Boot Actuator
+- Spring Web, Bean Validation i Actuator
+- Spring JDBC i PostgreSQL JDBC driver
 - JUnit 5 kroz `spring-boot-starter-test`
 - Maven Wrapper
 
-Spring Data JPA, PostgreSQL, Flyway, Mockito, MockMvc, Testcontainers i OpenAPI
-biće dodati kada budu uvedeni datasource, migrations i stvarni API use-case-ovi.
+Spring Data JPA, Flyway, Mockito, MockMvc, Testcontainers i OpenAPI biće dodati
+kada budu uvedene migrations i stvarni API use-case-ovi.
+
+## Profili i environment promenljive
+
+- `local` je podrazumevani profil. Povezuje se na lokalni PostgreSQL iz
+  `docker-compose.yml` i ima samo razvojne fallback vrednosti.
+- `test` isključuje datasource auto-konfiguraciju. Budući Testcontainers testovi
+  će mu dinamički dati datasource.
+- `prod` zahteva `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` i
+  `CORS_ALLOWED_ORIGINS`; nijedna od tih vrednosti nema produkcioni fallback.
+
+`CORS_ALLOWED_ORIGINS` može sadržati origin-e odvojene zarezom. Trenutno se
+validira i čuva kao typed konfiguracija; stvarni CORS filter dolazi uz Spring
+Security fazu.
 
 ## Lokalno pokretanje
 
-Na Windows-u:
+Prvo, iz root foldera pokrenuti PostgreSQL:
+
+```powershell
+docker compose up -d postgres
+```
+
+Zatim iz `backend/` na Windows-u:
 
 ```powershell
 ./mvnw.cmd spring-boot:run
