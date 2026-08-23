@@ -8,6 +8,8 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
+- Dodate inicijalne Flyway PostgreSQL migracije za korisnike, kategorije, sastojke, recepte, korake, ingredient stavke i favorite, uz seed kategorija i Testcontainers proveru.
+
 - Dodata Spring Boot konfiguracija za `local`, `test` i `prod` profile, uz PostgreSQL datasource environment ugovor i typed CORS konfiguraciju.
 
 - Inicijalna planning dokumentacija za frontend analizu, backend arhitekturu,

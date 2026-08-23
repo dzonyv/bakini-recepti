@@ -10,7 +10,7 @@ endpoint-i još nisu implementirani.
 - Java 21 LTS
 - Spring Boot 3.5.0
 - Spring Web, Bean Validation i Actuator
-- Spring JDBC i PostgreSQL JDBC driver
+- Spring JDBC, PostgreSQL JDBC driver i Flyway
 - JUnit 5 kroz `spring-boot-starter-test`
 - Maven Wrapper
 
