@@ -8,6 +8,8 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
+- Dodat recipe application service za kreiranje, ownership read/delete i idempotent favorite use-case-ove, sa validacijom komande, unit i PostgreSQL Testcontainers testovima.
+
 - Dodati Spring Data repository ugovori za user, category, ingredient, recipe, recipe children i favorites, uz PostgreSQL query testove.
 
 - Dodati JPA domain modeli, enum-i i Hibernate `validate` mapiranja za postojeću PostgreSQL schema-u, uz PostgreSQL Testcontainers proveru.
