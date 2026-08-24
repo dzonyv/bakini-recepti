@@ -8,6 +8,8 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
+- Dodati Spring Data repository ugovori za user, category, ingredient, recipe, recipe children i favorites, uz PostgreSQL query testove.
+
 - Dodati JPA domain modeli, enum-i i Hibernate `validate` mapiranja za postojeću PostgreSQL schema-u, uz PostgreSQL Testcontainers proveru.
 
 - Dodate inicijalne Flyway PostgreSQL migracije za korisnike, kategorije, sastojke, recepte, korake, ingredient stavke i favorite, uz seed kategorija i Testcontainers proveru.
