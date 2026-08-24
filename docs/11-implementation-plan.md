@@ -115,6 +115,8 @@ zavisnosti i verification prethodne faze nisu zadovoljeni.
 
 ## 10. Services
 
+> Status: Implementirano na grani `feature/recipe-services`: recipe create, ownership read/delete i idempotent favorite use-case-ovi, uz transakcione granice i testove.
+
 - **Cilj:** application use-case-ovi i transaction boundaries.
 - **Fajlovi:** module `application` services, exceptions i public module API.
 - **Zavisnosti:** repositories, clock/security principal abstraction.

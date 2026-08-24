@@ -36,6 +36,10 @@ public class Category extends BaseEntity {
     this.displayOrder = displayOrder;
   }
 
+  public void deactivate() {
+    active = false;
+  }
+
   public String getName() {
     return name;
   }
