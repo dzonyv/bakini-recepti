@@ -103,6 +103,8 @@ zavisnosti i verification prethodne faze nisu zadovoljeni.
 
 ## 9. Repositories
 
+> Status: Implementirano na grani `feature/persistence-repositories`; PostgreSQL Testcontainers pokriva recipe filter i favorite lookup.
+
 - **Cilj:** persistence queries za ownership, filters, projections i details.
 - **Fajlovi:** module `infrastructure/*Repository`, specification/query helpers.
 - **Zavisnosti:** entities, indexes, pagination contract.

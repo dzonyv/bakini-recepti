@@ -39,6 +39,12 @@ public class Favorite {
   protected Favorite() {
   }
 
+  public Favorite(AppUser user, Recipe recipe) {
+    this.user = user;
+    this.recipe = recipe;
+    this.id = new FavoriteId();
+  }
+
   @PrePersist
   protected void initializeTimestamps() {
     OffsetDateTime now = OffsetDateTime.now();
