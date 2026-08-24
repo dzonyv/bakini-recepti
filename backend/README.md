@@ -2,20 +2,22 @@
 
 Ovaj folder sadrži Spring Boot osnovu za budući modularni monolith. Trenutno
 postoje application bootstrap, Actuator health konfiguracija, environment
-profili i context-load test; poslovni moduli, JPA, Flyway migracije i REST
-endpoint-i još nisu implementirani.
+profili, Flyway migracije, JPA domain modeli i PostgreSQL Testcontainers testovi.
+Repository sloj, poslovni use-case-ovi i REST endpoint-i još nisu implementirani.
 
 ## Tehnologije
 
 - Java 21 LTS
 - Spring Boot 3.5.0
 - Spring Web, Bean Validation i Actuator
-- Spring JDBC, PostgreSQL JDBC driver i Flyway
+- Spring Data JPA, Spring JDBC, PostgreSQL JDBC driver i Flyway
 - JUnit 5 kroz `spring-boot-starter-test`
 - Maven Wrapper
 
-Spring Data JPA, Flyway, Mockito, MockMvc, Testcontainers i OpenAPI biće dodati
-kada budu uvedene migrations i stvarni API use-case-ovi.
+Mockito, MockMvc i OpenAPI biće dodati kada budu uvedeni stvarni API
+use-case-ovi. Hibernate koristi `ddl-auto=validate`; Flyway ostaje jedini
+autoritet za schema-u. JPA mapiranja se proveravaju na PostgreSQL Testcontainers
+instanci tokom `mvnw verify`.
 
 ## Profili i environment promenljive
 

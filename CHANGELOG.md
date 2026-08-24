@@ -8,6 +8,8 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
+- Dodati JPA domain modeli, enum-i i Hibernate `validate` mapiranja za postojeću PostgreSQL schema-u, uz PostgreSQL Testcontainers proveru.
+
 - Dodate inicijalne Flyway PostgreSQL migracije za korisnike, kategorije, sastojke, recepte, korake, ingredient stavke i favorite, uz seed kategorija i Testcontainers proveru.
 
 - Dodata Spring Boot konfiguracija za `local`, `test` i `prod` profile, uz PostgreSQL datasource environment ugovor i typed CORS konfiguraciju.
