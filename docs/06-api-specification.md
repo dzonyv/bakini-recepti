@@ -2,8 +2,7 @@
 
 ## Status i kompatibilnost
 
-Ovo je planirani contract; backend još ne postoji. Frontend trenutno nema
-stvarne API pozive, pa ne postoji legacy endpoint koji mora biti očuvan.
+HTTP endpoint-i iz ovog ugovora još nisu implementirani. Recipe DTO modeli i ručni mapperi postoje, ali frontend još nema stvarne API pozive niti legacy endpoint koji mora biti očuvan.
 
 Base path: `/api/v1`
 
@@ -97,7 +96,7 @@ jer bi database i API trajno vezalo za srpski tekst i nestrukturisane sastojke.
   "difficulty": "MEDIUM",
   "imageUrl": null,
   "ingredients": [
-    { "name": "beli pasulj", "quantity": 500, "unit": "g", "note": null, "position": 1 }
+    { "ingredientId": 12, "quantity": 500, "unit": "g", "note": null, "position": 1 }
   ],
   "steps": [
     { "position": 1, "instruction": "Potopiti pasulj preko noći." }
@@ -194,7 +193,7 @@ Validacije:
 - image URL null ili HTTPS, najviše 2048;
 - 1–200 ingredients i 1–100 steps;
 - unique, kontinuirane positions od 1;
-- ingredient name 1–120; quantity > 0 ako postoji; unit najviše 32; note 255;
+- ingredientId mora referencirati postojeći sastojak; quantity > 0 ako postoji; unit najviše 32; note 255;
 - instruction 1–2000.
 
 Greške: `400` malformed JSON, `401`, `404` za nepostojeću category ako se taj

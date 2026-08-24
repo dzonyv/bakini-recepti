@@ -675,12 +675,12 @@ components:
           type: string
     IngredientInput:
       type: object
-      required: [name, position]
+      required: [ingredientId, position]
       properties:
-        name:
-          type: string
-          minLength: 1
-          maxLength: 120
+        ingredientId:
+          type: integer
+          format: int64
+          minimum: 1
         quantity:
           type: number
           format: double
@@ -703,11 +703,10 @@ components:
       allOf:
         - $ref: "#/components/schemas/IngredientInput"
         - type: object
-          required: [ingredientId]
+          required: [name]
           properties:
-            ingredientId:
-              type: integer
-              format: int64
+            name:
+              type: string
     StepInput:
       type: object
       additionalProperties: false
