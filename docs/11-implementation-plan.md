@@ -91,6 +91,8 @@ zavisnosti i verification prethodne faze nisu zadovoljeni.
 
 ## 8. Domain modeli
 
+> Status: Implementirano na grani `feature/domain-models`; Hibernate `validate` mapiranja potvrđena su na PostgreSQL Testcontainers instanci.
+
 - **Cilj:** entities/enums sa invariant-ima i bez HTTP coupling-a.
 - **Fajlovi:** `recipe/domain`, `ingredient/domain`, `category/domain`,
   `user/domain`.
