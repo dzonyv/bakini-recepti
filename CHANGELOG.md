@@ -8,6 +8,8 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
+- Dodati immutable recipe API DTO modeli, shared page response i ručni mapperi između API ugovora, application komandi i domain modela.
+
 - Dodat recipe application service za kreiranje, ownership read/delete i idempotent favorite use-case-ove, sa validacijom komande, unit i PostgreSQL Testcontainers testovima.
 
 - Dodati Spring Data repository ugovori za user, category, ingredient, recipe, recipe children i favorites, uz PostgreSQL query testove.

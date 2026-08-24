@@ -127,6 +127,8 @@ zavisnosti i verification prethodne faze nisu zadovoljeni.
 
 ## 11. DTO modeli i mappers
 
+> Status: Implementirano na grani `feature/recipe-dtos`: immutable request/response DTO-i, shared page response i ručni mapperi, uz unit testove.
+
 - **Cilj:** stabilan API boundary nezavisan od JPA entities.
 - **Fajlovi:** module `api/*Request`, `*Response`, ručni mapper-i, shared page DTO.
 - **Zavisnosti:** OpenAPI schema i service results.
