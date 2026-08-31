@@ -16,6 +16,8 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
 import rs.bakinirecepti.category.domain.Category;
+import rs.bakinirecepti.ingredient.domain.Ingredient;
+import rs.bakinirecepti.ingredient.infrastructure.IngredientRepository;
 import rs.bakinirecepti.recipe.domain.Difficulty;
 import rs.bakinirecepti.recipe.domain.Favorite;
 import rs.bakinirecepti.recipe.domain.Recipe;
@@ -53,6 +55,9 @@ class RepositoryIntegrationTests {
   @Autowired
   private FavoriteRepository favoriteRepository;
 
+  @Autowired
+  private IngredientRepository ingredientRepository;
+
   @Test
   @Transactional
   void filtersOwnedRecipesAndKeepsFavoriteLookupIdempotent() {
@@ -81,5 +86,22 @@ class RepositoryIntegrationTests {
     assertThat(page.getContent()).extracting(Recipe::getTitle).containsExactly("Brzi recept");
     assertThat(favoriteRepository.existsByUserIdAndRecipeId(user.getId(), matching.getId())).isTrue();
     assertThat(favoriteRepository.findByUserIdAndRecipeId(user.getId(), matching.getId())).isPresent();
+  }
+  @Test
+  @Transactional
+  void searchesIngredientsWithStablePagination() {
+    Ingredient first = new Ingredient("Beli pasulj", "beli-pasulj");
+    Ingredient second = new Ingredient("Pasulj tetovac", "pasulj-tetovac");
+    Ingredient excluded = new Ingredient("Crni luk", "crni-luk");
+    entityManager.persist(first);
+    entityManager.persist(second);
+    entityManager.persist(excluded);
+    entityManager.flush();
+    entityManager.clear();
+
+    var page = ingredientRepository.findByNameContainingIgnoreCaseOrderByNameAsc("pasulj", PageRequest.of(0, 1));
+
+    assertThat(page.getTotalElements()).isEqualTo(2);
+    assertThat(page.getContent()).extracting(Ingredient::getName).containsExactly("Beli pasulj");
   }
 }
