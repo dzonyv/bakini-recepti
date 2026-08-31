@@ -138,6 +138,8 @@ zavisnosti i verification prethodne faze nisu zadovoljeni.
 
 ## 12. Controllers
 
+> Status: Delimično implementirano na grani `feature/api-controllers`: javne category i ingredient rute sa query servisima, DTO mapiranjem i paginacijom. Recipe i favorite rute čekaju security principal, kako se ownership ne bi zasnivao na klijentskom user ID-u.
+
 - **Cilj:** izložiti `/api/v1` CRUD/list/category/ingredient/favorite endpoint-e.
 - **Fajlovi:** module controllers i route config.
 - **Zavisnosti:** services, DTOs, security principal.

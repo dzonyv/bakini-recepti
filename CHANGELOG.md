@@ -8,6 +8,8 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
+- Dodati javni `/api/v1/categories` i `/api/v1/ingredients` endpoint-i sa DTO odgovorima, paginacijom i MockMvc/PostgreSQL proverom.
+
 - Dodati immutable recipe API DTO modeli, shared page response i ručni mapperi između API ugovora, application komandi i domain modela.
 
 - Dodat recipe application service za kreiranje, ownership read/delete i idempotent favorite use-case-ove, sa validacijom komande, unit i PostgreSQL Testcontainers testovima.

@@ -2,7 +2,7 @@
 
 ## Status i kompatibilnost
 
-HTTP endpoint-i iz ovog ugovora još nisu implementirani. Recipe DTO modeli i ručni mapperi postoje, ali frontend još nema stvarne API pozive niti legacy endpoint koji mora biti očuvan.
+Javne `GET /api/v1/categories` i `GET /api/v1/ingredients` rute su implementirane. Recipe, favorite i authentication rute iz ovog ugovora ostaju planirane; frontend još nema stvarne API pozive niti legacy endpoint koji mora biti očuvan.
 
 Base path: `/api/v1`
 
