@@ -278,6 +278,8 @@ paths:
                 $ref: "#/components/schemas/IngredientPage"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "422":
+          $ref: "#/components/responses/ValidationError"
         "401":
           $ref: "#/components/responses/Unauthorized"
   /api/v1/me/favorites:

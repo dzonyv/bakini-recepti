@@ -232,8 +232,9 @@ učita metadata; odluku finalizovati sa security konfiguracijom.
 Query: `q`, `page`, `size`. Response:
 `200 PageResponse<IngredientSummaryResponse>`.
 
-Koristi se za autocomplete i pantry. `q` je max 100, `size` max 100. Statusi:
-`200`, `400`, `401` ako katalog nije javno dostupan.
+Koristi se za autocomplete i pantry. `q` je max 100, `page` je >= 0, a `size` je 1–100.
+Statusi: `200`; `400` za nečitljiv tip parametra; `422` za nevalidne granice parametara;
+`401` ako katalog nije javno dostupan. Greške su `application/problem+json` sa `code`, `traceId` i `timestamp` poljima.
 
 ## Favorite endpoint-i
 
