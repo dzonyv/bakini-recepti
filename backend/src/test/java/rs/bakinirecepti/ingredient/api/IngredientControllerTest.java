@@ -4,6 +4,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -12,8 +13,9 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import rs.bakinirecepti.common.api.PageResponse;
 import rs.bakinirecepti.ingredient.application.IngredientQueryService;
@@ -38,5 +40,23 @@ class IngredientControllerTest {
     ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
     verify(ingredientQueryService).search(org.mockito.ArgumentMatchers.eq("pasulj"), pageable.capture());
     org.assertj.core.api.Assertions.assertThat(pageable.getValue().getSort().getOrderFor("name").isAscending()).isTrue();
+  }
+
+  @Test
+  void returnsValidationProblemForOutOfRangePage() throws Exception {
+    mockMvc.perform(get("/api/v1/ingredients").param("page", "-1"))
+        .andExpect(status().isUnprocessableEntity())
+        .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+        .andExpect(jsonPath("$.fieldErrors[0].field").value("page"))
+        .andExpect(jsonPath("$.traceId").isNotEmpty())
+        .andExpect(jsonPath("$.timestamp").isNotEmpty());
+  }
+
+  @Test
+  void returnsMalformedRequestProblemForNonNumericPage() throws Exception {
+    mockMvc.perform(get("/api/v1/ingredients").param("page", "first"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").value("MALFORMED_REQUEST"))
+        .andExpect(jsonPath("$.detail").value("Parameter 'page' has an invalid value."));
   }
 }

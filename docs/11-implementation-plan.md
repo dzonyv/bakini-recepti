@@ -149,6 +149,8 @@ zavisnosti i verification prethodne faze nisu zadovoljeni.
 
 ## 13. Validation i error handling
 
+> Status: Početno implementirano na grani `feature/problem-details`: RFC 9457 Problem Details advice sa `code`, `traceId`, `timestamp` i field errors, uz validaciju postojećih ingredient query parametara. Dodatne request-body i security greške slede uz zaštićene endpoint-e.
+
 - **Cilj:** Bean Validation i konzistentan RFC 9457 Problem Details.
 - **Fajlovi:** validation annotations/validators, `common/api` advice i problem
   model, exception mapping.

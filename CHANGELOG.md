@@ -8,6 +8,8 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
+- Dodat centralizovani RFC 9457 Problem Details handler sa validation, malformed-request, not-found i internal-error odgovorima, trace ID-jem i field greškama.
+
 - Dodati javni `/api/v1/categories` i `/api/v1/ingredients` endpoint-i sa DTO odgovorima, paginacijom i MockMvc/PostgreSQL proverom.
 
 - Dodati immutable recipe API DTO modeli, shared page response i ručni mapperi između API ugovora, application komandi i domain modela.
