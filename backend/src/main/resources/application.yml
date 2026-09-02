@@ -25,3 +25,8 @@ springdoc:
   swagger-ui:
     operations-sorter: alpha
     tags-sorter: alpha
+auth:
+  jwt-secret: "${AUTH_JWT_SECRET:MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=}"
+  access-token-seconds: 900
+  refresh-token-seconds: 2592000
+  refresh-cookie-secure: false

@@ -8,6 +8,8 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
+- Dodat JWT authentication tok sa rotirajućim refresh sesijama, HttpOnly cookie-jem i endpoint-ima za register, login, refresh, logout i trenutnog korisnika.
+
 - Dodata runtime OpenAPI dokumentacija i Swagger UI za implementirane javne endpoint-e, uz isključivanje dokumentacije u `prod` profilu.
 
 - Dodat centralizovani RFC 9457 Problem Details handler sa validation, malformed-request, not-found i internal-error odgovorima, trace ID-jem i field greškama.

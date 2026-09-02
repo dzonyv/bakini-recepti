@@ -12,6 +12,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
@@ -20,7 +21,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import rs.bakinirecepti.common.api.PageResponse;
 import rs.bakinirecepti.ingredient.application.IngredientQueryService;
 
-@WebMvcTest(IngredientController.class)
+@AutoConfigureMockMvc(addFilters = false)
+@WebMvcTest(excludeFilters = @org.springframework.context.annotation.ComponentScan.Filter(type = org.springframework.context.annotation.FilterType.ASSIGNABLE_TYPE, classes = rs.bakinirecepti.auth.application.AuthService.class), value = IngredientController.class)
 class IngredientControllerTest {
 
   @Autowired private MockMvc mockMvc;

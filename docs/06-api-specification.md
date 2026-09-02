@@ -2,7 +2,7 @@
 
 ## Status i kompatibilnost
 
-Javne `GET /api/v1/categories` i `GET /api/v1/ingredients` rute su implementirane. Recipe, favorite i authentication rute iz ovog ugovora ostaju planirane; frontend još nema stvarne API pozive niti legacy endpoint koji mora biti očuvan.
+Javne `GET /api/v1/categories` i `GET /api/v1/ingredients` rute, kao i auth rute register/login/refresh/logout i `GET /api/v1/me`, su implementirane. Recipe i favorite rute iz ovog ugovora ostaju planirane; frontend još nema stvarne API pozive niti legacy endpoint koji mora biti očuvan.
 
 Generisani ugovor trenutno dostupnih ruta je dostupan na `/api-docs`, a interaktivni Swagger UI na `/swagger-ui/index.html` u lokalnom profilu. U `prod` profilu obe rute su isključene. Komitovani [`openapi.yaml`](openapi.yaml) ostaje širi planirani MVP ugovor i zato može sadržati rute koje još nisu implementirane.
 
