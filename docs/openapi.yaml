@@ -3,9 +3,9 @@ info:
   title: BakiniRecepti API
   version: 0.1.0-planned
   description: |
-    Planning contract for the BakiniRecepti backend. The backend is not yet
-    implemented. Core endpoints are targeted for the MVP; suggestion and image
-    upload endpoints are explicitly marked as later-phase work.
+    Committed target contract for the BakiniRecepti backend. Runtime Springdoc at
+    /api-docs documents only implemented endpoints; this file retains planned MVP
+    routes, including explicitly later-phase suggestion and image upload work.
 servers:
   - url: http://localhost:8080
     description: Local development

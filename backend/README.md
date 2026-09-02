@@ -2,8 +2,9 @@
 
 Ovaj folder sadrži Spring Boot osnovu za budući modularni monolith. Trenutno
 postoje application bootstrap, Actuator health konfiguracija, environment
-profili, Flyway migracije, JPA domain modeli i PostgreSQL Testcontainers testovi.
-Repository sloj, poslovni use-case-ovi i REST endpoint-i još nisu implementirani.
+profili, Flyway migracije, JPA domain modeli, javni catalog endpoint-i, OpenAPI
+dokumentacija i PostgreSQL Testcontainers testovi. Recipe, authentication i ostali
+poslovni use-case-ovi ostaju planirani.
 
 ## Tehnologije
 
@@ -12,10 +13,10 @@ Repository sloj, poslovni use-case-ovi i REST endpoint-i još nisu implementiran
 - Spring Web, Bean Validation i Actuator
 - Spring Data JPA, Spring JDBC, PostgreSQL JDBC driver i Flyway
 - JUnit 5 kroz `spring-boot-starter-test`
+- Springdoc OpenAPI i Swagger UI
 - Maven Wrapper
 
-Mockito, MockMvc i OpenAPI biće dodati kada budu uvedeni stvarni API
-use-case-ovi. Hibernate koristi `ddl-auto=validate`; Flyway ostaje jedini
+Mockito i MockMvc se koriste za testiranje postojećih API endpoint-a. Hibernate koristi `ddl-auto=validate`; Flyway ostaje jedini
 autoritet za schema-u. JPA mapiranja se proveravaju na PostgreSQL Testcontainers
 instanci tokom `mvnw verify`.
 
@@ -57,4 +58,11 @@ Nakon pokretanja Actuator liveness i readiness endpoint-i biće dostupni na:
 ```text
 http://localhost:8080/actuator/health/liveness
 http://localhost:8080/actuator/health/readiness
+```
+
+OpenAPI JSON i Swagger UI u lokalnom profilu:
+
+```text
+http://localhost:8080/api-docs
+http://localhost:8080/swagger-ui/index.html
 ```
