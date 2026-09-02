@@ -8,6 +8,8 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
+- Dodata runtime OpenAPI dokumentacija i Swagger UI za implementirane javne endpoint-e, uz isključivanje dokumentacije u `prod` profilu.
+
 - Dodat centralizovani RFC 9457 Problem Details handler sa validation, malformed-request, not-found i internal-error odgovorima, trace ID-jem i field greškama.
 
 - Dodati javni `/api/v1/categories` i `/api/v1/ingredients` endpoint-i sa DTO odgovorima, paginacijom i MockMvc/PostgreSQL proverom.

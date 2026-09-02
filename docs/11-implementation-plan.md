@@ -161,6 +161,8 @@ zavisnosti i verification prethodne faze nisu zadovoljeni.
 
 ## 14. OpenAPI dokumentacija
 
+> Status: Delimično implementirano na grani `feature/openapi-documentation`: Springdoc generiše `/api-docs` i Swagger UI za postojeće javne category i ingredient rute; dokumentacija je isključena u `prod` profilu. Komitovani `docs/openapi.yaml` ostaje planirani širi MVP ugovor i proširivaće se paralelno sa implementacijom.
+
 - **Cilj:** generated i committed contract bez divergence-a.
 - **Fajlovi:** springdoc config/annotations, `docs/openapi.yaml`, API docs.
 - **Zavisnosti:** stabilni controllers/DTOs.

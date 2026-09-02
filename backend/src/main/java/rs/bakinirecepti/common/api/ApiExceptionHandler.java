@@ -17,6 +17,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 import rs.bakinirecepti.recipe.application.InactiveCategoryException;
 import rs.bakinirecepti.recipe.application.InvalidRecipeCommandException;
 import rs.bakinirecepti.recipe.application.ResourceNotFoundException;
@@ -56,6 +57,13 @@ public class ApiExceptionHandler {
       HttpServletRequest request) {
     return response(HttpStatus.BAD_REQUEST, "Malformed request", "MALFORMED_REQUEST",
         "Request body is malformed.", request, List.of());
+  }
+
+  @ExceptionHandler(NoResourceFoundException.class)
+  public ResponseEntity<ProblemDetail> handleMissingStaticResource(NoResourceFoundException exception,
+      HttpServletRequest request) {
+    return response(HttpStatus.NOT_FOUND, "Resource not found", "RESOURCE_NOT_FOUND",
+        "The requested resource was not found.", request, List.of());
   }
 
   @ExceptionHandler(ResourceNotFoundException.class)

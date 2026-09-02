@@ -19,3 +19,9 @@ management:
 
 cors:
   allowed-origins: "${CORS_ALLOWED_ORIGINS:http://localhost:8443}"
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    operations-sorter: alpha
+    tags-sorter: alpha
