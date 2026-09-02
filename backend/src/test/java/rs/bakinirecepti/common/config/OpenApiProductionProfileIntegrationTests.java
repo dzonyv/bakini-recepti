@@ -38,6 +38,7 @@ class OpenApiProductionProfileIntegrationTests {
     registry.add("app.production.database.username", POSTGRES::getUsername);
     registry.add("app.production.database.password", POSTGRES::getPassword);
     registry.add("cors.allowed-origins", () -> "https://frontend.example.test");
+    registry.add("auth.jwt-secret", () -> "MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=");
   }
 
   @Autowired

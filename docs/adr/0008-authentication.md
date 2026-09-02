@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed. Zahteva potvrdu multi-user MVP-a i deployment topologije.
+Accepted. Potvrđeno za MVP 2. 9. 2026: 15-minutni JWT access token, 30-dnevni rotating refresh credential, HttpOnly Secure SameSite=Lax cookie u produkciji i environment JWT secret.
 
 ## Kontekst
 

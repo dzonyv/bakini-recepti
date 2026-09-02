@@ -14,10 +14,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestCookieException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import rs.bakinirecepti.auth.application.DuplicateEmailException;
+import rs.bakinirecepti.auth.application.InvalidCredentialsException;
 import rs.bakinirecepti.recipe.application.InactiveCategoryException;
 import rs.bakinirecepti.recipe.application.InvalidRecipeCommandException;
 import rs.bakinirecepti.recipe.application.ResourceNotFoundException;
@@ -70,6 +73,21 @@ public class ApiExceptionHandler {
   public ResponseEntity<ProblemDetail> handleNotFound(ResourceNotFoundException exception, HttpServletRequest request) {
     return response(HttpStatus.NOT_FOUND, "Resource not found", "RESOURCE_NOT_FOUND", exception.getMessage(), request,
         List.of());
+  }
+
+  @ExceptionHandler(DuplicateEmailException.class)
+  public ResponseEntity<ProblemDetail> handleDuplicateEmail(DuplicateEmailException exception, HttpServletRequest request) {
+    return response(HttpStatus.CONFLICT, "Conflict", "EMAIL_ALREADY_EXISTS", exception.getMessage(), request, List.of());
+  }
+
+  @ExceptionHandler(MissingRequestCookieException.class)
+  public ResponseEntity<ProblemDetail> handleMissingRefreshCookie(MissingRequestCookieException exception, HttpServletRequest request) {
+    return response(HttpStatus.UNAUTHORIZED, "Authentication failed", "INVALID_CREDENTIALS", "Authentication credential is missing.", request, List.of());
+  }
+
+  @ExceptionHandler(InvalidCredentialsException.class)
+  public ResponseEntity<ProblemDetail> handleInvalidCredentials(InvalidCredentialsException exception, HttpServletRequest request) {
+    return response(HttpStatus.UNAUTHORIZED, "Authentication failed", "INVALID_CREDENTIALS", "Invalid email or password.", request, List.of());
   }
 
   @ExceptionHandler({InactiveCategoryException.class, InvalidRecipeCommandException.class, IllegalArgumentException.class})

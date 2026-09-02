@@ -22,3 +22,6 @@ springdoc:
     enabled: false
   swagger-ui:
     enabled: false
+auth:
+  jwt-secret: "${AUTH_JWT_SECRET:}"
+  refresh-cookie-secure: true
