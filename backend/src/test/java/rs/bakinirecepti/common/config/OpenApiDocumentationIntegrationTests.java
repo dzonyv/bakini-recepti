@@ -45,7 +45,9 @@ class OpenApiDocumentationIntegrationTests {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.info.title").value("BakiniRecepti API"))
         .andExpect(jsonPath("$.paths['/api/v1/categories']").exists())
-        .andExpect(jsonPath("$.paths['/api/v1/ingredients']").exists());
+        .andExpect(jsonPath("$.paths['/api/v1/ingredients']").exists())
+        .andExpect(jsonPath("$.paths['/api/v1/recipes']").exists())
+        .andExpect(jsonPath("$.paths['/api/v1/me/favorites/{recipeId}']").exists());
   }
 
   @Test
