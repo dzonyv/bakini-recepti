@@ -2,7 +2,7 @@
 
 ## Status i kompatibilnost
 
-Javne `GET /api/v1/categories` i `GET /api/v1/ingredients` rute, kao i auth rute register/login/refresh/logout i `GET /api/v1/me`, su implementirane. Recipe i favorite rute iz ovog ugovora ostaju planirane; frontend još nema stvarne API pozive niti legacy endpoint koji mora biti očuvan.
+Javne `GET /api/v1/categories` i `GET /api/v1/ingredients` rute, auth rute register/login/refresh/logout i `GET /api/v1/me`, kao i zaštićene `POST /api/v1/recipes`, `GET`/`DELETE /api/v1/recipes/{id}` i idempotentni `PUT /api/v1/me/favorites/{recipeId}` su implementirani. Recipe list/filter, update, favorites list i remove-favorite rute ostaju planirane; frontend još nema stvarne API pozive niti legacy endpoint koji mora biti očuvan.
 
 Generisani ugovor trenutno dostupnih ruta je dostupan na `/api-docs`, a interaktivni Swagger UI na `/swagger-ui/index.html` u lokalnom profilu. U `prod` profilu obe rute su isključene. Komitovani [`openapi.yaml`](openapi.yaml) ostaje širi planirani MVP ugovor i zato može sadržati rute koje još nisu implementirane.
 
@@ -172,15 +172,15 @@ Greške: `400` za malformed/unsupported query, `401` bez validnog identiteta.
 
 ### `GET /recipes/{id}`
 
-Path `id`: positive int64.
+Implementirano. Path `id`: positive int64.
 
 Response: `200 RecipeDetailResponse`.
 
-Greške: `400` malformed ID, `401`, `404` ako recipe ne postoji ili nije vidljiv.
+Greške: `400` malformed ID, `401`, `404` ako recipe ne postoji ili nije u vlasništvu trenutnog korisnika.
 
 ### `POST /recipes`
 
-Body: `CreateRecipeRequest`.
+Implementirano. Body: `CreateRecipeRequest`.
 
 Response: `201 RecipeDetailResponse`, header `Location: /api/v1/recipes/{id}`.
 
@@ -214,7 +214,7 @@ recipe vraća se `404` radi smanjenja enumeration-a.
 
 ### `DELETE /recipes/{id}`
 
-Response: `204`, bez body-ja. Recipe children i favorites brišu se database
+Implementirano. Response: `204`, bez body-ja. Recipe children i favorites brišu se database
 cascade pravilima. Image object cleanup, kada upload postoji, mora biti pouzdan i
 idempotentan.
 
@@ -247,7 +247,7 @@ Query: standardni `page`, `size`, `sort`. Response:
 
 ### `PUT /me/favorites/{recipeId}`
 
-Idempotentno dodaje favorite. Nema request body. Response `204`, uključujući
+Implementirano. Idempotentno dodaje favorite. Nema request body. Response `204`, uključujući
 slučaj kada veza već postoji. Greške: `401`, `404` za nepostojeći/nevidljiv
 recipe.
 

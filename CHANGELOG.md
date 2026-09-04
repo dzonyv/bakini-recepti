@@ -8,6 +8,8 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
+- Dodati zaštićeni recipe endpoint-i za kreiranje, čitanje i brisanje sopstvenog recepta, kao i idempotentno dodavanje u favorite, sa request validacijom, ownership proverama, PostgreSQL Testcontainers i OpenAPI proverom.
+
 - Dodat JWT authentication tok sa rotirajućim refresh sesijama, HttpOnly cookie-jem i endpoint-ima za register, login, refresh, logout i trenutnog korisnika.
 
 - Dodata runtime OpenAPI dokumentacija i Swagger UI za implementirane javne endpoint-e, uz isključivanje dokumentacije u `prod` profilu.

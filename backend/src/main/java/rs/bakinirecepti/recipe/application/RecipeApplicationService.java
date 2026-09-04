@@ -1,5 +1,6 @@
 package rs.bakinirecepti.recipe.application;
 
+import org.hibernate.Hibernate;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,17 +57,76 @@ public class RecipeApplicationService {
 
 
   private void validateCreateCommand(CreateRecipeCommand command) {
+    if (command.title() == null || command.title().isBlank() || command.title().length() > 160) {
+      throw new InvalidRecipeCommandException("title must contain between 1 and 160 characters");
+    }
+    if (command.description() != null && command.description().length() > 2000) {
+      throw new InvalidRecipeCommandException("description must not exceed 2000 characters");
+    }
+    if (command.categoryId() == null || command.categoryId() < 1) {
+      throw new InvalidRecipeCommandException("categoryId must be positive");
+    }
+    if (command.prepTimeMinutes() < 1 || command.prepTimeMinutes() > 10080) {
+      throw new InvalidRecipeCommandException("prepTimeMinutes must be between 1 and 10080");
+    }
+    if (command.servings() < 1 || command.servings() > 1000) {
+      throw new InvalidRecipeCommandException("servings must be between 1 and 1000");
+    }
+    if (command.difficulty() == null) {
+      throw new InvalidRecipeCommandException("difficulty is required");
+    }
+    if (command.imageUrl() != null
+        && (command.imageUrl().length() > 2048 || !command.imageUrl().startsWith("https://"))) {
+      throw new InvalidRecipeCommandException("imageUrl must be an HTTPS URL no longer than 2048 characters");
+    }
     if (command.steps() == null || command.steps().isEmpty()) {
       throw new InvalidRecipeCommandException("recipe must contain at least one step");
+    }
+    if (command.steps().size() > 100) {
+      throw new InvalidRecipeCommandException("recipe must not contain more than 100 steps");
     }
     if (command.ingredients() == null || command.ingredients().isEmpty()) {
       throw new InvalidRecipeCommandException("recipe must contain at least one ingredient");
     }
+    if (command.ingredients().size() > 200) {
+      throw new InvalidRecipeCommandException("recipe must not contain more than 200 ingredients");
+    }
+    command.steps().forEach(step -> {
+      if (step.position() < 1 || step.instruction() == null || step.instruction().isBlank()
+          || step.instruction().length() > 2000) {
+        throw new InvalidRecipeCommandException("each step requires a positive position and instruction up to 2000 characters");
+      }
+    });
+    command.ingredients().forEach(ingredient -> {
+      if (ingredient.ingredientId() == null || ingredient.ingredientId() < 1 || ingredient.position() < 1
+          || (ingredient.quantity() != null && ingredient.quantity().signum() <= 0)
+          || (ingredient.unit() != null && ingredient.unit().length() > 32)
+          || (ingredient.note() != null && ingredient.note().length() > 255)) {
+        throw new InvalidRecipeCommandException("each ingredient line contains invalid data");
+      }
+    });
+    validateContinuousPositions(command.steps().stream().map(CreateRecipeCommand.RecipeStepCommand::position).toList(),
+        "step");
+    validateContinuousPositions(
+        command.ingredients().stream().map(CreateRecipeCommand.RecipeIngredientCommand::position).toList(), "ingredient");
+  }
+
+  private void validateContinuousPositions(java.util.List<Integer> positions, String itemName) {
+    var sorted = positions.stream().sorted().toList();
+    for (int expected = 1; expected <= sorted.size(); expected++) {
+      if (sorted.get(expected - 1) != expected) {
+        throw new InvalidRecipeCommandException(itemName + " positions must be unique and continuous from 1");
+      }
+    }
   }
   @Transactional(readOnly = true)
   public Recipe getOwned(Long recipeId, Long ownerId) {
-    return recipeRepository.findByIdAndOwnerId(recipeId, ownerId)
+    Recipe recipe = recipeRepository.findByIdAndOwnerId(recipeId, ownerId)
         .orElseThrow(() -> new ResourceNotFoundException("recipe %d was not found".formatted(recipeId)));
+    Hibernate.initialize(recipe.getSteps());
+    Hibernate.initialize(recipe.getIngredients());
+    recipe.getIngredients().forEach(line -> Hibernate.initialize(line.getIngredient()));
+    return recipe;
   }
 
   @Transactional
