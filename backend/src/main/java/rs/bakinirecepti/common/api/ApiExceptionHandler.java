@@ -23,6 +23,7 @@ import rs.bakinirecepti.auth.application.DuplicateEmailException;
 import rs.bakinirecepti.auth.application.InvalidCredentialsException;
 import rs.bakinirecepti.recipe.application.InactiveCategoryException;
 import rs.bakinirecepti.recipe.application.InvalidRecipeCommandException;
+import rs.bakinirecepti.recipe.application.InvalidRecipeQueryException;
 import rs.bakinirecepti.recipe.application.ResourceNotFoundException;
 
 @RestControllerAdvice
@@ -53,6 +54,13 @@ public class ApiExceptionHandler {
       HttpServletRequest request) {
     return response(HttpStatus.BAD_REQUEST, "Malformed request", "MALFORMED_REQUEST",
         "Parameter '%s' has an invalid value.".formatted(exception.getName()), request, List.of());
+  }
+
+  @ExceptionHandler(InvalidRecipeQueryException.class)
+  public ResponseEntity<ProblemDetail> handleInvalidRecipeQuery(InvalidRecipeQueryException exception,
+      HttpServletRequest request) {
+    return response(HttpStatus.BAD_REQUEST, "Malformed request", "MALFORMED_REQUEST",
+        exception.getMessage(), request, List.of());
   }
 
   @ExceptionHandler(HttpMessageNotReadableException.class)

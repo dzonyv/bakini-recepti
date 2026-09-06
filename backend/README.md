@@ -5,7 +5,7 @@ Flyway migracija, JPA modele i repozitorijume, javne catalog endpoint-e, JWT aut
 sa rotating refresh sesijama, recipe create/owned detail/delete i add-favorite.
 Postoje unit/MockMvc/PostgreSQL Testcontainers i OpenAPI provere.
 
-Recipe list/filter/update i favorites list/remove ostaju planirani.
+Recipe list/search/filter/sort/pagination je implementiran. Recipe update i favorites list/remove ostaju planirani.
 [API specifikacija](../docs/06-api-specification.md) opisuje status ruta.
 Frontend još nije povezan sa API-jem.
 

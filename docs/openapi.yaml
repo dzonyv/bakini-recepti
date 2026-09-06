@@ -134,7 +134,15 @@ paths:
   /api/v1/recipes:
     get:
       tags: [Recipes]
-      summary: List and search visible recipes
+      summary: List and search owned recipes
+      description: |
+        Implemented. Only recipes owned by the authenticated user are returned.
+        Text filters are trimmed and lowercased; blanks are ignored. Search is a
+        literal substring match, including percent and underscore characters.
+        q matches title, category name, or ingredient name/normalized name.
+        Filters combine with AND; results and totals contain each recipe once.
+        Empty and out-of-range pages return an empty content array.
+        page * size must not exceed 2147483647.
       operationId: listRecipes
       parameters:
         - $ref: "#/components/parameters/SearchQuery"
@@ -451,6 +459,7 @@ components:
         type: string
         maxLength: 100
     CategorySlug:
+      description: Active category slug; unknown or inactive slugs return an empty page.
       name: category
       in: query
       schema:
@@ -476,17 +485,20 @@ components:
         minimum: 1
         maximum: 10080
     IngredientQuery:
+      description: Case-insensitive literal substring of ingredient name or normalized name.
       name: ingredient
       in: query
       schema:
         type: string
         maxLength: 100
     FavoriteQuery:
+      description: "true selects user favorites; false selects non-favorites; omitted selects both."
       name: favorite
       in: query
       schema:
         type: boolean
     RecipeSort:
+      description: "Single order; prepTime maps to prepTimeMinutes. id,asc is appended to break ties and included in response sort."
       name: sort
       in: query
       schema:
