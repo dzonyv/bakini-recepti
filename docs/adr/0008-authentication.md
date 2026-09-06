@@ -11,7 +11,7 @@ ekrane. Recipe ownership i favorites zahtevaju pouzdan identitet. Frontend i
 backend mogu biti na istom parent domenu ili različitim site-ovima, što direktno
 utiče na CORS, cookies, SameSite i CSRF odluke.
 
-## Predložena odluka
+## Prihvaćena odluka
 
 Koristiti Spring Security sa kratkotrajnim JWT access token-om u Authorization
 header-u i rotating refresh credential-om u `HttpOnly`, `Secure`, odgovarajuće
@@ -23,8 +23,8 @@ Svi recipe/favorite endpoint-i su authenticated i proveravaju ownership. Javni
 su register/login, minimalne categories metadata po potrebi i minimalni health
 endpoint-i.
 
-Odluka postaje Accepted tek kada se potvrde domeni, HTTPS, session lifetime,
-account recovery i MVP auth UI.
+Auth osnova je prihvaćena i implementirana. Domeni, HTTPS topologija i MVP auth UI
+još zahtevaju finalizaciju pre produkcije; account recovery ostaje zaseban scope.
 
 ## Razmotrene alternative
 

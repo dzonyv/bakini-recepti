@@ -2,11 +2,36 @@
 
 ## Pravila plana
 
-Ovo je redosled budućeg rada, ne evidencija već implementiranog backend-a.
+Status je usklađen sa kodom 6. 9. 2026. Istorijske napomene o verifikaciji nisu rezultat novog pokretanja testova. Ciljevi i testovi ispod opisuju acceptance kriterijume, uključujući preostali rad.
 Svaka faza dobija zaseban mali PR gde je praktično. Sledeća faza ne počinje dok
 zavisnosti i verification prethodne faze nisu zadovoljeni.
 
+## Provera dokumentacije i isFavorite ispravke (6. 9. 2026)
+
+- `git diff --check` i provera lokalnih Markdown linkova prolaze.
+- `pnpm build` prolazi.
+- Projektni `oxfmt` 0.2.0 ne obrađuje Markdown; formatiranje ovih fajlova nije podržano tim alatom.
+- Posle pokretanja Docker-a, `backend/mvnw.cmd -B verify` prolazi: 34 testa, 0 failures/errors/skipped, uključujući PostgreSQL regresioni test za isFavorite.
+- Izmene obuhvataju dokumentaciju, isFavorite ispravku i testove. API shape i database schema ostaju isti.
+
+## Sledeći koraci
+
+1. Uskladiti dokumentaciju sa kodom (ova revizija).
+2. Ispraviti `isFavorite` u recipe detail odgovoru i dodati regresioni test (implementirano u ovoj izmeni).
+3. Implementirati recipe list/search/filter/sort/pagination kroz service i API sloj; repository podrška već postoji.
+4. Implementirati recipe update sa ownership proverom i kontrolom verzije.
+5. Dovršiti favorites list i idempotent remove.
+6. Povezati frontend: API klijent i auth flow, zatim recipe/favorite tokovi, loading/error stanja i testovi.
+7. Proveriti kompletne MVP tokove i završiti security hardening.
+8. Pripremiti deployment, backup/restore, rollback i release.
+
+Testove i API dokumentaciju dopunjavati uz svaki PR. Upload slika, trajni pantry,
+pravi voice input i napredne preporuke ostaju kasniji scope.
+Numeracija faza ispod čuva prvobitni plan.
+
 ## 1. Potvrda lokalne strukture
+
+> Status: Implementirano; frontend je u root-u, backend u backend/.
 
 - **Cilj:** zaključati odluku da frontend ostaje u root-u, a backend ide u
   `backend/`.
@@ -19,6 +44,8 @@ zavisnosti i verification prethodne faze nisu zadovoljeni.
 
 ## 2. Git inicijalizacija
 
+> Status: Implementirano; Git repository i GitHub origin postoje, uz PR integraciju u main.
+
 - **Cilj:** kreirati lokalni Git repository sa `main` granom i čistim initial
   snapshot-om.
 - **Fajlovi:** `.gitignore`, `.gitattributes`, svi odobreni source/docs fajlovi.
@@ -29,6 +56,8 @@ zavisnosti i verification prethodne faze nisu zadovoljeni.
 - **Commit:** `chore: initialize BakiniRecepti repository`.
 
 ## 3. Osnovna dokumentacija
+
+> Status: Postoji; ova revizija usklađuje status i preostali rad. Početne analize ostaju istorijski kontekst.
 
 - **Cilj:** omogućiti onboarding i jasan contribution/security proces.
 - **Fajlovi:** `README.md`, `AGENTS.md`, `CONTRIBUTING.md`, `CHANGELOG.md`,
@@ -78,7 +107,7 @@ zavisnosti i verification prethodne faze nisu zadovoljeni.
 
 ## 7. Database migrations
 
-> Status: Implementirano na grani `feature/flyway-schema`; pet Flyway migracija je potvrđeno na praznoj PostgreSQL Testcontainers instanci.
+> Status: Implementirano na grani `feature/flyway-schema`; inicijalne V1–V5 migracije dopunjene su V6 migracijom za auth sesije. Postoje PostgreSQL Testcontainers provere migracija.
 
 - **Cilj:** Flyway schema za users, categories, ingredients, recipes, steps,
   ingredient lines i favorites.
@@ -115,7 +144,7 @@ zavisnosti i verification prethodne faze nisu zadovoljeni.
 
 ## 10. Services
 
-> Status: Implementirano na grani `feature/recipe-services`: recipe create, ownership read/delete i idempotent favorite use-case-ovi, uz transakcione granice i testove.
+> Status: Delimično implementirano: recipe create, ownership read/delete i idempotent add-favorite, uz transakcione granice i testove. List/filter, update i favorites list/remove tek predstoje.
 
 - **Cilj:** application use-case-ovi i transaction boundaries.
 - **Fajlovi:** module `application` services, exceptions i public module API.
@@ -149,7 +178,7 @@ zavisnosti i verification prethodne faze nisu zadovoljeni.
 
 ## 13. Validation i error handling
 
-> Status: Početno implementirano na grani `feature/problem-details`: RFC 9457 Problem Details advice sa `code`, `traceId`, `timestamp` i field errors, uz validaciju postojećih ingredient query parametara. Dodatne request-body i security greške slede uz zaštićene endpoint-e.
+> Status: Početno implementirano na grani `feature/problem-details`: RFC 9457 Problem Details advice sa `code`, `traceId`, `timestamp` i field errors, uz validaciju postojećih ingredient query parametara. Request-body validacija za create/auth već postoji. Dopuniti greške novih ruta i proveriti security odgovore: authentication entry point trenutno koristi sendError(401).
 
 - **Cilj:** Bean Validation i konzistentan RFC 9457 Problem Details.
 - **Fajlovi:** validation annotations/validators, `common/api` advice i problem
@@ -161,7 +190,7 @@ zavisnosti i verification prethodne faze nisu zadovoljeni.
 
 ## 14. OpenAPI dokumentacija
 
-> Status: Delimično implementirano na grani `feature/openapi-documentation`: Springdoc generiše `/api-docs` i Swagger UI za postojeće javne category i ingredient rute; dokumentacija je isključena u `prod` profilu. Komitovani `docs/openapi.yaml` ostaje planirani širi MVP ugovor i proširivaće se paralelno sa implementacijom.
+> Status: Delimično implementirano na grani `feature/openapi-documentation`: Springdoc generiše `/api-docs` i Swagger UI za postojeće catalog, auth i recipe rute; dokumentacija je isključena u `prod` profilu. Komitovani `docs/openapi.yaml` ostaje planirani širi MVP ugovor i proširivaće se paralelno sa implementacijom.
 
 - **Cilj:** generated i committed contract bez divergence-a.
 - **Fajlovi:** springdoc config/annotations, `docs/openapi.yaml`, API docs.
@@ -172,6 +201,8 @@ zavisnosti i verification prethodne faze nisu zadovoljeni.
 - **Commit:** `docs(api): publish and verify OpenAPI contract`.
 
 ## 15. Frontend–backend integracija
+
+> Status: Nije implementirano; frontend koristi INITIAL_RECIPES i lokalni state, bez API klijenta i auth UI-ja.
 
 - **Cilj:** zameniti in-memory data sa typed API client-om bez regresije UI-ja.
 - **Fajlovi:** budući `src/api/*`, domain/UI adapteri, auth context, komponentni
@@ -185,6 +216,8 @@ zavisnosti i verification prethodne faze nisu zadovoljeni.
 
 ## 16. Unit testovi
 
+> Status: Delimično implementirano; postoje service i mapper testovi. Dopunjavati uz preostale use-case-ove; frontend nema test setup.
+
 - **Cilj:** zatvoriti service i mapper branch-e pre integration finalizacije.
 - **Fajlovi:** `backend/src/test/java/**/**/*Test.java`.
 - **Zavisnosti:** services i test fixtures.
@@ -193,6 +226,8 @@ zavisnosti i verification prethodne faze nisu zadovoljeni.
 - **Commit:** `test(recipe): cover service and mapper behavior`.
 
 ## 17. Integration testovi
+
+> Status: Delimično implementirano; postoje PostgreSQL Testcontainers testovi migracija, JPA/repositories, servisa, auth i recipe endpoint-a, kao i OpenAPI provere. Kompletni CRUD/search/favorite tokovi tek predstoje.
 
 - **Cilj:** dokazati API + security + Flyway + PostgreSQL tokove.
 - **Fajlovi:** `*IT`, Testcontainers config/fixtures, Failsafe config.
@@ -204,6 +239,8 @@ zavisnosti i verification prethodne faze nisu zadovoljeni.
 
 ## 18. GitHub Actions CI
 
+> Status: Workflow postoji: frontend-build i backend-verify na PR-u ka main i push-u na main, uz backend test report artifacts. Poslednji CI rezultat i required branch checks nisu provereni ovom revizijom.
+
 - **Cilj:** required reproducible frontend/backend checks.
 - **Fajlovi:** `.github/workflows/ci.yml`, eventualni report config.
 - **Zavisnosti:** GitHub repository i stabilne scripts/wrapper komande.
@@ -213,6 +250,8 @@ zavisnosti i verification prethodne faze nisu zadovoljeni.
 - **Commit:** `ci: verify frontend and backend on pull requests`.
 
 ## 19. Security hardening
+
+> Status: Auth osnova je implementirana: JWT, rotating refresh sesije, register/login/refresh/logout/me, Spring Security i ownership. Preostaju rate limiting, pregled security error formata, CORS/CSRF/cookie ponašanja i produkcijska verifikacija.
 
 - **Cilj:** finalizovati authentication, authorization, CORS, cookies/tokens,
   rate limiting, headers i secret handling.
@@ -227,6 +266,8 @@ zavisnosti i verification prethodne faze nisu zadovoljeni.
 
 ## 20. Cleanup i release priprema
 
+> Status: Preostaje; mock frontend i nepotpun MVP API sprečavaju završetak aplikacije.
+
 - **Cilj:** ukloniti mock/fallback ponašanje, zatvoriti dokumentacione razlike i
   pripremiti prvi release/deployment.
 - **Fajlovi:** README, CHANGELOG, OpenAPI, deployment config/docs, version metadata.
@@ -239,9 +280,7 @@ zavisnosti i verification prethodne faze nisu zadovoljeni.
 
 ## Predložene tačke potvrde korisnika
 
-Pre faze 4: Java/Spring verzije, auth MVP i package/repository naziv.
-
-Pre faze 7: schema otvorena pitanja (ownership, duplicate title, units, tags).
+Java 21/Spring Boot, Maven, PostgreSQL/Flyway i auth osnova već su implementirani. Model koristi privatne recepte i jednu kategoriju; promene tih pravila zahtevaju zaseban scope.
 
 Pre faze 15: dozvola za menjanje postojećeg frontenda i auth UX odluka.
 

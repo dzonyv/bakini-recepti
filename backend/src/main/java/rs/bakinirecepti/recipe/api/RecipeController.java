@@ -43,7 +43,8 @@ public class RecipeController {
   @GetMapping("/recipes/{recipeId}")
   @Operation(summary = "Get an owned recipe")
   public RecipeDetailResponse get(@AuthenticationPrincipal Long userId, @PathVariable Long recipeId) {
-    return mapper.toDetailResponse(service.getOwned(recipeId, userId), false);
+    var detail = service.getOwnedDetail(recipeId, userId);
+    return mapper.toDetailResponse(detail.recipe(), detail.isFavorite());
   }
 
   @DeleteMapping("/recipes/{recipeId}")

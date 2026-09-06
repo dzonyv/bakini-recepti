@@ -31,7 +31,7 @@ nije završena dok se ne doda odgovarajući frontend flow.
 - backend recipe suggestions;
 - pravi voice-to-text/recipe parsing;
 - tags pored jedne primary category;
-- refresh token rotation i external identity provider;
+- external identity provider (refresh token rotation je već implementiran);
 - sharing/public recipes, ratings i comments;
 - full-text/fuzzy search ako dataset opravda složenost.
 

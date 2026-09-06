@@ -2,18 +2,20 @@
 
 BakiniRecepti je aplikacija za čuvanje, pronalaženje i organizovanje recepata.
 Postojeći React frontend je funkcionalan prototip sa podacima u memoriji. Backend
-je trenutno u fazi projektovanja i još nije implementiran.
+je delimično implementiran; frontend API integracija tek predstoji.
 
 ## Status
 
 - Frontend: React prototip u root folderu
-- Backend: minimalni Spring Boot skeleton u `backend/`; poslovne funkcionalnosti
-  još nisu implementirane
-- Database: planiran PostgreSQL
-- API: planiran REST API pod `/api/v1`
-- Git/GitHub: repository još nije inicijalizovan niti povezan sa remote-om
+- Backend: Spring Boot, JWT auth sa rotirajućim refresh sesijama, javni katalozi, recipe create/owned detail/delete i add-favorite
+- Database: PostgreSQL, šest Flyway migracija (V1–V6), JPA modeli i repozitorijumi
+- API: delimično implementiran `/api/v1`; [API specifikacija](docs/06-api-specification.md) razlikuje postojeće i planirane rute
+- Git/GitHub: [dzonyv/bakini-recepti](https://github.com/dzonyv/bakini-recepti), sa PR integracijom u `main`
+- CI: postoje frontend-build i backend-verify workflow poslovi; trenutni CI rezultat i branch protection nisu provereni ovom revizijom
 
-Planning dokumentacija počinje u
+Status usklađen sa kodom 6. 9. 2026. Preostaju recipe list/filter/update, favorites list/remove, frontend auth i API integracija, dopuna testova i produkcijska priprema. Recipe detail vraća stvarno `isFavorite` stanje prijavljenog vlasnika.
+
+Početna analiza opisuje istorijsko stanje prototipa, a ne trenutnu implementaciju. Dokumentacija počinje u
 [`docs/01-local-project-analysis.md`](docs/01-local-project-analysis.md), a
 redosled buduće implementacije nalazi se u
 [`docs/11-implementation-plan.md`](docs/11-implementation-plan.md).
@@ -28,7 +30,7 @@ Postojeći frontend:
 - Tailwind CSS 4
 - pnpm
 
-Planirani backend:
+Postojeći backend:
 
 - Java 21 LTS i Spring Boot
 - Spring Web, Spring Data JPA i Bean Validation
@@ -68,10 +70,11 @@ Frontend trenutno nema automatizovane testove niti `test` script.
 Kopirati `.env.example` u lokalni `.env` tek kada budu potrebne lokalne
 vrednosti. `.env` fajlovi su ignorisani i ne smeju se commit-ovati.
 
-Planirane promenljive uključuju frontend API URL, PostgreSQL parametre i CORS
-origin. Vrednosti u `.env.example` su samo lokalni placeholder-i.
+Backend koristi environment konfiguraciju za PostgreSQL, CORS i autentifikaciju.
+Frontend API URL pripada budućoj integraciji. Komande i profili su opisani u
+[backend README-u](backend/README.md). Primeri nisu produkcione tajne.
 
-## PostgreSQL za budući backend
+## PostgreSQL za lokalni backend
 
 `docker-compose.yml` definiše samo PostgreSQL razvojni servis. Ne predstavlja
 backend implementaciju.
@@ -91,9 +94,9 @@ lokalnih podataka potreban je zaseban, eksplicitan korak.
 .
 ├── src/                 # postojeći frontend
 ├── .figma/              # Figma Make konfiguracija
-├── backend/             # rezervisano za budući Spring Boot projekat
+├── backend/             # Spring Boot API, persistence i testovi
 ├── docs/                # analiza, arhitektura, API, baza, plan i ADR-ovi
-├── .github/             # Pull Request, issue i CI predlošci
+├── .github/             # PR/issue predlošci i CI workflow
 ├── package.json
 └── docker-compose.yml
 ```

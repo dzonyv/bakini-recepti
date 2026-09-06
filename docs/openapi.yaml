@@ -817,6 +817,7 @@ components:
           format: uri
           nullable: true
         isFavorite:
+          description: Whether this recipe is a favorite of the authenticated user.
           type: boolean
         createdAt:
           type: string

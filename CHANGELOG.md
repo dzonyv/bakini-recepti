@@ -39,7 +39,13 @@ Semantic Versioning nakon prvog release-a.
 
 ### Changed
 
+- Usklađeni README, backend uputstva, implementacioni plan, rizici i auth scope sa kodom; označeni preostali MVP koraci i status isFavorite ispravke.
+
 - Proširena projektna agent uputstva za budući full-stack razvoj.
+
+### Fixed
+
+- Recipe detail sada vraća stvarno isFavorite stanje prijavljenog vlasnika, uz ownership proveru i regresione testove.
 
 ### Security
 

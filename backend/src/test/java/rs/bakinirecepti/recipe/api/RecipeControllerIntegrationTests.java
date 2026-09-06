@@ -78,6 +78,32 @@ class RecipeControllerIntegrationTests {
   }
 
   @Test
+  void detailReflectsFavoriteStateForTheAuthenticatedOwner() throws Exception {
+    String suffix = String.valueOf(System.nanoTime());
+    String ownerToken = register("favorite-owner" + suffix + "@example.test");
+    String otherToken = register("favorite-other" + suffix + "@example.test");
+    Ingredient ingredient = ingredients.save(new Ingredient("Favorite salt " + suffix, "favorite-salt-" + suffix));
+    long recipeId = createRecipe(ownerToken, ingredient.getId());
+    long otherRecipeId = createRecipe(otherToken, ingredient.getId());
+
+    mockMvc.perform(get("/api/v1/recipes/{id}", recipeId).header("Authorization", bearer(ownerToken)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.isFavorite").value(false));
+
+    mockMvc.perform(put("/api/v1/me/favorites/{id}", recipeId).header("Authorization", bearer(ownerToken)))
+        .andExpect(status().isNoContent());
+
+    mockMvc.perform(get("/api/v1/recipes/{id}", recipeId).header("Authorization", bearer(ownerToken)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.isFavorite").value(true));
+    mockMvc.perform(get("/api/v1/recipes/{id}", otherRecipeId).header("Authorization", bearer(otherToken)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.isFavorite").value(false));
+    mockMvc.perform(get("/api/v1/recipes/{id}", recipeId).header("Authorization", bearer(otherToken)))
+        .andExpect(status().isNotFound());
+  }
+
+  @Test
   void rejectsUnauthenticatedInvalidAndForeignRequests() throws Exception {
     String suffix = String.valueOf(System.nanoTime());
     String ownerToken = register("owner" + suffix + "@example.test");

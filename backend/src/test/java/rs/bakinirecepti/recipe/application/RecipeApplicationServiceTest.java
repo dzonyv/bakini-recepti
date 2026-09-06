@@ -1,5 +1,6 @@
 package rs.bakinirecepti.recipe.application;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -62,6 +63,28 @@ class RecipeApplicationServiceTest {
     assertThatThrownBy(() -> recipeService.getOwned(2L, 1L))
         .isInstanceOf(ResourceNotFoundException.class)
         .hasMessage("recipe 2 was not found");
+  }
+
+  @Test
+  void detailUsesFavoriteStateOfTheOwner() {
+    Recipe recipe = mock(Recipe.class);
+    when(recipeRepository.findByIdAndOwnerId(2L, 1L)).thenReturn(Optional.of(recipe));
+    when(favoriteRepository.existsByUserIdAndRecipeId(1L, 2L)).thenReturn(true);
+
+    OwnedRecipeDetail detail = recipeService.getOwnedDetail(2L, 1L);
+
+    assertThat(detail.recipe()).isSameAs(recipe);
+    assertThat(detail.isFavorite()).isTrue();
+  }
+
+  @Test
+  void detailRejectsForeignRecipeBeforeReadingFavorites() {
+    when(recipeRepository.findByIdAndOwnerId(2L, 1L)).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> recipeService.getOwnedDetail(2L, 1L))
+        .isInstanceOf(ResourceNotFoundException.class);
+
+    verifyNoInteractions(favoriteRepository);
   }
 
   @Test
