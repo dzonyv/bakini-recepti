@@ -13,7 +13,7 @@ je delimično implementiran; frontend API integracija tek predstoji.
 - Git/GitHub: [dzonyv/bakini-recepti](https://github.com/dzonyv/bakini-recepti), sa PR integracijom u `main`
 - CI: postoje frontend-build i backend-verify workflow poslovi; trenutni CI rezultat i branch protection nisu provereni ovom revizijom
 
-Status usklađen sa kodom 6. 9. 2026. Preostaju recipe list/filter/update, favorites list/remove, frontend auth i API integracija, dopuna testova i produkcijska priprema. Recipe detail vraća stvarno `isFavorite` stanje prijavljenog vlasnika.
+Status usklađen sa kodom 6. 9. 2026. Lista recepata sa filterima, sortiranjem i paginacijom je implementirana. Preostaju recipe update, favorites list/remove, frontend auth i API integracija, dopuna testova i produkcijska priprema. Recipe detail vraća stvarno `isFavorite` stanje prijavljenog vlasnika.
 
 Početna analiza opisuje istorijsko stanje prototipa, a ne trenutnu implementaciju. Dokumentacija počinje u
 [`docs/01-local-project-analysis.md`](docs/01-local-project-analysis.md), a

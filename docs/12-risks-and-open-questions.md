@@ -8,10 +8,10 @@ Status usklađen sa kodom 6. 9. 2026; ovo nije novi security audit.
 - Frontend recepti, profil, favorites, voice rezultat i pantry ostaju mock/in-memory.
 - Backend postoji: Java 21/Spring Boot, Maven, PostgreSQL/Flyway, šest migracija, JPA modeli i repozitorijumi.
 - Implementirani su catalog i auth endpoint-i, recipe create/owned detail/delete i add-favorite.
-- List/filter/update i favorites list/remove još nisu izloženi kroz API.
+- Recipe lista sa pretragom, filterima, sortiranjem, paginacijom i owner-scoped favorite stanjem je izložena kroz API. Update i favorites list/remove još nisu implementirani.
 - Recipe detail čita favorite stanje prijavljenog vlasnika; regresioni test pokriva false → true i pristup drugog korisnika.
 - Git repository i GitHub origin `dzonyv/bakini-recepti` postoje, kao i CI workflow za frontend build/backend verify.
-- Postoje backend unit, MockMvc i PostgreSQL Testcontainers testovi. Posle pokretanja Docker-a backend verify prolazi sa 34 uspešna testa; branch protection nije proveren.
+- Postoje backend unit, MockMvc i PostgreSQL Testcontainers testovi. Backend verify za listu recepata prolazi sa 77 uspešnih testova; branch protection nije proveren.
 
 ## Postojeći model i granice MVP-a
 

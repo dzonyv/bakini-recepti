@@ -3,13 +3,19 @@ package rs.bakinirecepti.recipe.infrastructure;
 import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import rs.bakinirecepti.recipe.domain.Recipe;
 
-public interface RecipeRepository extends JpaRepository<Recipe, Long> {
+public interface RecipeRepository extends JpaRepository<Recipe, Long>, JpaSpecificationExecutor<Recipe> {
+
+  @Override
+  @EntityGraph(attributePaths = "category")
+  Page<Recipe> findAll(Specification<Recipe> specification, Pageable pageable);
 
   @EntityGraph(attributePaths = {"owner", "category"})
   Optional<Recipe> findByIdAndOwnerId(Long id, Long ownerId);

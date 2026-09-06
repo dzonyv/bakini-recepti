@@ -2,7 +2,7 @@
 
 ## Status i kompatibilnost
 
-Javne `GET /api/v1/categories` i `GET /api/v1/ingredients` rute, auth rute register/login/refresh/logout i `GET /api/v1/me`, kao i zaštićene `POST /api/v1/recipes`, `GET`/`DELETE /api/v1/recipes/{id}` i idempotentni `PUT /api/v1/me/favorites/{recipeId}` su implementirani. Recipe list/filter, update, favorites list i remove-favorite rute ostaju planirane; frontend još nema stvarne API pozive niti legacy endpoint koji mora biti očuvan.
+Javne `GET /api/v1/categories` i `GET /api/v1/ingredients` rute, auth rute register/login/refresh/logout i `GET /api/v1/me`, kao i zaštićene `POST /api/v1/recipes`, `GET`/`DELETE /api/v1/recipes/{id}` i idempotentni `PUT /api/v1/me/favorites/{recipeId}` su implementirani. Zaštićeni `GET /api/v1/recipes` sa pretragom, filterima, sortiranjem i paginacijom je implementiran. Update, favorites list i remove-favorite rute ostaju planirane; frontend još nema stvarne API pozive niti legacy endpoint koji mora biti očuvan.
 
 Generisani ugovor trenutno dostupnih ruta je dostupan na `/api-docs`, a interaktivni Swagger UI na `/swagger-ui/index.html` u lokalnom profilu. U `prod` profilu obe rute su isključene. Komitovani [`openapi.yaml`](openapi.yaml) ostaje širi planirani MVP ugovor i zato može sadržati rute koje još nisu implementirane.
 
@@ -152,26 +152,41 @@ validation greška, ne zahtev da se zadrži stara vrednost.
 
 ### `GET /recipes`
 
-Vraća recipes vidljive autentifikovanom korisniku.
+Implementirano. Vraća samo recepte u vlasništvu autentifikovanog korisnika, sa njegovim `isFavorite` stanjem.
 
 Query parametri:
 
 | Parametar | Tip/default | Pravilo |
 | --- | --- | --- |
 | `q` | string | title/category/ingredient search, max 100 |
-| `category` | slug | active category slug |
+| `category` | slug | aktivna kategorija, max 120 |
 | `difficulty` | enum | `EASY`, `MEDIUM`, `HARD` |
-| `minPrepTime` | integer | najmanje 1 |
-| `maxPrepTime` | integer | najmanje 1; >= min |
+| `minPrepTime` | integer | 1–10080, uključiva granica |
+| `maxPrepTime` | integer | 1–10080; >= min, uključiva granica |
 | `ingredient` | string | normalized ingredient search, max 100 |
-| `favorite` | boolean | samo recipes favorite-ovane od trenutnog user-a |
+| `favorite` | boolean | true: omiljeni; false: ostali; izostavljen: oba |
 | `sort` | string | allowlist: `createdAt`, `updatedAt`, `title`, `prepTime`; asc/desc |
 | `page` | integer, 0 | >= 0 |
 | `size` | integer, 20 | 1–100 |
 
-Response: `200 PageResponse<RecipeSummaryResponse>`.
+Podrazumevani sort je `createdAt,desc`. Prihvata se tačno jedno polje i smer;
+`prepTime` mapira na `prepTimeMinutes`. Svakom sort-u dodaje se `id,asc` radi
+stabilne paginacije; response `sort` je npr. `prepTime,asc;id,asc`.
 
-Greške: `400` za malformed/unsupported query, `401` bez validnog identiteta.
+`q`, `ingredient` i `category` se trimuju i pretvaraju u mala slova. Prazan tekst
+se tretira kao izostavljen filter. `q` pretražuje naziv recepta, naziv kategorije
+i sastojke; `ingredient` pretražuje prikazni i normalizovani naziv sastojka.
+Pretraga je case-insensitive literal substring: `%` i `_` nisu wildcard-i.
+Filteri se kombinuju sa AND, a polja unutar `q` sa OR. Više pogođenih ingredient
+stavki ne duplira recept ili ukupan broj rezultata. Nepostojeći ili neaktivni
+category slug daje praznu listu; bez category filtera postojeći recepti u
+neaktivnim kategorijama ostaju dostupni vlasniku.
+
+Response: `200 PageResponse<RecipeSummaryResponse>`. Prazna i vanopsežna stranica
+vraćaju prazan `content`. Proizvod `page * size` mora biti <= 2147483647.
+Lista učitava kategorije sa receptima i favorite ID-eve jednim upitom po stranici.
+
+Greške: `400 MALFORMED_REQUEST` (Problem Details) za malformed/unsupported query, nevalidne granice ili obrnut vremenski opseg; `401` bez validnog identiteta.
 
 ### `GET /recipes/{id}`
 

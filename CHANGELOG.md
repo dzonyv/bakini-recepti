@@ -8,6 +8,8 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
+- Implementiran zaštićeni GET /api/v1/recipes sa pretragom, kombinovanim filterima, stabilnim sortiranjem i paginacijom; owner-scoped favorites učitavaju se grupno, uz PostgreSQL, security i OpenAPI testove.
+
 - Dodati zaštićeni recipe endpoint-i za kreiranje, čitanje i brisanje sopstvenog recepta, kao i idempotentno dodavanje u favorite, sa request validacijom, ownership proverama, PostgreSQL Testcontainers i OpenAPI proverom.
 
 - Dodat JWT authentication tok sa rotirajućim refresh sesijama, HttpOnly cookie-jem i endpoint-ima za register, login, refresh, logout i trenutnog korisnika.

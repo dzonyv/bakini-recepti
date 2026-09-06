@@ -6,19 +6,19 @@ Status je usklađen sa kodom 6. 9. 2026. Istorijske napomene o verifikaciji nisu
 Svaka faza dobija zaseban mali PR gde je praktično. Sledeća faza ne počinje dok
 zavisnosti i verification prethodne faze nisu zadovoljeni.
 
-## Provera dokumentacije i isFavorite ispravke (6. 9. 2026)
+## Provera implementacije liste recepata (6. 9. 2026)
 
 - `git diff --check` i provera lokalnih Markdown linkova prolaze.
 - `pnpm build` prolazi.
-- Projektni `oxfmt` 0.2.0 ne obrađuje Markdown; formatiranje ovih fajlova nije podržano tim alatom.
-- Posle pokretanja Docker-a, `backend/mvnw.cmd -B verify` prolazi: 34 testa, 0 failures/errors/skipped, uključujući PostgreSQL regresioni test za isFavorite.
-- Izmene obuhvataju dokumentaciju, isFavorite ispravku i testove. API shape i database schema ostaju isti.
+- Projektni `oxfmt` 0.2.0 ne obrađuje Markdown/YAML ni Java fajlove; postojeći Java stil je očuvan, a YAML se parsira i proverava u contract testu.
+- `backend/mvnw.cmd -B verify` prolazi: 77 testova, 0 failures/errors/skipped. Obuhvaćeni su PostgreSQL filteri, paginacija, ownership/favorites, broj upita, validacija parametara i generisani OpenAPI ugovor.
+- Izložen je GET /api/v1/recipes prema dokumentovanom MVP ugovoru. Database schema nije menjana; migracija nije potrebna.
 
 ## Sledeći koraci
 
-1. Uskladiti dokumentaciju sa kodom (ova revizija).
-2. Ispraviti `isFavorite` u recipe detail odgovoru i dodati regresioni test (implementirano u ovoj izmeni).
-3. Implementirati recipe list/search/filter/sort/pagination kroz service i API sloj; repository podrška već postoji.
+1. Uskladiti dokumentaciju sa kodom — implementirano.
+2. Ispraviti `isFavorite` u recipe detail odgovoru i dodati regresioni test — implementirano.
+3. Recipe list/search/filter/sort/pagination kroz service i API sloj — implementirano, uz PostgreSQL testove i proveru broja upita.
 4. Implementirati recipe update sa ownership proverom i kontrolom verzije.
 5. Dovršiti favorites list i idempotent remove.
 6. Povezati frontend: API klijent i auth flow, zatim recipe/favorite tokovi, loading/error stanja i testovi.
@@ -144,7 +144,7 @@ Numeracija faza ispod čuva prvobitni plan.
 
 ## 10. Services
 
-> Status: Delimično implementirano: recipe create, ownership read/delete i idempotent add-favorite, uz transakcione granice i testove. List/filter, update i favorites list/remove tek predstoje.
+> Status: Delimično implementirano: recipe create, ownership read/delete i idempotent add-favorite, uz transakcione granice i testove. List/search/filter/sort/pagination servis je implementiran; update i favorites list/remove tek predstoje.
 
 - **Cilj:** application use-case-ovi i transaction boundaries.
 - **Fajlovi:** module `application` services, exceptions i public module API.
@@ -167,7 +167,7 @@ Numeracija faza ispod čuva prvobitni plan.
 
 ## 12. Controllers
 
-> Status: Delimično implementirano: javne category i ingredient rute, kao i zaštićeni recipe create/owned detail/delete i add-favorite endpoint-i sa JWT principal-om, DTO mapiranjem i PostgreSQL Testcontainers proverom. Recipe list/filter/update, favorites list i remove-favorite ostaju za naredne iteracije.
+> Status: Delimično implementirano: javne category i ingredient rute, kao i zaštićeni recipe create/owned detail/delete i add-favorite endpoint-i sa JWT principal-om, DTO mapiranjem i PostgreSQL Testcontainers proverom. Zaštićeni recipe list/search/filter/sort/pagination endpoint je implementiran. Recipe update, favorites list i remove-favorite ostaju za naredne iteracije.
 
 - **Cilj:** izložiti `/api/v1` CRUD/list/category/ingredient/favorite endpoint-e.
 - **Fajlovi:** module controllers i route config.
