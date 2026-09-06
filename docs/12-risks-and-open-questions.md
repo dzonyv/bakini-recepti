@@ -2,31 +2,25 @@
 
 ## Potvrđene činjenice
 
-- Frontend je React/Vite/Figma Make projekat u repository root-u.
-- Backend ne postoji.
-- Git repository i GitHub remote ne postoje.
-- Frontend nema API pozive, router ni automatizovane testove.
-- Podaci, user, favorites, voice rezultat i pantry su mock/in-memory.
-- Nisu pronađene `.env` datoteke ni očigledne tajne.
+Status usklađen sa kodom 6. 9. 2026; ovo nije novi security audit.
 
-## Radne pretpostavke
+- Frontend je React/Vite/Figma Make projekat u root-u, bez API poziva, router-a i automatizovanih testova.
+- Frontend recepti, profil, favorites, voice rezultat i pantry ostaju mock/in-memory.
+- Backend postoji: Java 21/Spring Boot, Maven, PostgreSQL/Flyway, šest migracija, JPA modeli i repozitorijumi.
+- Implementirani su catalog i auth endpoint-i, recipe create/owned detail/delete i add-favorite.
+- List/filter/update i favorites list/remove još nisu izloženi kroz API.
+- Recipe detail čita favorite stanje prijavljenog vlasnika; regresioni test pokriva false → true i pristup drugog korisnika.
+- Git repository i GitHub origin `dzonyv/bakini-recepti` postoje, kao i CI workflow za frontend build/backend verify.
+- Postoje backend unit, MockMvc i PostgreSQL Testcontainers testovi. Posle pokretanja Docker-a backend verify prolazi sa 34 uspešna testa; branch protection nije proveren.
 
-Pretpostavke nisu potvrđeni zahtevi i mogu promeniti plan:
+## Postojeći model i granice MVP-a
 
-1. Product naziv i preporučeni repository naziv su `BakiniRecepti` /
-   `bakini-recepti`.
-2. Backend je Java 21 LTS/Spring Boot modularni monolith sa Maven-om.
-3. PostgreSQL je jedina ciljna baza; Flyway upravlja schema-om.
-4. Aplikacija će biti multi-user jer postoje profile/logout/favorites elementi.
-5. Recipe je privatan i pripada jednom owner-u dok sharing nije potvrđen.
-6. Jedan recipe ima jednu primary category; tags nisu MVP.
-7. Authentication i per-user favorites pripadaju ciljnom MVP-u, iako frontend
-   auth UI još ne postoji.
-8. MVP prihvata opcioni HTTPS image URL; upload/object storage je kasniji scope.
-9. Ingredient količina može biti decimalna ili odsutna („po ukusu“), a unit je
-   kratka tekstualna vrednost dok se ne potvrdi katalog/conversion.
-10. Backend i frontend će se deploy-ovati kao odvojeni procesi, uz konfigurisani
-    CORS.
+- Backend podržava više naloga i privatne recepte sa jednim owner-om i jednom kategorijom.
+- JWT access token i rotating refresh sesije već su implementirani; [ADR 0008](adr/0008-authentication.md) beleži prihvaćenu auth osnovu.
+- MVP uključuje autentifikaciju, CRUD recepata, pretragu i per-user favorites; frontend auth flow tek predstoji.
+- Opcioni image URL pripada MVP-u. Upload, trajni pantry, pravi voice input, tags i sharing ostaju kasniji scope.
+- Ingredient quantity je decimalna ili odsutna, a unit kratka tekstualna vrednost. Konverzije i složeniji izrazi nisu implementirani.
+- Deployment provider, domeni i produkcijska topologija ostaju otvoreni; od njih zavisi finalna CORS/cookie konfiguracija.
 
 ## Tehnički rizici
 
@@ -35,7 +29,7 @@ Pretpostavke nisu potvrđeni zahtevi i mogu promeniti plan:
 | Monolitni `App.tsx` otežava API integraciju | visoka | srednji | postepen component/API adapter refactor u posebnom odobrenom PR-u |
 | Nema frontend test setup-a | visoka | visok pri integraciji | dodati minimalne mapper/component testove pre zamene mock podataka |
 | JPA N+1/lazy problemi | srednja | srednji/visok | projections, explicit detail fetch, OSIV off, query-count integration test |
-| Auth povećava MVP obim | visoka | visok | potvrditi scope pre skeleton-a; isporučivati vertikalne tokove |
+| Auth povećava MVP obim | visoka | visok | povezati postojeći auth backend sa UI-jem kroz testirane tokove |
 | API i committed OpenAPI divergiraju | srednja | visok | contract validation/diff u CI-u |
 | Node/pnpm host verzije odstupaju | visoka | srednji | `mise`, Corepack i zaključane CI verzije |
 | Preširok Git LFS config | srednja | srednji | potvrditi LFS pre lokalnih binarnih assets; po potrebi zasebno suziti |
@@ -67,7 +61,7 @@ backup/clean Git state i preview + production build regression proveru.
 
 ## Security rizici
 
-- Nejasna token/session i cookie/CSRF strategija.
+- JWT/refresh strategija je prihvaćena; CSRF je trenutno isključen. Proveriti cookie endpoint-e, CORS i deployment topologiju pre produkcije.
 - Token u `localStorage` povećava posledice XSS-a.
 - Wildcard CORS sa credentials je nebezbedan i tehnički neispravan.
 - Tuđ resource može biti otkriven različitim `403`/`404` ponašanjem.
@@ -108,66 +102,40 @@ test u production-like okruženju.
 
 ## Dependency rizici
 
-- Tačne Spring Boot/dependency verzije nisu live proverene u ovoj planning fazi.
+- Verzije su definisane u build konfiguraciji; ažurnost i ranjivosti nisu proverene ovom dokumentacionom revizijom.
 - Major Node/pnpm drift može promeniti lock/install ponašanje.
 - Dodavanje mapper/query/auth biblioteka bez potrebe povećava attack/maintenance
   površinu.
 - Docker image floating tag može promeniti bazu bez review-a.
 
-Mitigacija: zvanična compatibility provera pri skeleton-u, zaključane verzije,
+Mitigacija: compatibility provera pri nadogradnji, zaključane verzije,
 minimalni dependencies, automated update PR-ovi sa testovima i eksplicitan
 PostgreSQL major/minor policy.
 
-## Otvorena pitanja koja blokiraju ili menjaju dizajn
+## Preostala otvorena pitanja
 
-### Product i korisnici
+### Pre frontend integracije
 
-1. Da li je aplikacija za jednog korisnika ili više naloga?
-2. Da li su recipes privatni, javni ili korisnik bira visibility?
-3. Da li su register/login obavezni za prvi MVP?
-4. Da li postoje admin/moderator uloge?
-5. Da li user može trajno obrisati nalog i koji retention/anonymization važi?
+- Login/register UX i ponašanje pri isteku sesije.
+- Uvođenje URL/deep-link routing-a.
+- Prikaz pantry/voice demonstracija dok su van MVP backend scope-a.
+- Edit/delete kontrole i structured ingredient unos.
 
-### Recipe model
+### Pre produkcije
 
-6. Da li su edit i delete obavezni iako trenutni UI nema te kontrole?
-7. Da li isti user sme imati više recipes istog naslova?
-8. Da li recipe ima tačno jednu category ili više categories/tags?
-9. Da li se čuvaju preparation time i cooking time odvojeno?
-10. Da li ingredient units moraju imati konverziju i localization?
-11. Da li se podržavaju fractions, ranges i izrazi „po ukusu“?
+- Provider, domeni, region i frontend/backend origin-i.
+- Upravljanje secrets, backup/restore, retention i rollback procedurama.
+- Licenca i željena repository visibility; GitHub owner je već `dzonyv`.
+- Rate limit i dodatni security/coverage kriterijumi.
+- Potvrda required CI checks i branch protection podešavanja.
 
-### Frontend funkcionalnosti
+### Zaseban budući scope
 
-12. Da li stvarni voice input ulazi u scope ili trenutni UI ostaje demonstracija?
-13. Da li pantry treba da bude perzistentan po korisniku?
-14. Da li recipe suggestions ostaju client-side u MVP-u?
-15. Da li URL/deep-link routing treba uvesti tokom integracije?
-16. Da li je postojeći hardkodovani profil samo mock ili ciljna persona?
+- Brisanje naloga, retention/anonymization, password reset i email verification.
+- Admin/moderator operacije i eventualna promena recipe visibility pravila.
+- Odvojeno cooking/preparation vreme, unit konverzije, fractions/ranges i tags.
+- Image storage/provider, upload limiti i odgovornost za prava nad slikama.
+- Trajni pantry, pravi voice unos, napredne preporuke i external identity provider.
 
-### Slike i storage
-
-17. Da li su dozvoljeni samo remote image URL-ovi ili upload mora biti MVP?
-18. Ako postoji upload, koji object storage/provider, limit i retention se
-    zahtevaju?
-19. Ko je odgovoran za prava/licencu nad recipe slikama?
-
-### GitHub i deployment
-
-20. Da li je repository public ili private i pod kojim owner/organization nalogom?
-21. Koju license koristiti?
-22. Koji deployment provider, domen i region su planirani?
-23. Da li frontend i backend dele parent domen, što utiče na cookie/CORS odluku?
-24. Ko upravlja produkcionim secrets i PostgreSQL backup-om?
-
-### Tehnologija
-
-25. Da li je Java 21 obavezna ili treba proceniti noviji LTS pri skeleton-u?
-26. Da li akademski zahtev eksplicitno traži JWT, Swagger UI ili određeni coverage?
-27. Da li tim ima standard za Maven, package naming ili CI action pinning?
-
-## Predloženi prioritet odgovora
-
-Pre backend skeleton-a odgovoriti na 1–3, 20–23, 25–27. Pre migrations odgovoriti
-na 5–11. Pre frontend integracije odgovoriti na 12–16. Pre image implementacije
-odgovoriti na 17–19.
+Prihvaćene i implementirane odluke nisu ponovo otvorene ovim spiskom.
+Promene trajnog modela zahtevaju novu migraciju i odgovarajući ADR.

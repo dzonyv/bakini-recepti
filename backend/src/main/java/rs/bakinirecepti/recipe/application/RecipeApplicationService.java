@@ -129,6 +129,13 @@ public class RecipeApplicationService {
     return recipe;
   }
 
+  @Transactional(readOnly = true)
+  public OwnedRecipeDetail getOwnedDetail(Long recipeId, Long ownerId) {
+    Recipe recipe = getOwned(recipeId, ownerId);
+    boolean isFavorite = favoriteRepository.existsByUserIdAndRecipeId(ownerId, recipeId);
+    return new OwnedRecipeDetail(recipe, isFavorite);
+  }
+
   @Transactional
   public void deleteOwned(Long recipeId, Long ownerId) {
     recipeRepository.delete(getOwned(recipeId, ownerId));

@@ -1,10 +1,13 @@
 # BakiniRecepti Backend
 
-Ovaj folder sadrži Spring Boot osnovu za budući modularni monolith. Trenutno
-postoje application bootstrap, Actuator health konfiguracija, environment
-profili, Flyway migracije, JPA domain modeli, javni catalog endpoint-i, OpenAPI
-dokumentacija i PostgreSQL Testcontainers testovi. Recipe, authentication i ostali
-poslovni use-case-ovi ostaju planirani.
+Spring Boot modularni monolith sadrži environment profile, Actuator health, šest
+Flyway migracija, JPA modele i repozitorijume, javne catalog endpoint-e, JWT auth
+sa rotating refresh sesijama, recipe create/owned detail/delete i add-favorite.
+Postoje unit/MockMvc/PostgreSQL Testcontainers i OpenAPI provere.
+
+Recipe list/filter/update i favorites list/remove ostaju planirani.
+[API specifikacija](../docs/06-api-specification.md) opisuje status ruta.
+Frontend još nije povezan sa API-jem.
 
 ## Tehnologije
 
@@ -24,14 +27,14 @@ instanci tokom `mvnw verify`.
 
 - `local` je podrazumevani profil. Povezuje se na lokalni PostgreSQL iz
   `docker-compose.yml` i ima samo razvojne fallback vrednosti.
-- `test` isključuje datasource auto-konfiguraciju. Budući Testcontainers testovi
-  će mu dinamički dati datasource.
+- `test` isključuje datasource auto-konfiguraciju za testove bez baze. Postojeći
+  PostgreSQL integration testovi koriste sopstvenu datasource konfiguraciju.
 - `prod` zahteva `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` i
-  `CORS_ALLOWED_ORIGINS`; nijedna od tih vrednosti nema produkcioni fallback.
+  `CORS_ALLOWED_ORIGINS`, kao i `AUTH_JWT_SECRET` za auth; nijedna od tih vrednosti nema produkcioni fallback.
 
-`CORS_ALLOWED_ORIGINS` može sadržati origin-e odvojene zarezom. Trenutno se
-validira i čuva kao typed konfiguracija; stvarni CORS filter dolazi uz Spring
-Security fazu.
+`CORS_ALLOWED_ORIGINS` može sadržati origin-e odvojene zarezom i čuva se kao typed
+konfiguracija. Spring Security uključuje CORS podršku; povezivanje dozvoljenih
+origin-a sa efektivnom CORS politikom treba proveriti pre frontend integracije.
 
 ## Lokalno pokretanje
 
