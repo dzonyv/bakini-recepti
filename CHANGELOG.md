@@ -8,6 +8,8 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
+- Dovršene favorite rute: paginirana lista sopstvenih omiljenih recepata i idempotentno uklanjanje, uz PostgreSQL, security i OpenAPI testove.
+
 - Implementiran PUT /api/v1/recipes/{id} sa potpunom zamenom sadržaja, ownership proverom i optimistic locking odgovorom 409, uz validaciju, očuvanje favorita i PostgreSQL testove konkurentnih upisa.
 
 - Implementiran zaštićeni GET /api/v1/recipes sa pretragom, kombinovanim filterima, stabilnim sortiranjem i paginacijom; owner-scoped favorites učitavaju se grupno, uz PostgreSQL, security i OpenAPI testove.
@@ -48,6 +50,8 @@ Semantic Versioning nakon prvog release-a.
 - Proširena projektna agent uputstva za budući full-stack razvoj.
 
 ### Fixed
+
+- Dodavanje favorita proverava vlasništvo i za postojeće veze; istovremeni PUT zahtevi koriste atomic insert bez duplikata ili unique constraint greške.
 
 - Recipe detail sada vraća stvarno isFavorite stanje prijavljenog vlasnika, uz ownership proveru i regresione testove.
 

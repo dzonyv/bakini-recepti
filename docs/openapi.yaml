@@ -303,6 +303,11 @@ paths:
     get:
       tags: [Favorites]
       summary: List the current user's favorite recipes
+      description: |
+        Implemented. Returns only the caller's favorites for owned recipes.
+        Every item has isFavorite=true. Legacy links to foreign recipes are hidden.
+        Sort uses recipe fields (not favorite creation time), with id,asc as tie-break.
+        Empty and out-of-range pages have empty content; page * size must fit int32.
       operationId: listFavorites
       parameters:
         - $ref: "#/components/parameters/RecipeSort"
@@ -325,10 +330,15 @@ paths:
     put:
       tags: [Favorites]
       summary: Add a favorite idempotently
+      description: |
+        Implemented. Requires recipe ownership, including for an existing link.
+        Repeated or concurrent PUTs return 204 and preserve existing timestamps.
       operationId: addFavorite
       responses:
         "204":
           description: Favorite exists
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -336,10 +346,15 @@ paths:
     delete:
       tags: [Favorites]
       summary: Remove a favorite idempotently
+      description: |
+        Implemented. Deletes only the caller's link. Returns 204 even if the link
+        or recipe is absent or foreign; never modifies another user's favorites.
       operationId: removeFavorite
       responses:
         "204":
           description: Favorite is absent
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
   /api/v1/recipe-suggestions:

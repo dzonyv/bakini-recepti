@@ -9,7 +9,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import rs.bakinirecepti.category.infrastructure.CategoryRepository;
 import rs.bakinirecepti.ingredient.infrastructure.IngredientRepository;
-import rs.bakinirecepti.recipe.domain.Favorite;
 import rs.bakinirecepti.recipe.domain.Recipe;
 import rs.bakinirecepti.recipe.domain.RecipeIngredient;
 import rs.bakinirecepti.recipe.domain.RecipeStep;
@@ -194,13 +193,23 @@ public class RecipeApplicationService {
 
   @Transactional
   public void addFavorite(Long recipeId, Long userId) {
-    if (favoriteRepository.existsByUserIdAndRecipeId(userId, recipeId)) {
-      return;
-    }
-    var user = userRepository.findById(userId)
-        .orElseThrow(() -> new ResourceNotFoundException("user %d was not found".formatted(userId)));
-    var recipe = recipeRepository.findById(recipeId)
+    validateFavoriteRecipeId(recipeId);
+    recipeRepository.findByIdAndOwnerId(recipeId, userId)
         .orElseThrow(() -> new ResourceNotFoundException("recipe %d was not found".formatted(recipeId)));
-    favoriteRepository.save(new Favorite(user, recipe));
+    // The unique key handles simultaneous PUTs without a check-then-insert race.
+    favoriteRepository.insertOwnedIfAbsent(userId, recipeId);
+  }
+
+  @Transactional
+  public void removeFavorite(Long recipeId, Long userId) {
+    validateFavoriteRecipeId(recipeId);
+    // Do not reveal recipe existence; only the caller's relation can be removed.
+    favoriteRepository.deleteForUser(userId, recipeId);
+  }
+
+  private void validateFavoriteRecipeId(Long recipeId) {
+    if (recipeId == null || recipeId < 1) {
+      throw new InvalidRecipeQueryException("recipeId must be positive.");
+    }
   }
 }

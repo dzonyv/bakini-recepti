@@ -122,10 +122,4 @@ public class RecipeController {
     return ResponseEntity.noContent().build();
   }
 
-  @PutMapping("/me/favorites/{recipeId}")
-  @Operation(summary = "Add a recipe to favorites")
-  public ResponseEntity<Void> addFavorite(@AuthenticationPrincipal Long userId, @PathVariable Long recipeId) {
-    service.addFavorite(recipeId, userId);
-    return ResponseEntity.noContent().build();
-  }
 }
