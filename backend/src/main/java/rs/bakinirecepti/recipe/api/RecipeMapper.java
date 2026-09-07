@@ -4,6 +4,7 @@ import java.util.List;
 import org.springframework.stereotype.Component;
 import rs.bakinirecepti.category.api.CategoryMapper;
 import rs.bakinirecepti.recipe.application.CreateRecipeCommand;
+import rs.bakinirecepti.recipe.application.UpdateRecipeCommand;
 import rs.bakinirecepti.recipe.domain.Recipe;
 import rs.bakinirecepti.recipe.domain.RecipeIngredient;
 import rs.bakinirecepti.recipe.domain.RecipeStep;
@@ -21,6 +22,13 @@ public class RecipeMapper {
     return new CreateRecipeCommand(ownerId, request.categoryId(), request.title(), request.description(), request.prepTimeMinutes(),
         request.servings(), request.difficulty(), request.imageUrl(), toStepCommands(request.steps()),
         toIngredientCommands(request.ingredients()));
+  }
+
+  public UpdateRecipeCommand toUpdateCommand(UpdateRecipeRequest request, Long recipeId, Long ownerId) {
+    var content = new CreateRecipeCommand(ownerId, request.categoryId(), request.title(), request.description(),
+        request.prepTimeMinutes(), request.servings(), request.difficulty(), request.imageUrl(),
+        toStepCommands(request.steps()), toIngredientCommands(request.ingredients()));
+    return new UpdateRecipeCommand(recipeId, request.version(), content);
   }
 
   public RecipeSummaryResponse toSummaryResponse(Recipe recipe, boolean isFavorite) {

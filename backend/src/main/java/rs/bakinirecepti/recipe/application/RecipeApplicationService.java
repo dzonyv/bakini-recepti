@@ -1,5 +1,8 @@
 package rs.bakinirecepti.recipe.application;
 
+import java.util.Comparator;
+import java.math.BigDecimal;
+import jakarta.persistence.EntityManager;
 import org.hibernate.Hibernate;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
@@ -23,14 +26,16 @@ public class RecipeApplicationService {
   private final IngredientRepository ingredientRepository;
   private final RecipeRepository recipeRepository;
   private final FavoriteRepository favoriteRepository;
+  private final EntityManager entityManager;
 
   public RecipeApplicationService(AppUserRepository userRepository, CategoryRepository categoryRepository,
-      IngredientRepository ingredientRepository, RecipeRepository recipeRepository, FavoriteRepository favoriteRepository) {
+      IngredientRepository ingredientRepository, RecipeRepository recipeRepository, FavoriteRepository favoriteRepository, EntityManager entityManager) {
     this.userRepository = userRepository;
     this.categoryRepository = categoryRepository;
     this.ingredientRepository = ingredientRepository;
     this.recipeRepository = recipeRepository;
     this.favoriteRepository = favoriteRepository;
+    this.entityManager = entityManager;
   }
 
   @Transactional
@@ -134,6 +139,52 @@ public class RecipeApplicationService {
     Recipe recipe = getOwned(recipeId, ownerId);
     boolean isFavorite = favoriteRepository.existsByUserIdAndRecipeId(ownerId, recipeId);
     return new OwnedRecipeDetail(recipe, isFavorite);
+  }
+
+  @Transactional
+  public OwnedRecipeDetail update(UpdateRecipeCommand command) {
+    if (command.version() == null || command.version() < 0) {
+      throw new InvalidRecipeCommandException("version must be non-negative and present");
+    }
+    var content = command.content();
+    Recipe recipe = getOwned(command.recipeId(), content.ownerId());
+    if (!command.version().equals(recipe.getVersion())) {
+      throw new RecipeVersionConflictException();
+    }
+    validateCreateCommand(content);
+    if (content.ingredients().stream().anyMatch(line -> line.quantity() != null
+        && (line.quantity().compareTo(new BigDecimal("9999999.999")) > 0
+            || line.quantity().stripTrailingZeros().scale() > 3))) {
+      throw new InvalidRecipeCommandException("quantity must fit NUMERIC(10,3) without rounding");
+    }
+    var category = categoryRepository.findById(content.categoryId())
+        .orElseThrow(() -> new ResourceNotFoundException("category %d was not found".formatted(content.categoryId())));
+    if (!category.isActive()) {
+      throw new InactiveCategoryException(content.categoryId());
+    }
+    // Resolve every reference before changing the managed aggregate.
+    var replacementIngredients = content.ingredients().stream()
+        .sorted(Comparator.comparingInt(CreateRecipeCommand.RecipeIngredientCommand::position))
+        .map(line -> {
+          var ingredient = ingredientRepository.findById(line.ingredientId())
+              .orElseThrow(() -> new ResourceNotFoundException("ingredient %d was not found".formatted(line.ingredientId())));
+          return new RecipeIngredient(ingredient, line.position(), line.quantity(), line.unit(), line.note());
+        }).toList();
+    var replacementSteps = content.steps().stream()
+        .sorted(Comparator.comparingInt(CreateRecipeCommand.RecipeStepCommand::position))
+        .map(step -> new RecipeStep(step.position(), step.instruction())).toList();
+    recipe.updateDetails(category, content.title(), content.description(), content.prepTimeMinutes(),
+        content.servings(), content.difficulty(), content.imageUrl());
+    recipe.clearPreparation();
+    // Remove old positions before inserts to preserve immediate PostgreSQL unique constraints.
+    // This flush also checks @Version; any concurrent conflict rolls back the entire transaction.
+    recipeRepository.flush();
+    replacementIngredients.forEach(recipe::addIngredient);
+    replacementSteps.forEach(recipe::addStep);
+    recipeRepository.flush();
+    // Return the persisted timestamp/decimal precision and final version, just like a subsequent GET.
+    entityManager.refresh(recipe);
+    return new OwnedRecipeDetail(recipe, favoriteRepository.existsByUserIdAndRecipeId(content.ownerId(), recipe.getId()));
   }
 
   @Transactional

@@ -216,6 +216,15 @@ paths:
     put:
       tags: [Recipes]
       summary: Replace editable recipe content
+      description: |
+        Implemented. Fully replaces editable content, ingredients and steps for the
+        authenticated owner. Requires a non-negative current version; stale or
+        concurrent updates return 409 with code RECIPE_VERSION_CONFLICT.
+        The response includes the new version for the next PUT and user favorite state.
+        ID, owner, createdAt and favorites are preserved; optional null fields are cleared.
+        Child positions must be unique and continuous from 1; null child entries are invalid.
+        Quantity must fit NUMERIC(10,3) without rounding (maximum 9999999.999).
+        Any failure rolls back the entire replacement.
       operationId: updateRecipe
       requestBody:
         required: true

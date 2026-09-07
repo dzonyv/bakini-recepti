@@ -1,6 +1,9 @@
 package rs.bakinirecepti.common.api;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.persistence.OptimisticLockException;
+import org.springframework.dao.OptimisticLockingFailureException;
+import rs.bakinirecepti.recipe.application.RecipeVersionConflictException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
 import java.net.URI;
@@ -81,6 +84,12 @@ public class ApiExceptionHandler {
   public ResponseEntity<ProblemDetail> handleNotFound(ResourceNotFoundException exception, HttpServletRequest request) {
     return response(HttpStatus.NOT_FOUND, "Resource not found", "RESOURCE_NOT_FOUND", exception.getMessage(), request,
         List.of());
+  }
+
+  @ExceptionHandler({RecipeVersionConflictException.class, OptimisticLockingFailureException.class, OptimisticLockException.class})
+  public ResponseEntity<ProblemDetail> handleVersionConflict(RuntimeException exception, HttpServletRequest request) {
+    return response(HttpStatus.CONFLICT, "Conflict", "RECIPE_VERSION_CONFLICT",
+        "Recipe changed. Reload its current version before updating.", request, List.of());
   }
 
   @ExceptionHandler(DuplicateEmailException.class)

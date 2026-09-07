@@ -83,4 +83,17 @@ class RecipeMapperTest {
     assertThat(response.createdAt()).isEqualTo(createdAt);
     assertThat(response.updatedAt()).isEqualTo(updatedAt);
   }
+  @Test
+  void mapsUpdateIdentityFromCallerAndVersionFromRequest() {
+    var request = new UpdateRecipeRequest("Updated", null, 3L, 30, 4, Difficulty.EASY, null,
+        List.of(new RecipeIngredientRequest(4L, BigDecimal.ONE, "g", "Note", 1)),
+        List.of(new RecipeStepRequest(1, "Mix.")), 7L);
+    var command = mapper.toUpdateCommand(request, 42L, 9L);
+    assertThat(command.recipeId()).isEqualTo(42L);
+    assertThat(command.version()).isEqualTo(7L);
+    assertThat(command.content().ownerId()).isEqualTo(9L);
+    assertThat(command.content().categoryId()).isEqualTo(3L);
+    assertThat(command.content().ingredients().getFirst().ingredientId()).isEqualTo(4L);
+    assertThat(command.content().steps().getFirst().instruction()).isEqualTo("Mix.");
+  }
 }

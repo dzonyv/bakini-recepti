@@ -103,6 +103,24 @@ public class Recipe extends VersionedEntity {
     ingredients.add(ingredient);
   }
 
+  public void updateDetails(Category category, String title, String description, int prepTimeMinutes,
+      int servings, Difficulty difficulty, String imageUrl) {
+    this.category = Objects.requireNonNull(category, "category must not be null");
+    this.title = title;
+    this.description = description;
+    this.prepTimeMinutes = prepTimeMinutes;
+    this.servings = servings;
+    this.difficulty = Objects.requireNonNull(difficulty, "difficulty must not be null");
+    this.imageUrl = imageUrl;
+    // Dirty the aggregate even for a preparation-only edit so @Version protects the whole recipe.
+    updateTimestamp();
+  }
+
+  public void clearPreparation() {
+    steps.clear();
+    ingredients.clear();
+  }
+
   public AppUser getOwner() {
     return owner;
   }

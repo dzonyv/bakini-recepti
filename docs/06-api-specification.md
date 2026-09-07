@@ -2,7 +2,7 @@
 
 ## Status i kompatibilnost
 
-Javne `GET /api/v1/categories` i `GET /api/v1/ingredients` rute, auth rute register/login/refresh/logout i `GET /api/v1/me`, kao i zaštićene `POST /api/v1/recipes`, `GET`/`DELETE /api/v1/recipes/{id}` i idempotentni `PUT /api/v1/me/favorites/{recipeId}` su implementirani. Zaštićeni `GET /api/v1/recipes` sa pretragom, filterima, sortiranjem i paginacijom je implementiran. Update, favorites list i remove-favorite rute ostaju planirane; frontend još nema stvarne API pozive niti legacy endpoint koji mora biti očuvan.
+Javne `GET /api/v1/categories` i `GET /api/v1/ingredients` rute, auth rute register/login/refresh/logout i `GET /api/v1/me`, kao i zaštićene `POST /api/v1/recipes`, `GET`/`DELETE /api/v1/recipes/{id}` i idempotentni `PUT /api/v1/me/favorites/{recipeId}` su implementirani. Zaštićeni `GET /api/v1/recipes` sa pretragom, filterima, sortiranjem i paginacijom je implementiran. Zaštićeni PUT /api/v1/recipes/{id} sa kontrolom verzije je implementiran. Favorites list i remove-favorite rute ostaju planirane; frontend još nema stvarne API pozive niti legacy endpoint koji mora biti očuvan.
 
 Generisani ugovor trenutno dostupnih ruta je dostupan na `/api-docs`, a interaktivni Swagger UI na `/swagger-ui/index.html` u lokalnom profilu. U `prod` profilu obe rute su isključene. Komitovani [`openapi.yaml`](openapi.yaml) ostaje širi planirani MVP ugovor i zato može sadržati rute koje još nisu implementirane.
 
@@ -221,11 +221,26 @@ stil usvoji, `422` validation/semantic error, `409` samo za potvrđen konflikt.
 
 ### `PUT /recipes/{id}`
 
-Body: `UpdateRecipeRequest`, uključujući trenutni `version`.
+Implementirano. Body: `UpdateRecipeRequest`, uključujući obavezan nenegativni `version`.
+PUT zamenjuje sva editabilna polja, kompletnu listu sastojaka i koraka. Ne menja
+ID, owner-a, createdAt ni favorite veze. Opciona description/imageUrl polja se
+brišu kada su null ili izostavljena. Pozicije sastojaka i koraka moraju biti
+jedinstvene i kontinuirane od 1; redosled u odgovoru prati pozicije.
 
-Response: `200 RecipeDetailResponse`.
+Validacija prati create granice; null elementi lista nisu dozvoljeni. Pri update-u
+quantity mora stati u NUMERIC(10,3) bez zaokruživanja (najviše 9999999.999 i tri
+značajne decimale). Svi sastojci i aktivna kategorija moraju postojati.
 
-Greške: `400`, `401`, `404`, `409` za stale version, `422`.
+Response: `200 RecipeDetailResponse`, sa sačuvanim sadržajem, isFavorite stanjem
+i novim `version`. Klijent mora koristiti vraćenu verziju za sledeći PUT;
+ne treba pretpostavljati konkretan korak povećanja. I izmena samo sastojaka/koraka
+ili ponovljeni PUT sa aktuelnom verzijom povećava verziju agregata.
+
+Greške: `400` malformed JSON/ID; `401` bez auth-a; `404` za nepostojeći/tuđ recept
+ili nepostojeću referencu; `422` za nevalidan sadržaj, version ili neaktivnu kategoriju;
+`409 RECIPE_VERSION_CONFLICT` za zastarelu verziju ili konkurentni upis.
+Konflikt vraća Problem Details sa code/traceId/timestamp i ne otkriva SQL detalje.
+Neuspešan update poništava sve izmene, uključujući zamenu sastojaka i koraka.
 
 Authorization: samo owner ili buduća eksplicitna admin dozvola. Za tuđ privatni
 recipe vraća se `404` radi smanjenja enumeration-a.
