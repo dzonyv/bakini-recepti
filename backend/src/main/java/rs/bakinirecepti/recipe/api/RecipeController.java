@@ -96,6 +96,25 @@ public class RecipeController {
     return mapper.toDetailResponse(detail.recipe(), detail.isFavorite());
   }
 
+  @PutMapping(value = "/recipes/{recipeId}", produces = "application/json")
+  @Operation(summary = "Replace an owned recipe", operationId = "updateRecipe",
+      description = "Replaces all editable content. The current version is required; stale or concurrent edits return 409.")
+  @SecurityRequirement(name = "bearerAuth")
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "Updated recipe with its new version"),
+      @ApiResponse(responseCode = "400", description = "Malformed request", content = @Content),
+      @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content),
+      @ApiResponse(responseCode = "404", description = "Recipe not owned or referenced resource missing", content = @Content),
+      @ApiResponse(responseCode = "409", description = "Recipe version conflict", content = @Content(
+          mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class))),
+      @ApiResponse(responseCode = "422", description = "Invalid replacement content", content = @Content)
+  })
+  public RecipeDetailResponse update(@Parameter(hidden = true) @AuthenticationPrincipal Long userId,
+      @PathVariable Long recipeId, @Valid @RequestBody UpdateRecipeRequest request) {
+    var detail = service.update(mapper.toUpdateCommand(request, recipeId, userId));
+    return mapper.toDetailResponse(detail.recipe(), detail.isFavorite());
+  }
+
   @DeleteMapping("/recipes/{recipeId}")
   @Operation(summary = "Delete an owned recipe")
   public ResponseEntity<Void> delete(@AuthenticationPrincipal Long userId, @PathVariable Long recipeId) {

@@ -103,6 +103,28 @@ class OpenApiDocumentationIntegrationTests {
   }
 
   @Test
+  void documentsRecipeUpdateVersionValidationAndConflict() throws Exception {
+    var response = mockMvc.perform(get("/api-docs")).andExpect(status().isOk()).andReturn();
+    JsonNode generated = new ObjectMapper().readTree(response.getResponse().getContentAsString());
+    JsonNode operation = generated.at("/paths/~1api~1v1~1recipes~1{recipeId}/put");
+    assertThat(operation.path("operationId").asText()).isEqualTo("updateRecipe");
+    assertThat(operation.at("/security/0/bearerAuth").isArray()).isTrue();
+    String requestRef = operation.at("/requestBody/content/application~1json/schema/$ref").asText();
+    assertThat(requestRef).endsWith("/UpdateRecipeRequest");
+    JsonNode request = generated.at(requestRef.substring(1));
+    List<String> required = new ArrayList<>();
+    request.path("required").forEach(field -> required.add(field.asText()));
+    assertThat(required).contains("version", "title", "categoryId", "difficulty", "ingredients", "steps");
+    assertThat(request.at("/properties/version/type").asText()).isEqualTo("integer");
+    assertThat(request.at("/properties/version/minimum").asInt()).isZero();
+    for (String status : List.of("200", "400", "401", "404", "409", "422")) {
+      assertThat(operation.path("responses").has(status)).as(status).isTrue();
+    }
+    assertThat(operation.at("/responses/200/content/application~1json/schema/$ref").asText())
+        .endsWith("/RecipeDetailResponse");
+  }
+
+  @Test
   void exposesSwaggerUiOutsideProductionProfile() throws Exception {
     mockMvc.perform(get("/swagger-ui/index.html"))
         .andExpect(status().isOk())

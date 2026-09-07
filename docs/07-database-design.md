@@ -248,3 +248,13 @@ nakon prvog zajedničkog commita postojeće migration verzije se ne menjaju.
 - Destruktivne schema promene koriste expand/migrate/contract pristup.
 - Connection pool se dimenzioniše prema database limitu, ne prema default-u bez
   merenja.
+
+## Recipe update — implementirano 7. 9. 2026
+
+Update koristi postojeće recipe.version optimistic locking polje. Promena bilo
+kog editabilnog sadržaja, uključujući samo children, ažurira roditelja. Stare
+recipe_step/recipe_ingredient stavke se uklanjaju i flush-uju pre novih insert-a
+u istoj transakciji, da se očuvaju immediate UNIQUE(recipe_id, position) ograničenja.
+Greška poništava celu transakciju. ID/owner/createdAt/favorite veze ostaju očuvani.
+Schema nije menjana; nije potrebna nova Flyway migracija. Odluka i test strategija
+su u [ADR 0010](adr/0010-recipe-update-transactions.md).

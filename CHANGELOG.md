@@ -8,6 +8,8 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
+- Implementiran PUT /api/v1/recipes/{id} sa potpunom zamenom sadržaja, ownership proverom i optimistic locking odgovorom 409, uz validaciju, očuvanje favorita i PostgreSQL testove konkurentnih upisa.
+
 - Implementiran zaštićeni GET /api/v1/recipes sa pretragom, kombinovanim filterima, stabilnim sortiranjem i paginacijom; owner-scoped favorites učitavaju se grupno, uz PostgreSQL, security i OpenAPI testove.
 
 - Dodati zaštićeni recipe endpoint-i za kreiranje, čitanje i brisanje sopstvenog recepta, kao i idempotentno dodavanje u favorite, sa request validacijom, ownership proverama, PostgreSQL Testcontainers i OpenAPI proverom.

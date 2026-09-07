@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -16,6 +17,12 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import rs.bakinirecepti.category.infrastructure.CategoryRepository;
+import rs.bakinirecepti.category.domain.Category;
+import rs.bakinirecepti.ingredient.domain.Ingredient;
+import rs.bakinirecepti.user.domain.AppUser;
+import rs.bakinirecepti.user.domain.Role;
+import rs.bakinirecepti.user.domain.UserStatus;
+import org.springframework.test.util.ReflectionTestUtils;
 import rs.bakinirecepti.ingredient.infrastructure.IngredientRepository;
 import rs.bakinirecepti.recipe.domain.Difficulty;
 import rs.bakinirecepti.recipe.domain.Recipe;
@@ -26,6 +33,7 @@ import rs.bakinirecepti.user.infrastructure.AppUserRepository;
 @ExtendWith(MockitoExtension.class)
 class RecipeApplicationServiceTest {
 
+  @Mock private jakarta.persistence.EntityManager entityManager;
   @Mock private AppUserRepository userRepository;
   @Mock private CategoryRepository categoryRepository;
   @Mock private IngredientRepository ingredientRepository;
@@ -95,5 +103,89 @@ class RecipeApplicationServiceTest {
     recipeService.deleteOwned(2L, 1L);
 
     verify(recipeRepository).delete(recipe);
+  }
+  @Test
+  void updateChecksOwnershipBeforeVersionOrCatalogAccess() {
+    when(recipeRepository.findByIdAndOwnerId(2L, 1L)).thenReturn(Optional.empty());
+    assertThatThrownBy(() -> recipeService.update(updateCommand(99L)))
+        .isInstanceOf(ResourceNotFoundException.class);
+    verifyNoInteractions(categoryRepository, ingredientRepository, favoriteRepository);
+  }
+
+  @Test
+  void staleUpdateDoesNotMutateRecipeOrAccessCatalogs() {
+    Recipe recipe = ownedRecipe();
+    when(recipeRepository.findByIdAndOwnerId(2L, 1L)).thenReturn(Optional.of(recipe));
+    assertThatThrownBy(() -> recipeService.update(updateCommand(1L)))
+        .isInstanceOf(RecipeVersionConflictException.class);
+    assertThat(recipe.getTitle()).isEqualTo("Original");
+    verifyNoInteractions(categoryRepository, ingredientRepository, favoriteRepository);
+  }
+
+  @Test
+  void updateRejectsMissingVersionBeforePersistence() {
+    assertThatThrownBy(() -> recipeService.update(updateCommand(null)))
+        .isInstanceOf(InvalidRecipeCommandException.class);
+    verifyNoInteractions(recipeRepository, categoryRepository, ingredientRepository, favoriteRepository);
+  }
+
+  @Test
+  void updateRejectsInactiveCategoryWithoutMutatingRecipe() {
+    Recipe recipe = ownedRecipe();
+    Category category = new Category("Inactive", "inactive", 1);
+    category.deactivate();
+    when(recipeRepository.findByIdAndOwnerId(2L, 1L)).thenReturn(Optional.of(recipe));
+    when(categoryRepository.findById(3L)).thenReturn(Optional.of(category));
+    assertThatThrownBy(() -> recipeService.update(updateCommand(0L)))
+        .isInstanceOf(InactiveCategoryException.class);
+    assertThat(recipe.getTitle()).isEqualTo("Original");
+    verifyNoInteractions(ingredientRepository, favoriteRepository);
+  }
+
+  @Test
+  void updateResolvesAllReferencesBeforeMutatingRecipe() {
+    Recipe recipe = ownedRecipe();
+    when(recipeRepository.findByIdAndOwnerId(2L, 1L)).thenReturn(Optional.of(recipe));
+    when(categoryRepository.findById(3L)).thenReturn(Optional.of(recipe.getCategory()));
+    when(ingredientRepository.findById(4L)).thenReturn(Optional.empty());
+    assertThatThrownBy(() -> recipeService.update(updateCommand(0L)))
+        .isInstanceOf(ResourceNotFoundException.class);
+    assertThat(recipe.getTitle()).isEqualTo("Original");
+    assertThat(recipe.getUpdatedAt()).isNull();
+    verifyNoInteractions(favoriteRepository);
+  }
+
+  @Test
+  void updateReplacesContentAndReturnsOwnerFavoriteState() {
+    Recipe recipe = ownedRecipe();
+    when(recipeRepository.findByIdAndOwnerId(2L, 1L)).thenReturn(Optional.of(recipe));
+    when(categoryRepository.findById(3L)).thenReturn(Optional.of(recipe.getCategory()));
+    when(ingredientRepository.findById(4L)).thenReturn(Optional.of(new Ingredient("Salt", "salt")));
+    when(favoriteRepository.existsByUserIdAndRecipeId(1L, 2L)).thenReturn(true);
+    var result = recipeService.update(updateCommand(0L));
+    assertThat(result.recipe()).isSameAs(recipe);
+    assertThat(result.isFavorite()).isTrue();
+    assertThat(recipe.getTitle()).isEqualTo("Updated");
+    assertThat(recipe.getUpdatedAt()).isNotNull();
+    assertThat(recipe.getSteps()).hasSize(1);
+    assertThat(recipe.getIngredients()).hasSize(1);
+    verify(recipeRepository, times(2)).flush();
+    verifyNoInteractions(userRepository);
+  }
+
+  private UpdateRecipeCommand updateCommand(Long version) {
+    var content = new CreateRecipeCommand(1L, 3L, "Updated", null, 30, 4, Difficulty.EASY, null,
+        List.of(new CreateRecipeCommand.RecipeStepCommand(1, "Mix.")),
+        List.of(new CreateRecipeCommand.RecipeIngredientCommand(4L, 1, BigDecimal.ONE, "g", null)));
+    return new UpdateRecipeCommand(2L, version, content);
+  }
+
+  private Recipe ownedRecipe() {
+    var owner = new AppUser("owner@example.test", "owner@example.test", "Owner", "hash", Role.USER, UserStatus.ACTIVE);
+    var category = new Category("Category", "category", 1);
+    var recipe = new Recipe(owner, category, "Original", null, 10, 2, Difficulty.EASY, null);
+    ReflectionTestUtils.setField(recipe, "id", 2L);
+    ReflectionTestUtils.setField(recipe, "version", 0L);
+    return recipe;
   }
 }
