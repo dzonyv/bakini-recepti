@@ -2,7 +2,7 @@
 
 ## Status i kompatibilnost
 
-Javne `GET /api/v1/categories` i `GET /api/v1/ingredients` rute, auth rute register/login/refresh/logout i `GET /api/v1/me`, kao i zaštićene `POST /api/v1/recipes`, `GET`/`DELETE /api/v1/recipes/{id}` i idempotentni `PUT /api/v1/me/favorites/{recipeId}` su implementirani. Zaštićeni `GET /api/v1/recipes` sa pretragom, filterima, sortiranjem i paginacijom je implementiran. Zaštićeni PUT /api/v1/recipes/{id} sa kontrolom verzije je implementiran. Favorites list i remove-favorite rute ostaju planirane; frontend još nema stvarne API pozive niti legacy endpoint koji mora biti očuvan.
+Javne `GET /api/v1/categories` i `GET /api/v1/ingredients` rute, auth rute register/login/refresh/logout i `GET /api/v1/me`, kao i zaštićene `POST /api/v1/recipes`, `GET`/`DELETE /api/v1/recipes/{id}` i idempotentni `PUT /api/v1/me/favorites/{recipeId}` su implementirani. Zaštićeni `GET /api/v1/recipes` sa pretragom, filterima, sortiranjem i paginacijom je implementiran. Zaštićeni PUT /api/v1/recipes/{id} sa kontrolom verzije je implementiran. GET /api/v1/me/favorites i DELETE /api/v1/me/favorites/{recipeId} su implementirani; frontend još nema stvarne API pozive niti legacy endpoint koji mora biti očuvan.
 
 Generisani ugovor trenutno dostupnih ruta je dostupan na `/api-docs`, a interaktivni Swagger UI na `/swagger-ui/index.html` u lokalnom profilu. U `prod` profilu obe rute su isključene. Komitovani [`openapi.yaml`](openapi.yaml) ostaje širi planirani MVP ugovor i zato može sadržati rute koje još nisu implementirane.
 
@@ -275,20 +275,35 @@ Statusi: `200`; `400` za nečitljiv tip parametra; `422` za nevalidne granice pa
 
 ### `GET /me/favorites`
 
-Query: standardni `page`, `size`, `sort`. Response:
-`200 PageResponse<RecipeSummaryResponse>`. Zahteva auth.
+Implementirano. Query: `page` (default 0), `size` (default 20, 1–100), `sort`
+(default `createdAt,desc`). Koristi ista sort polja i validaciju kao recipe lista,
+uključujući `id,asc` za stabilan redosled i ograničenje `page * size <= 2147483647`.
+Sort polja pripadaju receptu, ne datumu dodavanja u favorite.
+
+Response: `200 PageResponse<RecipeSummaryResponse>`. Svaka stavka ima `isFavorite=true`.
+Vraćaju se samo favorite veze prijavljenog korisnika za recepte u njegovom vlasništvu;
+ranije nastale veze ka tuđim receptima nisu vidljive. Prazna i vanopsežna stranica
+vraćaju prazan `content`. Zahteva auth; greške su `400 MALFORMED_REQUEST` za
+nevalidan query i `401` bez validnog identiteta.
 
 ### `PUT /me/favorites/{recipeId}`
 
-Implementirano. Idempotentno dodaje favorite. Nema request body. Response `204`, uključujući
-slučaj kada veza već postoji. Greške: `401`, `404` za nepostojeći/nevidljiv
-recipe.
+Implementirano. Idempotentno dodaje sopstveni recept u favorite. Nema request body.
+Response `204`, bez body-ja, i za ponovljene/istovremene zahteve. Postojeća veza
+ne menja timestamps. Ownership se proverava i kada favorite veza već postoji.
+
+Greške: `400` za malformed/nepozitivan recipeId, `401` bez auth-a, `404` za
+nepostojeći/tuđ recept. Atomic PostgreSQL insert sa ON CONFLICT sprečava duplikate.
 
 ### `DELETE /me/favorites/{recipeId}`
 
-Idempotentno uklanja favorite. Response `204` i kada veza već ne postoji.
-Greške: `401`; `404` samo ako policy želi da razlikuje nepostojeći recipe, ali
-preporuka je idempotentni `204` za poznat/odsutan favorite link.
+Implementirano. Idempotentno uklanja samo favorite vezu prijavljenog korisnika.
+Response `204`, bez body-ja, i kada veza ili recept ne postoje ili recept pripada
+drugom korisniku. Ne proverava i ne otkriva postojanje tuđeg recepta; tuđe favorite
+veze se ne menjaju. Može ukloniti sopstvenu raniju vezu ka sada nevidljivom receptu.
+
+Greške: `400` za malformed/nepozitivan recipeId; `401` bez validnog identiteta.
+Pozitivan ID bez veze nikad ne daje `404`.
 
 ## Auth i user endpoint-i
 

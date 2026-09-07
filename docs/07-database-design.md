@@ -258,3 +258,12 @@ u istoj transakciji, da se očuvaju immediate UNIQUE(recipe_id, position) ograni
 Greška poništava celu transakciju. ID/owner/createdAt/favorite veze ostaju očuvani.
 Schema nije menjana; nije potrebna nova Flyway migracija. Odluka i test strategija
 su u [ADR 0010](adr/0010-recipe-update-transactions.md).
+
+## Favorites — dovršeno 7. 9. 2026
+
+Postojeći PK(user_id, recipe_id) podržava atomic INSERT ... ON CONFLICT DO NOTHING
+za idempotentno dodavanje i pri konkurentnim zahtevima. Insert je ograničen na
+recipe.owner_id = userId; service prvo proverava vlasništvo radi 404 odgovora.
+Uklanjanje je jedan DELETE ograničen sa oba ID-a, bez provere postojanja recepta.
+Lista ponovo koristi owner/favorite recipe query i grupno čitanje favorite ID-eva.
+Schema nije promenjena; nova Flyway migracija nije potrebna.

@@ -55,13 +55,32 @@ class RecipeApplicationServiceTest {
   }
 
   @Test
-  void leavesFavoriteUnchangedWhenItAlreadyExists() {
-    when(favoriteRepository.existsByUserIdAndRecipeId(1L, 2L)).thenReturn(true);
-
+  void addsFavoriteOnlyAfterOwnershipCheckUsingAtomicInsert() {
+    when(recipeRepository.findByIdAndOwnerId(2L, 1L)).thenReturn(Optional.of(mock(Recipe.class)));
     recipeService.addFavorite(2L, 1L);
+    verify(favoriteRepository).insertOwnedIfAbsent(1L, 2L);
+    verifyNoInteractions(userRepository);
+  }
 
-    verify(favoriteRepository).existsByUserIdAndRecipeId(1L, 2L);
-    verifyNoInteractions(userRepository, recipeRepository);
+  @Test
+  void rejectsForeignFavoriteBeforeWriting() {
+    when(recipeRepository.findByIdAndOwnerId(2L, 1L)).thenReturn(Optional.empty());
+    assertThatThrownBy(() -> recipeService.addFavorite(2L, 1L)).isInstanceOf(ResourceNotFoundException.class);
+    verifyNoInteractions(favoriteRepository, userRepository);
+  }
+
+  @Test
+  void removesOnlyCallerRelationWithoutRevealingRecipeExistence() {
+    recipeService.removeFavorite(2L, 1L);
+    verify(favoriteRepository).deleteForUser(1L, 2L);
+    verifyNoInteractions(recipeRepository, userRepository);
+  }
+
+  @Test
+  void rejectsInvalidFavoriteIdsBeforePersistence() {
+    assertThatThrownBy(() -> recipeService.addFavorite(0L, 1L)).isInstanceOf(InvalidRecipeQueryException.class);
+    assertThatThrownBy(() -> recipeService.removeFavorite(-1L, 1L)).isInstanceOf(InvalidRecipeQueryException.class);
+    verifyNoInteractions(recipeRepository, favoriteRepository);
   }
 
   @Test

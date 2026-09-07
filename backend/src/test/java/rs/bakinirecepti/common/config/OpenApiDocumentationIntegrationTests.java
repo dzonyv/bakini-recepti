@@ -125,6 +125,53 @@ class OpenApiDocumentationIntegrationTests {
   }
 
   @Test
+  void documentsFavoriteRoutesAndMatchesCommittedPaginationContract() throws Exception {
+    var response = mockMvc.perform(get("/api-docs")).andExpect(status().isOk()).andReturn();
+    var mapper = new ObjectMapper();
+    JsonNode generated = mapper.readTree(response.getResponse().getContentAsString());
+    JsonNode committed;
+    try (var source = Files.newInputStream(Path.of("../docs/openapi.yaml"))) {
+      committed = mapper.valueToTree(new Yaml().load(source));
+    }
+    JsonNode list = generated.at("/paths/~1api~1v1~1me~1favorites/get");
+    assertThat(list.path("operationId").asText()).isEqualTo("listFavorites");
+    assertThat(list.at("/security/0/bearerAuth").isArray()).isTrue();
+    assertThat(list.path("parameters").size()).isEqualTo(3);
+    for (JsonNode reference : committed.at("/paths/~1api~1v1~1me~1favorites/get/parameters")) {
+      JsonNode expected = committed.at(reference.path("$ref").asText().substring(1));
+      JsonNode actual = null;
+      for (JsonNode parameter : list.path("parameters")) {
+        if (parameter.path("name").asText().equals(expected.path("name").asText())) {
+          actual = parameter.path("schema");
+        }
+      }
+      assertThat(actual).isNotNull();
+      for (String attribute : List.of("type", "minimum", "maximum", "default", "enum")) {
+        if (expected.path("schema").has(attribute)) {
+          assertThat(actual.path(attribute)).as(expected.path("name").asText() + "." + attribute)
+              .isEqualTo(expected.path("schema").path(attribute));
+        }
+      }
+    }
+    String pageRef = list.at("/responses/200/content/application~1json/schema/$ref").asText();
+    assertThat(pageRef).startsWith("#/components/schemas/");
+    assertThat(generated.at(pageRef.substring(1)).at("/properties/content/items/$ref").asText())
+        .endsWith("/RecipeSummaryResponse");
+    for (String method : List.of("put", "delete")) {
+      JsonNode operation = generated.at("/paths/~1api~1v1~1me~1favorites~1{recipeId}/" + method);
+      assertThat(operation.at("/security/0/bearerAuth").isArray()).isTrue();
+      assertThat(operation.path("operationId").asText()).isEqualTo(method.equals("put") ? "addFavorite" : "removeFavorite");
+      assertThat(operation.at("/responses/204").isObject()).isTrue();
+      assertThat(operation.at("/responses/204").has("content")).isFalse();
+      assertThat(operation.path("responses").has("400")).isTrue();
+      assertThat(operation.path("responses").has("401")).isTrue();
+      assertThat(operation.path("parameters").size()).isEqualTo(1);
+      assertThat(operation.at("/parameters/0/schema/type").asText()).isEqualTo("integer");
+      assertThat(operation.at("/parameters/0/schema/minimum").asInt()).isEqualTo(1);
+    }
+  }
+
+  @Test
   void exposesSwaggerUiOutsideProductionProfile() throws Exception {
     mockMvc.perform(get("/swagger-ui/index.html"))
         .andExpect(status().isOk())
