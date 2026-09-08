@@ -325,13 +325,13 @@ Password se nikad ne vraća ili loguje. Za početni porodični MVP register prih
 ### `POST /auth/login`
 
 Body: email + password. Response `200 AuthResponse`; invalid credentials uvek
-daju generic `401`; rate limit je 5 pokušaja po IP-u, po ruti, u fixed 15-minutnom prozoru. Šesti pokušaj vraća `429 RATE_LIMITED` sa `Retry-After` header-om. Odgovor ne sme otkriti da li email postoji.
+daju generic `401`; isto važi za disabled nalog. Rate limit je 5 pokušaja po IP-u, po ruti, u fixed 15-minutnom prozoru. Šesti pokušaj vraća `429 RATE_LIMITED` sa `Retry-After` header-om. Odgovor ne sme otkriti da li email postoji.
 
 ### `POST /auth/refresh`
 
 Koristi refresh credential po finalnoj cookie/token odluci. Response `200` sa
 novim kratkotrajnim access token-om i rotiranim refresh credential-om. Rate limit je 10 zahteva po IP-u u fixed 15-minutnom prozoru; prekoračenje vraća `429 RATE_LIMITED` i `Retry-After`. Greške:
-`401`, `429`.
+`401`, `429`. Disabled nalog ne može osvežiti postojeću sesiju.
 
 ### `POST /auth/logout`
 
@@ -341,7 +341,7 @@ cookie. Response `204`; operacija je idempotentna.
 ### `GET /me`
 
 Response `200` sa `id`, `email`, `displayName`, `role`, `createdAt`; zahteva
-auth. Ne vraća password hash, token metadata ili interne security flagove.
+auth aktivnog naloga. Malformed, expired ili token disabled naloga vraća `401`. Ne vraća password hash, token metadata ili interne security flagove.
 
 ## Pantry suggestions — kasnija faza
 
