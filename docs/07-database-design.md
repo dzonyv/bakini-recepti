@@ -84,8 +84,9 @@ bezbedniji operativni tok.
 | `created_at` | `TIMESTAMPTZ` | NOT NULL |
 | `updated_at` | `TIMESTAMPTZ` | NOT NULL |
 
-`normalized_name` uklanja spoljne/višestruke razmake i koristi definisano
-Unicode/case pravilo. Ingredient se ne briše dok ga recipe line referencira
+`normalized_name` je jedinstveni ključ kataloga; V7 koristi eksplicitne ASCII
+ključeve sa crticama. Automatska Unicode/space normalizacija pri budućem unosu
+sastojaka još nije implementirana. Ingredient se ne briše dok ga recipe line referencira
 (`RESTRICT`). Orphan cleanup je zaseban kontrolisan posao.
 
 Indexes:
@@ -267,3 +268,10 @@ recipe.owner_id = userId; service prvo proverava vlasništvo radi 404 odgovora.
 Uklanjanje je jedan DELETE ograničen sa oba ID-a, bez provere postojanja recepta.
 Lista ponovo koristi owner/favorite recipe query i grupno čitanje favorite ID-eva.
 Schema nije promenjena; nova Flyway migracija nije potrebna.
+
+## Početni katalog sastojaka (V7)
+
+Migracija `V7__seed_ingredient_catalog.sql` dodaje 32 uobičajena sastojka kako bi
+frontend mogao da sačuva prvi recept na novoj bazi. Konflikt po `normalized_name`
+ne menja postojeću stavku, ID, naziv ni recipe reference. Nema promene schema-e.
+Pokriveni su čista PostgreSQL baza, nadogradnja sa V6 i ponovno pokretanje Flyway-a.

@@ -6,13 +6,14 @@ Status je usklađen sa kodom 7. 9. 2026. Istorijske napomene o verifikaciji nisu
 Svaka faza dobija zaseban mali PR gde je praktično. Sledeća faza ne počinje dok
 zavisnosti i verification prethodne faze nisu zadovoljeni.
 
-## Provera dovršavanja favorita (7. 9. 2026)
+## Provera frontend integracije (7. 9. 2026)
 
-- `git diff --check` i provera lokalnih Markdown linkova prolaze.
-- `pnpm build` prolazi.
-- Projektni `oxfmt` 0.2.0 ne obrađuje Markdown/YAML ni Java fajlove; postojeći Java stil je očuvan, a YAML se parsira i proverava u contract testu.
-- `backend/mvnw.cmd -B verify` prolazi: 132 testa, 0 failures/errors/skipped. Obuhvaćeni su postojeći tokovi i novi PostgreSQL favorite testovi: lista, sortiranje i paginacija, izolacija korisnika, idempotentni i istovremeni PUT/DELETE zahtevi, validacija, broj upita i generisani OpenAPI ugovor.
-- Dovršeni su GET/PUT/DELETE /api/v1/me/favorites tokovi prema dokumentovanom MVP ugovoru. Database schema nije menjana; migracija nije potrebna.
+- `pnpm typecheck`, `pnpm test` (17 testova) i `pnpm build` prolaze.
+- `pnpm test:e2e` prolazi na desktop i mobilnom Chromium prikazu sa stvarnim backendom i privremenom PostgreSQL bazom.
+- `backend/mvnw.cmd -B verify` prolazi: 133 testa, 0 failures/errors/skipped, uključujući V7 na praznoj bazi i nadogradnju sa V6 bez prepisivanja postojećih sastojaka.
+- Relevantni TypeScript fajlovi su obrađeni projektnim `oxfmt` formatterom; njegove greške kod inline type deklaracija su ispravljene i potvrđene typecheck-om. Formatter 0.2 ne podržava sve CSS/JSON/Markdown/YAML/Java ciljeve.
+- REST ugovor i schema nisu menjani; V7 dodaje početne podatke. Sesija, UX i granice opisani su u [dokumentu 13](13-frontend-integration.md) i [ADR 0011](adr/0011-frontend-api-integration.md).
+- Lokalni browser tok je verifikovan; produkcijska CORS/cookie/CSRF topologija, multi-tab koordinacija i required GitHub checks nisu deo ove provere.
 
 ## Sledeći koraci
 
@@ -21,7 +22,7 @@ zavisnosti i verification prethodne faze nisu zadovoljeni.
 3. Recipe list/search/filter/sort/pagination kroz service i API sloj — implementirano, uz PostgreSQL testove i proveru broja upita.
 4. Recipe update sa ownership proverom, kontrolom verzije i PostgreSQL testom istovremenih upisa — implementirano.
 5. Favorites list i idempotent remove — implementirano, uz proveru vlasništva i konkurentne idempotentnosti dodavanja.
-6. Povezati frontend: API klijent i auth flow, zatim recipe/favorite tokovi, loading/error stanja i testovi.
+6. Povezati frontend: API klijent, auth, recipe/favorite tokovi, loading/error stanja i testovi — implementirano; detalji u [frontend integraciji](13-frontend-integration.md).
 7. Proveriti kompletne MVP tokove i završiti security hardening.
 8. Pripremiti deployment, backup/restore, rollback i release.
 
@@ -167,7 +168,7 @@ Numeracija faza ispod čuva prvobitni plan.
 
 ## 12. Controllers
 
-> Status: Delimično implementirano: javne category i ingredient rute, kao i zaštićeni recipe create/owned detail/delete i add-favorite endpoint-i sa JWT principal-om, DTO mapiranjem i PostgreSQL Testcontainers proverom. Zaštićeni recipe list/search/filter/sort/pagination endpoint je implementiran. Recipe update je implementiran; favorites list i remove-favorite su implementirani. Frontend integracija ostaje naredna faza.
+> Status: Delimično implementirano: javne category i ingredient rute, kao i zaštićeni recipe create/owned detail/delete i add-favorite endpoint-i sa JWT principal-om, DTO mapiranjem i PostgreSQL Testcontainers proverom. Zaštićeni recipe list/search/filter/sort/pagination endpoint je implementiran. Recipe update je implementiran; favorites list i remove-favorite su implementirani. Frontend integracija je implementirana.
 
 - **Cilj:** izložiti `/api/v1` CRUD/list/category/ingredient/favorite endpoint-e.
 - **Fajlovi:** module controllers i route config.
@@ -202,21 +203,21 @@ Numeracija faza ispod čuva prvobitni plan.
 
 ## 15. Frontend–backend integracija
 
-> Status: Nije implementirano; frontend koristi INITIAL_RECIPES i lokalni state, bez API klijenta i auth UI-ja.
+> Status: Implementirano: typed API klijent, register/login/refresh/logout, per-user recipe CRUD/search i favorites, strukturisani unos sastojaka, konflikt verzije i loading/error/empty stanja. Ostava je lokalna beleška; trajni pantry, voice i URL routing ostaju van ovog koraka.
 
 - **Cilj:** zameniti in-memory data sa typed API client-om bez regresije UI-ja.
-- **Fajlovi:** budući `src/api/*`, domain/UI adapteri, auth context, komponentni
-  loading/error states; kontrolisane izmene `src/App.tsx` ili refactor u module.
+- **Fajlovi:** `src/api/*`, `src/components/*`, `src/hooks/useResource.ts`,
+  `src/App.tsx`, Vitest i Playwright konfiguracija.
 - **Zavisnosti:** backend API, CORS, auth UI odluka.
 - **Testovi:** mapper/contract, loading/error/empty, favorite rollback, auth
   expiration, create form errors.
-- **Verifikacija:** postojeći home/recipes/detail/add/search/pantry/profile tokovi
-  koriste realne persistence podatke i preživljavaju refresh.
+- **Verifikacija:** auth/recipe/favorite tokovi koriste PostgreSQL podatke i preživljavaju refresh.
+  Pretraga je deo liste; ostava je posebno označena kao lokalna beleška.
 - **Commit:** `feat(frontend): integrate versioned recipes API`.
 
 ## 16. Unit testovi
 
-> Status: Delimično implementirano; postoje service i mapper testovi. Dopunjavati uz preostale use-case-ove; frontend nema test setup.
+> Status: Delimično implementirano; postoje service i mapper testovi. Dopunjavati uz preostale use-case-ove; frontend ima Vitest/Testing Library i Playwright test setup.
 
 - **Cilj:** zatvoriti service i mapper branch-e pre integration finalizacije.
 - **Fajlovi:** `backend/src/test/java/**/**/*Test.java`.
@@ -227,7 +228,7 @@ Numeracija faza ispod čuva prvobitni plan.
 
 ## 17. Integration testovi
 
-> Status: Delimično implementirano; postoje PostgreSQL Testcontainers testovi migracija, JPA/repositories, servisa, auth i recipe endpoint-a, kao i OpenAPI provere. Backend CRUD/search/favorite tokovi su pokriveni; kompletni frontend–backend tokovi tek predstoje.
+> Status: Delimično implementirano; postoje PostgreSQL Testcontainers testovi migracija, JPA/repositories, servisa, auth i recipe endpoint-a, kao i OpenAPI provere. Backend CRUD/search/favorite tokovi su pokriveni; osnovni frontend–backend tok je pokriven desktop i mobilnim Playwright scenarijem. Produkcijski acceptance i hardening preostaju.
 
 - **Cilj:** dokazati API + security + Flyway + PostgreSQL tokove.
 - **Fajlovi:** `*IT`, Testcontainers config/fixtures, Failsafe config.
@@ -266,7 +267,7 @@ Numeracija faza ispod čuva prvobitni plan.
 
 ## 20. Cleanup i release priprema
 
-> Status: Preostaje; mock frontend i nepotpun MVP API sprečavaju završetak aplikacije.
+> Status: Preostaje produkcijska priprema, security hardening i release acceptance. Frontend sada koristi MVP API.
 
 - **Cilj:** ukloniti mock/fallback ponašanje, zatvoriti dokumentacione razlike i
   pripremiti prvi release/deployment.
@@ -282,7 +283,7 @@ Numeracija faza ispod čuva prvobitni plan.
 
 Java 21/Spring Boot, Maven, PostgreSQL/Flyway i auth osnova već su implementirani. Model koristi privatne recepte i jednu kategoriju; promene tih pravila zahtevaju zaseban scope.
 
-Pre faze 15: dozvola za menjanje postojećeg frontenda i auth UX odluka.
+Faza 15 je odobrena i implementirana; UX i granice opisani su u dokumentu 13.
 
 Pre faze 19/20: deployment provider, domen, secret manager, backup i repository
 visibility/license.

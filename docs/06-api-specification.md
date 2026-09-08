@@ -2,7 +2,7 @@
 
 ## Status i kompatibilnost
 
-Javne `GET /api/v1/categories` i `GET /api/v1/ingredients` rute, auth rute register/login/refresh/logout i `GET /api/v1/me`, kao i zaštićene `POST /api/v1/recipes`, `GET`/`DELETE /api/v1/recipes/{id}` i idempotentni `PUT /api/v1/me/favorites/{recipeId}` su implementirani. Zaštićeni `GET /api/v1/recipes` sa pretragom, filterima, sortiranjem i paginacijom je implementiran. Zaštićeni PUT /api/v1/recipes/{id} sa kontrolom verzije je implementiran. GET /api/v1/me/favorites i DELETE /api/v1/me/favorites/{recipeId} su implementirani; frontend još nema stvarne API pozive niti legacy endpoint koji mora biti očuvan.
+Javne `GET /api/v1/categories` i `GET /api/v1/ingredients` rute, auth rute register/login/refresh/logout i `GET /api/v1/me`, kao i zaštićene `POST /api/v1/recipes`, `GET`/`DELETE /api/v1/recipes/{id}` i idempotentni `PUT /api/v1/me/favorites/{recipeId}` su implementirani. Zaštićeni `GET /api/v1/recipes` sa pretragom, filterima, sortiranjem i paginacijom je implementiran. Zaštićeni PUT /api/v1/recipes/{id} sa kontrolom verzije je implementiran. GET /api/v1/me/favorites i DELETE /api/v1/me/favorites/{recipeId} su implementirani; frontend koristi auth, recipe i favorite API preko typed klijenta; pogledati [integraciju](13-frontend-integration.md).
 
 Generisani ugovor trenutno dostupnih ruta je dostupan na `/api-docs`, a interaktivni Swagger UI na `/swagger-ui/index.html` u lokalnom profilu. U `prod` profilu obe rute su isključene. Komitovani [`openapi.yaml`](openapi.yaml) ostaje širi planirani MVP ugovor i zato može sadržati rute koje još nisu implementirane.
 
@@ -22,10 +22,10 @@ token/cookie topologija ostaje uslovljena deployment odlukom.
 
 ## Frontend mapping
 
-Backend contract koristi normalizovane, jezički neutralne vrednosti. Budući
-frontend API adapter mapira:
+Backend contract koristi jezički neutralne vrednosti. Frontend koristi DTO tipove
+iz `src/api/types.ts` i formatira ih pri prikazu. Tabela beleži prelaz sa prototipa:
 
-| Trenutni frontend | API | Mapiranje |
+| Prethodni prototip | API | Prikaz u integrisanom frontendu |
 | --- | --- | --- |
 | `id: number` | `id: int64` | direktno dok ID ostaje unutar JS safe integer opsega |
 | `category: string` | `category: {id,name,slug}` | `category.name` |

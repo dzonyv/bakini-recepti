@@ -1,13 +1,14 @@
 # BakiniRecepti Backend
 
-Spring Boot modularni monolith sadrži environment profile, Actuator health, šest
+Spring Boot modularni monolith sadrži environment profile, Actuator health, sedam
 Flyway migracija, JPA modele i repozitorijume, javne catalog endpoint-e, JWT auth
 sa rotating refresh sesijama, recipe create/owned detail/delete i add-favorite.
 Postoje unit/MockMvc/PostgreSQL Testcontainers i OpenAPI provere.
 
 Recipe list/search/filter/sort/pagination je implementiran. Recipe update sa kontrolom verzije je implementiran; favorites list/remove su implementirani.
 [API specifikacija](../docs/06-api-specification.md) opisuje status ruta.
-Frontend još nije povezan sa API-jem.
+Frontend je povezan sa auth, recipe i favorite API-jem. V7 dodaje početni katalog od 32 sastojka bez prepisivanja postojećih stavki.
+Lokalna integracija koristi Vite proxy; pogledati [uputstvo](../docs/13-frontend-integration.md).
 
 ## Tehnologije
 
@@ -34,7 +35,7 @@ instanci tokom `mvnw verify`.
 
 `CORS_ALLOWED_ORIGINS` može sadržati origin-e odvojene zarezom i čuva se kao typed
 konfiguracija. Spring Security uključuje CORS podršku; povezivanje dozvoljenih
-origin-a sa efektivnom CORS politikom treba proveriti pre frontend integracije.
+origin-a sa efektivnom CORS politikom treba proveriti pre cross-origin deployment-a. Lokalni frontend koristi isti origin kroz razvojni proxy.
 
 ## Lokalno pokretanje
 

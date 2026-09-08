@@ -153,8 +153,9 @@ Ako auth/users ulaze u MVP, obavezni su:
 
 ## Frontend–backend contract testovi
 
-Pošto frontend trenutno nema API layer, prvi integration korak treba da uvede
-TypeScript client types generisane ili proverene prema `docs/openapi.yaml`.
+Frontend ima typed API klijent i komponente koje koriste postojeće DTO ugovore.
+Vitest proverava slanje polja i obradu odgovora, a Playwright proverava realan
+PostgreSQL-backed tok. Backend OpenAPI contract testovi ostaju izvor provere schema-e.
 
 Korisni contract testovi:
 
@@ -170,9 +171,9 @@ jedan backend; schema validation i integration test su dovoljan početak.
 
 ## Frontend testovi
 
-Trenutno ne postoje. Pre stvarne API integracije preporuka je dodati najmanji
-opravdani setup (npr. Vitest + React Testing Library), ali dependency se dodaje
-tek u implementation fazi.
+Implementirani su Vitest + React Testing Library i Playwright. `pnpm test`
+pokriva API sesiju i UI tokove; `pnpm test:e2e` pokreće desktop i mobilni scenario
+sa stvarnim backendom. Pokretanje i granice su opisani u [dokumentu 13](13-frontend-integration.md).
 
 Prioritetni UI scenariji:
 
@@ -180,7 +181,7 @@ Prioritetni UI scenariji:
 - search/filter query mapping;
 - recipe detail mapping;
 - create validation i server field errors;
-- favorite optimistic UI rollback;
+- favorite se menja tek nakon uspešnog odgovora; neuspeh čuva prethodno stanje;
 - auth expiration/logout;
 - accessibility keyboard/focus za navigaciju i forme.
 

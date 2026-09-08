@@ -90,18 +90,18 @@ class RepositoryIntegrationTests {
   @Test
   @Transactional
   void searchesIngredientsWithStablePagination() {
-    Ingredient first = new Ingredient("Beli pasulj", "beli-pasulj");
-    Ingredient second = new Ingredient("Pasulj tetovac", "pasulj-tetovac");
-    Ingredient excluded = new Ingredient("Crni luk", "crni-luk");
+    Ingredient first = new Ingredient("Repository pasulj beli", "repository-pasulj-beli");
+    Ingredient second = new Ingredient("Repository pasulj tetovac", "repository-pasulj-tetovac");
+    Ingredient excluded = new Ingredient("Repository luk", "repository-luk");
     entityManager.persist(first);
     entityManager.persist(second);
     entityManager.persist(excluded);
     entityManager.flush();
     entityManager.clear();
 
-    var page = ingredientRepository.findByNameContainingIgnoreCaseOrderByNameAsc("pasulj", PageRequest.of(0, 1));
+    var page = ingredientRepository.findByNameContainingIgnoreCaseOrderByNameAsc("repository pasulj", PageRequest.of(0, 1));
 
     assertThat(page.getTotalElements()).isEqualTo(2);
-    assertThat(page.getContent()).extracting(Ingredient::getName).containsExactly("Beli pasulj");
+    assertThat(page.getContent()).extracting(Ingredient::getName).containsExactly("Repository pasulj beli");
   }
 }
