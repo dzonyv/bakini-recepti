@@ -560,7 +560,13 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
     Unauthorized:
-      description: Authentication is missing or invalid
+      description: Authentication is missing or invalid (`AUTHENTICATION_REQUIRED`)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Forbidden:
+      description: Authenticated caller is not authorized (`ACCESS_DENIED`)
       content:
         application/problem+json:
           schema:
