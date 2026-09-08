@@ -32,6 +32,13 @@ public class SecurityProblemWriter {
         "You do not have permission to access this resource.");
   }
 
+  public void writeRateLimited(HttpServletRequest request, HttpServletResponse response, long retryAfterSeconds)
+      throws IOException {
+    response.setHeader("Retry-After", String.valueOf(retryAfterSeconds));
+    write(request, response, HttpStatus.TOO_MANY_REQUESTS, "Too many requests", "RATE_LIMITED",
+        "Too many authentication attempts. Try again later.");
+  }
+
   private void write(HttpServletRequest request, HttpServletResponse response, HttpStatus status, String title,
       String code, String detail) throws IOException {
     if (response.isCommitted()) {

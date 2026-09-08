@@ -30,3 +30,8 @@ auth:
   access-token-seconds: 900
   refresh-token-seconds: 2592000
   refresh-cookie-secure: false
+  rate-limit:
+    enabled: "${AUTH_RATE_LIMIT_ENABLED:true}"
+    register-login-max-requests: "${AUTH_RATE_LIMIT_REGISTER_LOGIN_MAX_REQUESTS:5}"
+    refresh-max-requests: "${AUTH_RATE_LIMIT_REFRESH_MAX_REQUESTS:10}"
+    window-seconds: "${AUTH_RATE_LIMIT_WINDOW_SECONDS:900}"

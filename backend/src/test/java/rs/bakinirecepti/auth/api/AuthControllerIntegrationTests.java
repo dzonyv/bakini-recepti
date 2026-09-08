@@ -23,6 +23,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -123,6 +124,50 @@ class AuthControllerIntegrationTests {
         .andExpect(status().isForbidden());
   }
 
+  @Test
+  void rateLimitsAuthenticationAttemptsAndAcceptsFiveCharacterRegistrationPassword() throws Exception {
+    String loginBody = "{\"email\":\"nema@example.test\",\"password\":\"pogresna\"}";
+    RequestPostProcessor loginClient = remoteAddress("198.51.100.10");
+    for (int attempt = 0; attempt < 5; attempt++) {
+      mockMvc.perform(post("/api/v1/auth/login").with(loginClient).contentType(MediaType.APPLICATION_JSON)
+              .content(loginBody))
+          .andExpect(status().isUnauthorized())
+          .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
+    }
+    mockMvc.perform(post("/api/v1/auth/login").with(loginClient).contentType(MediaType.APPLICATION_JSON)
+            .content(loginBody))
+        .andExpect(status().isTooManyRequests())
+        .andExpect(header().exists(HttpHeaders.RETRY_AFTER))
+        .andExpect(jsonPath("$.code").value("RATE_LIMITED"));
+
+    RequestPostProcessor refreshClient = remoteAddress("198.51.100.11");
+    for (int attempt = 0; attempt < 10; attempt++) {
+      mockMvc.perform(post("/api/v1/auth/refresh").with(refreshClient))
+          .andExpect(status().isUnauthorized());
+    }
+    mockMvc.perform(post("/api/v1/auth/refresh").with(refreshClient))
+        .andExpect(status().isTooManyRequests())
+        .andExpect(header().exists(HttpHeaders.RETRY_AFTER))
+        .andExpect(jsonPath("$.code").value("RATE_LIMITED"));
+
+    String email = "kratka-lozinka-" + System.nanoTime() + "@example.test";
+    mockMvc.perform(post("/api/v1/auth/register").with(remoteAddress("198.51.100.12"))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"email\":\"" + email + "\",\"displayName\":\"Baka\",\"password\":\"abcde\"}"))
+        .andExpect(status().isCreated());
+    mockMvc.perform(post("/api/v1/auth/register").with(remoteAddress("198.51.100.13"))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"email\":\"kratka-4@example.test\",\"displayName\":\"Baka\",\"password\":\"abcd\"}"))
+        .andExpect(status().isUnprocessableEntity())
+        .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+  }
+
+  private RequestPostProcessor remoteAddress(String address) {
+    return request -> {
+      request.setRemoteAddr(address);
+      return request;
+    };
+  }
   private String refreshToken(String header) {
     Matcher matcher = REFRESH_COOKIE.matcher(header);
     assertThat(matcher.find()).isTrue();

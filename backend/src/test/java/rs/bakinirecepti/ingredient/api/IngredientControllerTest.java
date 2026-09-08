@@ -19,6 +19,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import rs.bakinirecepti.common.api.PageResponse;
+import rs.bakinirecepti.common.api.SecurityProblemWriter;
 import rs.bakinirecepti.ingredient.application.IngredientQueryService;
 
 @AutoConfigureMockMvc(addFilters = false)
@@ -27,6 +28,7 @@ class IngredientControllerTest {
 
   @Autowired private MockMvc mockMvc;
   @MockitoBean private IngredientQueryService ingredientQueryService;
+  @MockitoBean private SecurityProblemWriter securityProblemWriter;
 
   @Test
   void forwardsQueryAndReturnsPageResponse() throws Exception {

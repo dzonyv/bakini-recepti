@@ -13,6 +13,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import rs.bakinirecepti.category.application.CategoryQueryService;
+import rs.bakinirecepti.common.api.SecurityProblemWriter;
 
 @AutoConfigureMockMvc(addFilters = false)
 @WebMvcTest(excludeFilters = @org.springframework.context.annotation.ComponentScan.Filter(type = org.springframework.context.annotation.FilterType.ASSIGNABLE_TYPE, classes = rs.bakinirecepti.auth.application.AuthService.class), value = CategoryController.class)
@@ -20,6 +21,7 @@ class CategoryControllerTest {
 
   @Autowired private MockMvc mockMvc;
   @MockitoBean private CategoryQueryService categoryQueryService;
+  @MockitoBean private SecurityProblemWriter securityProblemWriter;
 
   @Test
   void returnsActiveCategories() throws Exception {
