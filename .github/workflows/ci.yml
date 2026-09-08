@@ -43,6 +43,8 @@ jobs:
           cache: pnpm
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
+      - name: Typecheck frontend
+        run: pnpm typecheck
       - name: Run frontend tests when configured
         run: pnpm run --if-present test
       - name: Build frontend

@@ -4,20 +4,20 @@
 
 Status usklađen sa kodom 7. 9. 2026; ovo nije novi security audit.
 
-- Frontend je React/Vite/Figma Make projekat u root-u, bez API poziva, router-a i automatizovanih testova.
-- Frontend recepti, profil, favorites, voice rezultat i pantry ostaju mock/in-memory.
-- Backend postoji: Java 21/Spring Boot, Maven, PostgreSQL/Flyway, šest migracija, JPA modeli i repozitorijumi.
+- Frontend je React/Vite/Figma Make projekat u root-u, sa API klijentom, auth/recipe/favorite ekranima i frontend testovima; URL router još nije uveden.
+- Recepti, profil i favorites dolaze iz API-ja. Ostava je lokalna beleška; voice demonstracija je uklonjena iz aktivnog toka.
+- Backend postoji: Java 21/Spring Boot, Maven, PostgreSQL/Flyway, sedam migracija, JPA modeli i repozitorijumi.
 - Implementirani su catalog i auth endpoint-i, recipe create/owned detail/delete i add-favorite.
 - Recipe lista sa pretragom, filterima, sortiranjem, paginacijom i owner-scoped favorite stanjem je izložena kroz API. Update sa kontrolom verzije je implementiran; favorites list/remove su implementirani.
 - Recipe detail čita favorite stanje prijavljenog vlasnika; regresioni test pokriva false → true i pristup drugog korisnika.
 - Git repository i GitHub origin `dzonyv/bakini-recepti` postoje, kao i CI workflow za frontend build/backend verify.
-- Postoje backend unit, MockMvc i PostgreSQL Testcontainers testovi. Backend verify nakon dovršavanja favorita prolazi sa 132 uspešna testa; branch protection nije proveren.
+- Postoje backend unit, MockMvc i PostgreSQL Testcontainers testovi. Backend verify nakon frontend integracije i V7 kataloga prolazi sa 133 uspešna testa; branch protection nije proveren.
 
 ## Postojeći model i granice MVP-a
 
 - Backend podržava više naloga i privatne recepte sa jednim owner-om i jednom kategorijom.
 - JWT access token i rotating refresh sesije već su implementirani; [ADR 0008](adr/0008-authentication.md) beleži prihvaćenu auth osnovu.
-- MVP uključuje autentifikaciju, CRUD recepata, pretragu i per-user favorites; frontend auth flow tek predstoji.
+- MVP uključuje autentifikaciju, CRUD recepata, pretragu i per-user favorites; frontend auth flow je implementiran.
 - Opcioni image URL pripada MVP-u. Upload, trajni pantry, pravi voice input, tags i sharing ostaju kasniji scope.
 - Ingredient quantity je decimalna ili odsutna, a unit kratka tekstualna vrednost. Konverzije i složeniji izrazi nisu implementirani.
 - Deployment provider, domeni i produkcijska topologija ostaju otvoreni; od njih zavisi finalna CORS/cookie konfiguracija.
@@ -26,10 +26,10 @@ Status usklađen sa kodom 7. 9. 2026; ovo nije novi security audit.
 
 | Rizik | Verovatnoća | Uticaj | Mitigacija |
 | --- | --- | --- | --- |
-| Monolitni `App.tsx` otežava API integraciju | visoka | srednji | postepen component/API adapter refactor u posebnom odobrenom PR-u |
-| Nema frontend test setup-a | visoka | visok pri integraciji | dodati minimalne mapper/component testove pre zamene mock podataka |
+| Rast frontend kompleksnosti | srednja | srednji | ekrani su izdvojeni u komponente, transport i auth u API klijent |
+| Nepokriveni browser edge-case scenariji | srednja | srednji | Vitest/Testing Library i osnovni desktop/mobile E2E; proširivati acceptance uz razvoj |
 | JPA N+1/lazy problemi | srednja | srednji/visok | projections, explicit detail fetch, OSIV off, query-count integration test |
-| Auth povećava MVP obim | visoka | visok | povezati postojeći auth backend sa UI-jem kroz testirane tokove |
+| Cross-origin refresh kolačić i više browser tabova | srednja | visok | proverena same-origin sesija; deployment topologija i koordinacija rotacije među tabovima zahtevaju zasebnu proveru |
 | API i committed OpenAPI divergiraju | srednja | visok | contract validation/diff u CI-u |
 | Node/pnpm host verzije odstupaju | visoka | srednji | `mise`, Corepack i zaključane CI verzije |
 | Preširok Git LFS config | srednja | srednji | potvrditi LFS pre lokalnih binarnih assets; po potrebi zasebno suziti |
@@ -57,12 +57,12 @@ backup/clean Git state i preview + production build regression proveru.
 | global `favorite` vs per-user relation | privacy/semantic bug | `isFavorite` iz authenticated context-a |
 | local `Date.now()` ID vs DB ID | collision/type problem | server-generated BIGINT |
 | nema URL routing-a | refresh/deep-link problem | router je poseban frontend scope |
-| UI nema loading/error/auth ekran | loš integration UX | prvo API state model i auth flow |
+| Greške i zastareli odgovori | loš integration UX | loading/error/retry stanja, otkazivanje starih upita i session generation provera su implementirani |
 
 ## Security rizici
 
 - JWT/refresh strategija je prihvaćena; CSRF je trenutno isključen. Proveriti cookie endpoint-e, CORS i deployment topologiju pre produkcije.
-- Token u `localStorage` povećava posledice XSS-a.
+- Access token je samo u memoriji; refresh token je HttpOnly kolačić. XSS zaštita i CSP ostaju obavezni pri produkcijskoj pripremi.
 - Wildcard CORS sa credentials je nebezbedan i tehnički neispravan.
 - Tuđ resource može biti otkriven različitim `403`/`404` ponašanjem.
 - Password/account logging ili validation response može otkriti osetljive podatke.
@@ -114,12 +114,12 @@ PostgreSQL major/minor policy.
 
 ## Preostala otvorena pitanja
 
-### Pre frontend integracije
+### Posle osnovne frontend integracije
 
-- Login/register UX i ponašanje pri isteku sesije.
-- Uvođenje URL/deep-link routing-a.
-- Prikaz pantry/voice demonstracija dok su van MVP backend scope-a.
-- Edit/delete kontrole i structured ingredient unos.
+- Uvođenje URL/deep-link routing-a i obnova izabranog ekrana.
+- Trajna ostava, glasovni unos i uređivanje zajedničkog kataloga sastojaka.
+- Multi-tab refresh koordinacija i cross-origin deployment provere.
+- Login/register, istek sesije, edit/delete i structured ingredient unos su implementirani.
 
 ### Pre produkcije
 

@@ -31,12 +31,19 @@ class FlywayMigrationIntegrationTests {
         .dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
         .load();
 
-    assertThat(flyway.migrate().migrationsExecuted).isEqualTo(6);
+    assertThat(flyway.migrate().migrationsExecuted).isEqualTo(7);
 
     try (Connection connection = DriverManager.getConnection(
         POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())) {
       assertThat(categoryNames(connection)).containsExactly(
           "Glavno jelo", "Supe i čorbe", "Pecivo", "Deserti", "Salate", "Doručak");
+
+      try (var statement = connection.createStatement();
+          var rows = statement.executeQuery("SELECT count(*) FROM ingredient")) {
+        rows.next();
+        assertThat(rows.getInt(1)).isEqualTo(32);
+      }
+      assertThat(flyway.migrate().migrationsExecuted).isZero();
 
       long userId = insertUser(connection);
       long recipeId = insertRecipe(connection, userId, 1);
@@ -47,6 +54,36 @@ class FlywayMigrationIntegrationTests {
       assertThatThrownBy(() -> insertStep(connection, recipeId, 1))
           .isInstanceOf(SQLException.class);
     }
+  }
+
+  @Test
+  void seedsExistingDatabaseWithoutReplacingIngredientReferences() throws SQLException {
+    Flyway.configure().dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
+        .schemas("seed_upgrade").target("6").load().migrate();
+    long originalId;
+    try (var connection = DriverManager.getConnection(
+        POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        var statement = connection.createStatement()) {
+      try (var rows = statement.executeQuery("INSERT INTO seed_upgrade.ingredient (name, normalized_name) "
+          + "VALUES ('Existing salt', 'so') RETURNING id")) {
+        rows.next();
+        originalId = rows.getLong(1);
+      }
+    }
+    var flyway = Flyway.configure()
+        .dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
+        .schemas("seed_upgrade").load();
+    assertThat(flyway.migrate().migrationsExecuted).isEqualTo(1);
+    try (var connection = DriverManager.getConnection(
+        POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        var statement = connection.createStatement();
+        var rows = statement.executeQuery("SELECT id, name FROM seed_upgrade.ingredient WHERE normalized_name = 'so'")) {
+      assertThat(rows.next()).isTrue();
+      assertThat(rows.getLong("id")).isEqualTo(originalId);
+      assertThat(rows.getString("name")).isEqualTo("Existing salt");
+      assertThat(rows.next()).isFalse();
+    }
+    assertThat(flyway.migrate().migrationsExecuted).isZero();
   }
 
   private List<String> categoryNames(Connection connection) throws SQLException {

@@ -63,7 +63,7 @@ class JpaSchemaValidationIntegrationTests {
     AppUser user = new AppUser(
         "baka@example.test", "baka@example.test", "Baka", "not-a-real-password-hash", Role.USER, UserStatus.ACTIVE);
     Category category = new Category("Test kategorija", "test-kategorija", 100);
-    Ingredient ingredient = new Ingredient("Brašno", "brasno");
+    Ingredient ingredient = new Ingredient("Brašno", "schema-test-brasno");
     entityManager.persist(user);
     entityManager.persist(category);
     entityManager.persist(ingredient);
@@ -80,6 +80,6 @@ class JpaSchemaValidationIntegrationTests {
     assertThat(persistedRecipe.getSteps()).hasSize(1);
     assertThat(persistedRecipe.getIngredients()).hasSize(1);
     assertThat(persistedRecipe.getSteps().getFirst().getPosition()).isEqualTo(1);
-    assertThat(persistedRecipe.getIngredients().getFirst().getIngredient().getNormalizedName()).isEqualTo("brasno");
+    assertThat(persistedRecipe.getIngredients().getFirst().getIngredient().getNormalizedName()).isEqualTo("schema-test-brasno");
   }
 }

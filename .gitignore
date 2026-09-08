@@ -37,3 +37,7 @@ Thumbs.db
 # beside it.
 /.plugins/
 /.opencode-skills/
+
+# Browser test output
+/test-results/
+/playwright-report/

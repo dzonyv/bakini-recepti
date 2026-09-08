@@ -8,6 +8,11 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
+- Povezan React frontend sa autentifikacijom, PostgreSQL receptima i favoritima: serverska pretraga/paginacija, kreiranje/izmena/brisanje, strukturisani sastojci, potvrda brisanja i obrada konflikta verzije.
+- API klijent sa tokenom u memoriji, HttpOnly refresh sesijom, zaštitom od zastarelih odgovora i loading/error/retry stanjima; Vitest i desktop/mobile Playwright testovi.
+- V7 početni katalog od 32 sastojka za unos prvog recepta na novoj bazi; postojeće stavke se ne prepisuju.
+
+
 - Dovršene favorite rute: paginirana lista sopstvenih omiljenih recepata i idempotentno uklanjanje, uz PostgreSQL, security i OpenAPI testove.
 
 - Implementiran PUT /api/v1/recipes/{id} sa potpunom zamenom sadržaja, ownership proverom i optimistic locking odgovorom 409, uz validaciju, očuvanje favorita i PostgreSQL testove konkurentnih upisa.
