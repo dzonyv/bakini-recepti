@@ -44,6 +44,7 @@ Za `main`:
 - required status check: `frontend-build`;
 - required status check `backend-verify` tek kada backend postoji i job više nije
   uslovno preskočen;
+- required CodeQL check-ovi za `javascript-typescript` i `java-kotlin` nakon prvog uspešnog izvršavanja;
 - block force push i deletion;
 - administrators ne bi trebalo rutinski da zaobilaze pravila.
 
@@ -76,6 +77,10 @@ Committed `.github/workflows/ci.yml` trenutno:
 7. čuva Surefire/Failsafe reports 14 dana i pri failure-u.
 
 Backend job je sada aktivan jer postoji `backend/pom.xml`; izvršiće se pri sledećem push-u ili Pull Request-u. Maven Wrapper je obavezan, pa se fallback na sistemski Maven može ukloniti u sledećem CI održavanju radi potpune reproducibility.
+
+`frontend-build` nakon zaključane instalacije izvršava i `pnpm audit --audit-level=high`; high dependency ranjivost zato blokira PR.
+
+`.github/workflows/codeql.yml` dodaje CodeQL analizu Java i TypeScript koda na PR-u, push-u u `main` i nedeljnom rasporedu. `.github/dependabot.yml` otvara nedeljne dependency update PR-ove za npm, Maven i GitHub Actions. Vlasnik repozitorijuma treba da potvrdi CodeQL alerts i tek nakon prvog zelenog izvršavanja uključi stabilne CodeQL check-ove u branch protection.
 
 ## Budući required CI checks
 
