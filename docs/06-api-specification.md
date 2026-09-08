@@ -391,3 +391,5 @@ Javni response prikazuje samo minimalan status. Detalji component-a nisu javni.
 - `Location` je obavezan za create response.
 - Collection empty state je `200` sa praznim `content`, ne `404`.
 - DELETE/favorite `204` nema response body.
+- Zaštićena ruta bez validnog Bearer token-a vraća `401 application/problem+json` sa kodom `AUTHENTICATION_REQUIRED`; odbijena autorizacija vraća `403` sa kodom `ACCESS_DENIED`. Odgovori ne otkrivaju detalje security izuzetka.
+- CORS koristi eksplicitnu allowlist iz `CORS_ALLOWED_ORIGINS`, dozvoljava samo `GET`, `POST`, `PUT`, `DELETE` i `OPTIONS` sa `Authorization`/`Content-Type` header-ima, uz credentials za refresh cookie.

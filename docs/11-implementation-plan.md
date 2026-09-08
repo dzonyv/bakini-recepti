@@ -179,7 +179,7 @@ Numeracija faza ispod čuva prvobitni plan.
 
 ## 13. Validation i error handling
 
-> Status: Početno implementirano na grani `feature/problem-details`: RFC 9457 Problem Details advice sa `code`, `traceId`, `timestamp` i field errors, uz validaciju postojećih ingredient query parametara. Request-body validacija za create/auth već postoji. Dopuniti greške novih ruta i proveriti security odgovore: authentication entry point trenutno koristi sendError(401).
+> Status: Delimično implementirano: RFC 9457 Problem Details advice pokriva validation, malformed, not-found, conflict i internal greške. Authentication entry point sada vraća `401 application/problem+json` sa `AUTHENTICATION_REQUIRED`, a access-denied handler `403` sa `ACCESS_DENIED`; postoje integracioni testovi. Dalje dopunjavati uz nove rute.
 
 - **Cilj:** Bean Validation i konzistentan RFC 9457 Problem Details.
 - **Fajlovi:** validation annotations/validators, `common/api` advice i problem
@@ -252,7 +252,7 @@ Numeracija faza ispod čuva prvobitni plan.
 
 ## 19. Security hardening
 
-> Status: Auth osnova je implementirana: JWT, rotating refresh sesije, register/login/refresh/logout/me, Spring Security i ownership. Preostaju rate limiting, pregled security error formata, CORS/CSRF/cookie ponašanja i produkcijska verifikacija.
+> Status: Delimično implementirano: JWT, rotating refresh sesije, ownership, standardizovani 401/403 Problem Details i eksplicitna CORS allowlist sa preflight testovima. Preostaju rate limiting, CSRF/cookie ponašanje za potvrđenu deployment topologiju i produkcijska verifikacija.
 
 - **Cilj:** finalizovati authentication, authorization, CORS, cookies/tokens,
   rate limiting, headers i secret handling.

@@ -62,5 +62,7 @@ Semantic Versioning nakon prvog release-a.
 
 ### Security
 
+- Zaštićeni endpoint-i sada vraćaju RFC 9457 `401`/`403` Problem Details bez curenja security detalja; CORS je povezan sa eksplicitnom allowlist konfiguracijom i preflight proverama.
+
 - `.env.example` je eksplicitno dozvoljen u Git-u, dok realni `.env` fajlovi
   ostaju ignorisani.
