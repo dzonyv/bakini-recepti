@@ -14,6 +14,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import rs.bakinirecepti.auth.security.AuthRateLimitFilter;
 import rs.bakinirecepti.auth.security.JwtAuthenticationFilter;
 import rs.bakinirecepti.common.api.SecurityProblemWriter;
 import rs.bakinirecepti.common.config.CorsProperties;
@@ -43,7 +44,8 @@ public class SecurityConfiguration {
   }
 
   @Bean
-  SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtAuthenticationFilter,
+  SecurityFilterChain securityFilterChain(HttpSecurity http, AuthRateLimitFilter authRateLimitFilter,
+      JwtAuthenticationFilter jwtAuthenticationFilter,
       SecurityProblemWriter securityProblemWriter) throws Exception {
     return http
         .csrf(csrf -> csrf.disable())
@@ -59,6 +61,7 @@ public class SecurityConfiguration {
             .requestMatchers("/actuator/health/**", "/api-docs", "/swagger-ui/**").permitAll()
             .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
             .anyRequest().authenticated())
+        .addFilterBefore(authRateLimitFilter, UsernamePasswordAuthenticationFilter.class)
         .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
         .build();
   }

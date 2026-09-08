@@ -320,19 +320,17 @@ Pozitivan ID bez veze nikad ne daje `404`.
 Response: `201 AuthResponse`. Statusi: `400`, `409` duplicate normalized email,
 `422`, `429`.
 
-Password se nikad ne vraća ili loguje. Konkretna password politika mora biti
-usklađena sa UX-om; server mora dozvoliti password manager paste i dovoljno dugu
-passphrase.
+Password se nikad ne vraća ili loguje. Za početni porodični MVP register prihvata 5–128 karaktera; kraće lozinke daju `422`. Server mora dozvoliti password manager paste.
 
 ### `POST /auth/login`
 
 Body: email + password. Response `200 AuthResponse`; invalid credentials uvek
-daju generic `401`; rate limit `429`. Odgovor ne sme otkriti da li email postoji.
+daju generic `401`; rate limit je 5 pokušaja po IP-u, po ruti, u fixed 15-minutnom prozoru. Šesti pokušaj vraća `429 RATE_LIMITED` sa `Retry-After` header-om. Odgovor ne sme otkriti da li email postoji.
 
 ### `POST /auth/refresh`
 
 Koristi refresh credential po finalnoj cookie/token odluci. Response `200` sa
-novim kratkotrajnim access token-om i rotiranim refresh credential-om. Greške:
+novim kratkotrajnim access token-om i rotiranim refresh credential-om. Rate limit je 10 zahteva po IP-u u fixed 15-minutnom prozoru; prekoračenje vraća `429 RATE_LIMITED` i `Retry-After`. Greške:
 `401`, `429`.
 
 ### `POST /auth/logout`

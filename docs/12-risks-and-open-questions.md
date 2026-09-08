@@ -67,7 +67,7 @@ backup/clean Git state i preview + production build regression proveru.
 - Tuđ resource može biti otkriven različitim `403`/`404` ponašanjem.
 - Password/account logging ili validation response može otkriti osetljive podatke.
 - Upload donosi MIME spoofing, oversized file, malware i object ownership rizike.
-- Auth bez rate limit-a omogućava brute force/credential stuffing.
+- In-memory auth rate limit ublažava brute force na jednoj instanci, ali nije zajednički između više instanci niti zamena za gateway/distributed limiter.
 - Remote Unsplash/Google resursi nose privacy, availability i CSP posledice.
 
 Mitigacija: finalizovati auth ADR sa deployment topologijom, default-deny

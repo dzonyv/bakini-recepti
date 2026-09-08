@@ -252,7 +252,7 @@ Numeracija faza ispod čuva prvobitni plan.
 
 ## 19. Security hardening
 
-> Status: Delimično implementirano: JWT, rotating refresh sesije, ownership, standardizovani 401/403 Problem Details i eksplicitna CORS allowlist sa preflight testovima. Preostaju rate limiting, CSRF/cookie ponašanje za potvrđenu deployment topologiju i produkcijska verifikacija.
+> Status: Delimično implementirano: JWT, rotating refresh sesije, ownership, standardizovani 401/403 Problem Details, CORS allowlist i in-memory auth rate limiting. Register/login imaju limit 5, refresh 10 pokušaja po IP-u i ruti u 15 minuta, uz `429 RATE_LIMITED` i `Retry-After`; limiter je lokalno isključiv konfiguracijom. Preostaju CSRF/cookie ponašanje za potvrđenu deployment topologiju, distributed/gateway limiter za više instanci i produkcijska verifikacija.
 
 - **Cilj:** finalizovati authentication, authorization, CORS, cookies/tokens,
   rate limiting, headers i secret handling.

@@ -163,8 +163,7 @@ revocation.
 **Endpoint-i:** `POST /api/v1/auth/register`, `POST /api/v1/auth/login`,
 `POST /api/v1/auth/refresh`, `POST /api/v1/auth/logout`, `GET /api/v1/me`.
 
-**Validacije:** normalized unique email; display name; jaka ali razumna password
-pravila; generic login failure; rate limiting na auth granici.
+**Validacije:** normalized unique email; display name; password 5–128 karaktera za početni porodični MVP; generic login failure; rate limiting na auth granici.
 
 **Statusi:** `200`, `201`, `204`, `400`, `401`, `409`, `422`, `429`.
 

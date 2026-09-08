@@ -62,6 +62,8 @@ Semantic Versioning nakon prvog release-a.
 
 ### Security
 
+- Dodato konfigurabilno in-memory rate ograničenje za auth rute: register/login po 5 i refresh 10 pokušaja po IP-u i ruti u 15 minuta, uz `429 RATE_LIMITED` i `Retry-After`; register minimum lozinke je usklađen na 5 karaktera za početni porodični MVP.
+
 - Zaštićeni endpoint-i sada vraćaju RFC 9457 `401`/`403` Problem Details bez curenja security detalja; CORS je povezan sa eksplicitnom allowlist konfiguracijom i preflight proverama.
 
 - `.env.example` je eksplicitno dozvoljen u Git-u, dok realni `.env` fajlovi
