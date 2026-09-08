@@ -62,7 +62,7 @@ Semantic Versioning nakon prvog release-a.
 
 ### Security
 
-- Dodati CodeQL skenovi Java i TypeScript koda na PR-u, push-u u `main` i nedeljno, kao i Dependabot ažuriranja za npm, Maven i GitHub Actions zavisnosti. Frontend CI sada prekida PR pri high npm ranjivosti; Vite je ažuriran na 8.0.16 radi otklanjanja postojećih advisories.
+- Dodata Dependabot ažuriranja za npm, Maven i GitHub Actions zavisnosti. Frontend CI sada prekida PR pri high npm ranjivosti; Vite je ažuriran na 8.0.16 radi otklanjanja postojećih advisories.
 
 - Access i refresh tokeni disabled naloga više ne daju pristup; malformed i expired JWT-ovi ostaju neautentifikovani, uz PostgreSQL-backed integracione provere.
 

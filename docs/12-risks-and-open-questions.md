@@ -10,8 +10,8 @@ Status usklađen sa kodom 7. 9. 2026; ovo nije novi security audit.
 - Implementirani su catalog i auth endpoint-i, recipe create/owned detail/delete i add-favorite.
 - Recipe lista sa pretragom, filterima, sortiranjem, paginacijom i owner-scoped favorite stanjem je izložena kroz API. Update sa kontrolom verzije je implementiran; favorites list/remove su implementirani.
 - Recipe detail čita favorite stanje prijavljenog vlasnika; regresioni test pokriva false → true i pristup drugog korisnika.
-- Git repository i GitHub origin `dzonyv/bakini-recepti` postoje, kao i CI workflow za frontend build/backend verify, CodeQL i Dependabot konfiguracija.
-- Postoje backend unit, MockMvc i PostgreSQL Testcontainers testovi. Poslednji lokalni backend verify prolazi sa 137 uspešnih testova; branch protection i prvi CodeQL rezultat još nisu potvrđeni na GitHub-u.
+- Git repository i GitHub origin `dzonyv/bakini-recepti` postoje, kao i CI workflow za frontend build/backend verify i Dependabot konfiguracija.
+- Postoje backend unit, MockMvc i PostgreSQL Testcontainers testovi. Poslednji lokalni backend verify prolazi sa 137 uspešnih testova; branch protection još nije potvrđen na GitHub-u; CodeQL je odložen jer je repository privatan.
 
 ## Postojeći model i granice MVP-a
 
@@ -127,7 +127,7 @@ PostgreSQL major/minor policy.
 - Upravljanje secrets, backup/restore, retention i rollback procedurama.
 - Licenca i željena repository visibility; GitHub owner je već `dzonyv`.
 - Rate limit i dodatni security/coverage kriterijumi.
-- Potvrda CodeQL alerts, required CI checks i branch protection podešavanja.
+- Potvrda dostupnih required CI checks i branch protection podešavanja.
 
 ### Zaseban budući scope
 
