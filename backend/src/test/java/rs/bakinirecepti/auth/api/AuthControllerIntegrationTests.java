@@ -11,7 +11,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.http.Cookie;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.Date;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
@@ -28,6 +33,8 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.utility.DockerImageName;
+import rs.bakinirecepti.auth.config.AuthProperties;
+import rs.bakinirecepti.user.infrastructure.AppUserRepository;
 
 @Testcontainers
 @SpringBootTest
@@ -55,6 +62,12 @@ class AuthControllerIntegrationTests {
 
   @Autowired
   private ObjectMapper objectMapper;
+
+  @Autowired
+  private AuthProperties authProperties;
+
+  @Autowired
+  private AppUserRepository users;
 
   @Test
   void registersAuthenticatesRefreshesAndLogsOut() throws Exception {
@@ -125,6 +138,42 @@ class AuthControllerIntegrationTests {
   }
 
   @Test
+  void rejectsMalformedAndExpiredTokensAndRevokesAccessForDisabledAccounts() throws Exception {
+    String suffix = String.valueOf(System.nanoTime());
+    String email = "disabled-" + suffix + "@example.test";
+    String password = "sigurna-lozinka-123";
+    var register = mockMvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"email\":\"" + email + "\",\"displayName\":\"Disabled\",\"password\":\"" + password + "\"}"))
+        .andExpect(status().isCreated())
+        .andReturn();
+    JsonNode registered = objectMapper.readTree(register.getResponse().getContentAsString());
+    long userId = registered.get("user").get("id").asLong();
+    String accessToken = registered.get("accessToken").asText();
+    String refreshToken = refreshToken(register.getResponse().getHeader("Set-Cookie"));
+
+    mockMvc.perform(get("/api/v1/me").header("Authorization", "Bearer not-a-token"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
+    mockMvc.perform(get("/api/v1/me").header("Authorization", "Bearer " + expiredToken(userId)))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
+
+    var user = users.findById(userId).orElseThrow();
+    user.disable();
+    users.saveAndFlush(user);
+
+    mockMvc.perform(get("/api/v1/me").header("Authorization", "Bearer " + accessToken))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
+    mockMvc.perform(post("/api/v1/auth/refresh").cookie(new Cookie("refresh_token", refreshToken)))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
+    mockMvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
+  }
+  @Test
   void rateLimitsAuthenticationAttemptsAndAcceptsFiveCharacterRegistrationPassword() throws Exception {
     String loginBody = "{\"email\":\"nema@example.test\",\"password\":\"pogresna\"}";
     RequestPostProcessor loginClient = remoteAddress("198.51.100.10");
@@ -162,12 +211,21 @@ class AuthControllerIntegrationTests {
         .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
   }
 
+  private String expiredToken(long userId) {
+    return Jwts.builder()
+        .subject(String.valueOf(userId))
+        .issuedAt(Date.from(Instant.now().minusSeconds(120)))
+        .expiration(Date.from(Instant.now().minusSeconds(60)))
+        .signWith(Keys.hmacShaKeyFor(Base64.getDecoder().decode(authProperties.jwtSecret())))
+        .compact();
+  }
   private RequestPostProcessor remoteAddress(String address) {
     return request -> {
       request.setRemoteAddr(address);
       return request;
     };
   }
+
   private String refreshToken(String header) {
     Matcher matcher = REFRESH_COOKIE.matcher(header);
     assertThat(matcher.find()).isTrue();

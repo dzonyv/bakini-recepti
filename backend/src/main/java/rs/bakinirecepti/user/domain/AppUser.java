@@ -77,4 +77,8 @@ public class AppUser extends VersionedEntity {
   public UserStatus getStatus() {
     return status;
   }
+
+  public void disable() {
+    this.status = UserStatus.DISABLED;
+  }
 }
