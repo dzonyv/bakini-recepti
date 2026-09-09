@@ -77,6 +77,10 @@ Committed `.github/workflows/ci.yml` trenutno:
 
 Backend job je sada aktivan jer postoji `backend/pom.xml`; izvršiće se pri sledećem push-u ili Pull Request-u. Maven Wrapper je obavezan, pa se fallback na sistemski Maven može ukloniti u sledećem CI održavanju radi potpune reproducibility.
 
+`frontend-build` nakon zaključane instalacije izvršava i `pnpm audit --audit-level=high`; high dependency ranjivost zato blokira PR.
+
+`.github/dependabot.yml` otvara nedeljne dependency update PR-ove za npm, Maven i GitHub Actions. CodeQL nije uključen jer privatni repository nema dostupan GitHub Code Security; može se dodati kada se promeni repository visibility ili plan.
+
 ## Budući required CI checks
 
 - frontend dependency install + build;

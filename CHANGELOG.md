@@ -62,6 +62,8 @@ Semantic Versioning nakon prvog release-a.
 
 ### Security
 
+- Dodata Dependabot ažuriranja za npm, Maven i GitHub Actions zavisnosti. Frontend CI sada prekida PR pri high npm ranjivosti; Vite je ažuriran na 8.0.16 radi otklanjanja postojećih advisories.
+
 - Access i refresh tokeni disabled naloga više ne daju pristup; malformed i expired JWT-ovi ostaju neautentifikovani, uz PostgreSQL-backed integracione provere.
 
 - Dodato konfigurabilno in-memory rate ograničenje za auth rute: register/login po 5 i refresh 10 pokušaja po IP-u i ruti u 15 minuta, uz `429 RATE_LIMITED` i `Retry-After`; register minimum lozinke je usklađen na 5 karaktera za početni porodični MVP.

@@ -240,7 +240,7 @@ Numeracija faza ispod čuva prvobitni plan.
 
 ## 18. GitHub Actions CI
 
-> Status: Workflow postoji: frontend-build i backend-verify na PR-u ka main i push-u na main, uz backend test report artifacts. Poslednji CI rezultat i required branch checks nisu provereni ovom revizijom.
+> Status: Workflow postoji: frontend-build i backend-verify na PR-u ka main i push-u na main, uz backend test report artifacts. Frontend CI blokira high npm dependency ranjivosti kroz audit; Dependabot prati npm, Maven i GitHub Actions dependencies. CodeQL je odložen jer privatni repository nema dostupan GitHub Code Security. Vlasnik repozitorijuma još treba da uključi stabilne dostupne required checks u branch protection.
 
 - **Cilj:** required reproducible frontend/backend checks.
 - **Fajlovi:** `.github/workflows/ci.yml`, eventualni report config.
