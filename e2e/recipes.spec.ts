@@ -60,11 +60,11 @@ test("register, create, search, favorite, refresh session, update, delete and lo
   ).toBeVisible()
 
   await page
-    .getByRole("button", { name: "♡ Dodaj u omiljene", exact: true })
+    .getByRole("button", { name: "Dodaj u omiljene", exact: true })
     .click()
 
   await expect(
-    page.getByRole("button", { name: "♥ Ukloni iz omiljenih", exact: true }),
+    page.getByRole("button", { name: "Ukloni iz omiljenih", exact: true }),
   ).toBeVisible()
 
   await page.getByRole("button", { name: "Omiljeni", exact: true }).click()
@@ -98,11 +98,11 @@ test("register, create, search, favorite, refresh session, update, delete and lo
   ).toBeVisible()
 
   await page
-    .getByRole("button", { name: "♥ Ukloni iz omiljenih", exact: true })
+    .getByRole("button", { name: "Ukloni iz omiljenih", exact: true })
     .click()
 
   await expect(
-    page.getByRole("button", { name: "♡ Dodaj u omiljene", exact: true }),
+    page.getByRole("button", { name: "Dodaj u omiljene", exact: true }),
   ).toBeVisible()
 
   await page.getByRole("button", { name: "Omiljeni", exact: true }).click()

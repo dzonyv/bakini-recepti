@@ -134,12 +134,15 @@ public class RecipeApplicationService {
   }
 
   @Transactional(readOnly = true)
-  public OwnedRecipeDetail getOwnedDetail(Long recipeId, Long ownerId) {
-    Recipe recipe = getOwned(recipeId, ownerId);
-    boolean isFavorite = favoriteRepository.existsByUserIdAndRecipeId(ownerId, recipeId);
+  public OwnedRecipeDetail getVisibleDetail(Long recipeId, Long viewerId) {
+    Recipe recipe = recipeRepository.findVisibleById(recipeId)
+        .orElseThrow(() -> new ResourceNotFoundException("recipe %d was not found".formatted(recipeId)));
+    Hibernate.initialize(recipe.getSteps());
+    Hibernate.initialize(recipe.getIngredients());
+    recipe.getIngredients().forEach(line -> Hibernate.initialize(line.getIngredient()));
+    boolean isFavorite = favoriteRepository.existsByUserIdAndRecipeId(viewerId, recipeId);
     return new OwnedRecipeDetail(recipe, isFavorite);
   }
-
   @Transactional
   public OwnedRecipeDetail update(UpdateRecipeCommand command) {
     if (command.version() == null || command.version() < 0) {
@@ -194,7 +197,7 @@ public class RecipeApplicationService {
   @Transactional
   public void addFavorite(Long recipeId, Long userId) {
     validateFavoriteRecipeId(recipeId);
-    recipeRepository.findByIdAndOwnerId(recipeId, userId)
+    recipeRepository.findVisibleById(recipeId)
         .orElseThrow(() -> new ResourceNotFoundException("recipe %d was not found".formatted(recipeId)));
     // The unique key handles simultaneous PUTs without a check-then-insert race.
     favoriteRepository.insertOwnedIfAbsent(userId, recipeId);

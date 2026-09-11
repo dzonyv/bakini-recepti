@@ -104,25 +104,25 @@ class FavoriteControllerIntegrationTests {
   }
 
   @Test
-  void listsOnlyVisibleCallerFavoritesAndRemovesOnlyCallerRelations() throws Exception {
+  void listsCallerFavoritesAcrossTheSharedCollectionAndRemovesOnlyCallerRelations() throws Exception {
     Recipe ownRecipe = recipe(owner, category, "Owned", 10, Difficulty.EASY, salt);
     Recipe foreign = recipe(other, category, "Foreign", 20, Difficulty.EASY, salt);
     recipe(owner, category, "Not favorite", 30, Difficulty.EASY, salt);
     favorites.save(new Favorite(owner, ownRecipe));
     favorites.save(new Favorite(other, foreign));
-    // Legacy rows must neither expose foreign recipes nor bypass the ownership check on PUT.
+    // Each user can independently favorite any recipe in the shared collection.
     favorites.save(new Favorite(owner, foreign));
     favorites.save(new Favorite(other, ownRecipe));
 
     mockMvc.perform(list(token)).andExpect(status().isOk())
-        .andExpect(jsonPath("$.totalElements").value(1))
-        .andExpect(jsonPath("$.content[0].id").value(ownRecipe.getId()))
+        .andExpect(jsonPath("$.totalElements").value(2))
+        .andExpect(jsonPath("$.content", hasSize(2)))
         .andExpect(jsonPath("$.content[0].isFavorite").value(true));
     mockMvc.perform(list(jwt.createAccessToken(other))).andExpect(status().isOk())
-        .andExpect(jsonPath("$.totalElements").value(1))
-        .andExpect(jsonPath("$.content[0].id").value(foreign.getId()));
+        .andExpect(jsonPath("$.totalElements").value(2))
+        .andExpect(jsonPath("$.content", hasSize(2)));
     mockMvc.perform(put("/api/v1/me/favorites/{id}", foreign.getId()).header("Authorization", "Bearer " + token))
-        .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
+        .andExpect(status().isNoContent());
     remove(ownRecipe.getId(), token);
     remove(ownRecipe.getId(), token);
     remove(foreign.getId(), token);

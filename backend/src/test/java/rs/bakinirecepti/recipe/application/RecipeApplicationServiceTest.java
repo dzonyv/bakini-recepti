@@ -55,16 +55,16 @@ class RecipeApplicationServiceTest {
   }
 
   @Test
-  void addsFavoriteOnlyAfterOwnershipCheckUsingAtomicInsert() {
-    when(recipeRepository.findByIdAndOwnerId(2L, 1L)).thenReturn(Optional.of(mock(Recipe.class)));
+  void addsSharedRecipeToFavoritesUsingAtomicInsert() {
+    when(recipeRepository.findVisibleById(2L)).thenReturn(Optional.of(mock(Recipe.class)));
     recipeService.addFavorite(2L, 1L);
     verify(favoriteRepository).insertOwnedIfAbsent(1L, 2L);
     verifyNoInteractions(userRepository);
   }
 
   @Test
-  void rejectsForeignFavoriteBeforeWriting() {
-    when(recipeRepository.findByIdAndOwnerId(2L, 1L)).thenReturn(Optional.empty());
+  void rejectsMissingSharedRecipeBeforeWriting() {
+    when(recipeRepository.findVisibleById(2L)).thenReturn(Optional.empty());
     assertThatThrownBy(() -> recipeService.addFavorite(2L, 1L)).isInstanceOf(ResourceNotFoundException.class);
     verifyNoInteractions(favoriteRepository, userRepository);
   }
@@ -93,27 +93,26 @@ class RecipeApplicationServiceTest {
   }
 
   @Test
-  void detailUsesFavoriteStateOfTheOwner() {
+  void detailUsesFavoriteStateOfTheViewer() {
     Recipe recipe = mock(Recipe.class);
-    when(recipeRepository.findByIdAndOwnerId(2L, 1L)).thenReturn(Optional.of(recipe));
+    when(recipeRepository.findVisibleById(2L)).thenReturn(Optional.of(recipe));
     when(favoriteRepository.existsByUserIdAndRecipeId(1L, 2L)).thenReturn(true);
 
-    OwnedRecipeDetail detail = recipeService.getOwnedDetail(2L, 1L);
+    OwnedRecipeDetail detail = recipeService.getVisibleDetail(2L, 1L);
 
     assertThat(detail.recipe()).isSameAs(recipe);
     assertThat(detail.isFavorite()).isTrue();
   }
 
   @Test
-  void detailRejectsForeignRecipeBeforeReadingFavorites() {
-    when(recipeRepository.findByIdAndOwnerId(2L, 1L)).thenReturn(Optional.empty());
+  void detailRejectsMissingRecipeBeforeReadingFavorites() {
+    when(recipeRepository.findVisibleById(2L)).thenReturn(Optional.empty());
 
-    assertThatThrownBy(() -> recipeService.getOwnedDetail(2L, 1L))
+    assertThatThrownBy(() -> recipeService.getVisibleDetail(2L, 1L))
         .isInstanceOf(ResourceNotFoundException.class);
 
     verifyNoInteractions(favoriteRepository);
   }
-
   @Test
   void deletesRecipeOnlyAfterOwnershipLookup() {
     Recipe recipe = mock(Recipe.class);

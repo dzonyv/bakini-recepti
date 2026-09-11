@@ -46,8 +46,8 @@ public class RecipeController {
   }
 
   @GetMapping(value = "/recipes", produces = "application/json")
-  @Operation(summary = "List and search owned recipes", operationId = "listRecipes",
-      description = "Returns only the authenticated owner's recipes. Blank text filters are ignored; searches are case-insensitive literal substrings.")
+  @Operation(summary = "List and search shared recipes", operationId = "listRecipes",
+      description = "Returns recipes visible to every authenticated user. Blank text filters are ignored; searches are case-insensitive literal substrings.")
   @SecurityRequirement(name = "bearerAuth")
   @ApiResponses({
       @ApiResponse(responseCode = "200", description = "Recipe summary page"),
@@ -86,14 +86,14 @@ public class RecipeController {
       @Valid @RequestBody CreateRecipeRequest request) {
     var recipe = service.create(mapper.toCreateCommand(request, userId));
     return ResponseEntity.created(URI.create("/api/v1/recipes/" + recipe.getId()))
-        .body(mapper.toDetailResponse(recipe, false));
+        .body(mapper.toDetailResponse(recipe, false, userId));
   }
 
   @GetMapping("/recipes/{recipeId}")
-  @Operation(summary = "Get an owned recipe")
+  @Operation(summary = "Get a shared recipe")
   public RecipeDetailResponse get(@AuthenticationPrincipal Long userId, @PathVariable Long recipeId) {
-    var detail = service.getOwnedDetail(recipeId, userId);
-    return mapper.toDetailResponse(detail.recipe(), detail.isFavorite());
+    var detail = service.getVisibleDetail(recipeId, userId);
+    return mapper.toDetailResponse(detail.recipe(), detail.isFavorite(), userId);
   }
 
   @PutMapping(value = "/recipes/{recipeId}", produces = "application/json")
@@ -112,7 +112,7 @@ public class RecipeController {
   public RecipeDetailResponse update(@Parameter(hidden = true) @AuthenticationPrincipal Long userId,
       @PathVariable Long recipeId, @Valid @RequestBody UpdateRecipeRequest request) {
     var detail = service.update(mapper.toUpdateCommand(request, recipeId, userId));
-    return mapper.toDetailResponse(detail.recipe(), detail.isFavorite());
+    return mapper.toDetailResponse(detail.recipe(), detail.isFavorite(), userId);
   }
 
   @DeleteMapping("/recipes/{recipeId}")

@@ -16,10 +16,9 @@ public final class RecipeSpecifications {
   private RecipeSpecifications() {
   }
 
-  public static Specification<Recipe> ownedByFilter(Long ownerId, RecipeSearchFilter filter) {
+  public static Specification<Recipe> visibleToFilter(Long viewerId, RecipeSearchFilter filter) {
     return (recipe, query, builder) -> {
       List<Predicate> predicates = new ArrayList<>();
-      predicates.add(builder.equal(recipe.get("owner").get("id"), ownerId));
       if (filter.category() != null) {
         predicates.add(builder.equal(recipe.get("category").get("slug"), filter.category()));
         predicates.add(builder.isTrue(recipe.get("category").get("active")));
@@ -48,7 +47,7 @@ public final class RecipeSpecifications {
         var favorite = favorites.from(Favorite.class);
         favorites.select(favorite.get("recipe").get("id"))
             .where(builder.equal(favorite.get("recipe").get("id"), recipe.get("id")),
-                builder.equal(favorite.get("user").get("id"), ownerId));
+                builder.equal(favorite.get("user").get("id"), viewerId));
         Predicate exists = builder.exists(favorites);
         predicates.add(filter.favorite() ? exists : builder.not(exists));
       }

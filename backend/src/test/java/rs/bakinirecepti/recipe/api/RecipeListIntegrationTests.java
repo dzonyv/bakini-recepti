@@ -88,6 +88,8 @@ class RecipeListIntegrationTests {
 
   @BeforeEach
   void setUp() {
+    jdbc.update("delete from favorite");
+    jdbc.update("delete from recipe");
     suffix = UUID.randomUUID().toString();
     owner = user("owner-" + suffix);
     other = user("other-" + suffix);
@@ -97,7 +99,7 @@ class RecipeListIntegrationTests {
   }
 
   @Test
-  void listsOnlyOwnedSummariesWithUserSpecificFavoriteFlags() throws Exception {
+  void listsSharedSummariesWithViewerSpecificFavoriteFlags() throws Exception {
     Recipe first = recipe(owner, category, "Alpha", 10, Difficulty.EASY, salt);
     Recipe second = recipe(owner, category, "Beta", 20, Difficulty.MEDIUM, salt);
     recipe(other, category, "Foreign", 30, Difficulty.HARD, salt);
@@ -106,25 +108,26 @@ class RecipeListIntegrationTests {
 
     mockMvc.perform(list().param("sort", "title,asc"))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.content", hasSize(2)))
+        .andExpect(jsonPath("$.content", hasSize(3)))
         .andExpect(jsonPath("$.content[0].id").value(first.getId()))
         .andExpect(jsonPath("$.content[0].isFavorite").value(true))
         .andExpect(jsonPath("$.content[1].isFavorite").value(false))
+        .andExpect(jsonPath("$.content[2].isFavorite").value(false))
         .andExpect(jsonPath("$.content[0].category.slug").value(category.getSlug()))
         .andExpect(jsonPath("$.content[0].ingredients").doesNotExist())
         .andExpect(jsonPath("$.content[0].owner").doesNotExist())
         .andExpect(jsonPath("$.page").value(0))
         .andExpect(jsonPath("$.size").value(20))
-        .andExpect(jsonPath("$.totalElements").value(2))
+        .andExpect(jsonPath("$.totalElements").value(3))
         .andExpect(jsonPath("$.totalPages").value(1))
         .andExpect(jsonPath("$.first").value(true))
         .andExpect(jsonPath("$.last").value(true))
         .andExpect(jsonPath("$.sort").value("title,asc;id,asc"));
-    mockMvc.perform(list().param("favorite", "true"))
+    mockMvc.perform(list().param("favorite", "true").param("sort", "title,asc"))
         .andExpect(jsonPath("$.content", hasSize(1)))
         .andExpect(jsonPath("$.content[0].id").value(first.getId()));
-    mockMvc.perform(list().param("favorite", "false"))
-        .andExpect(jsonPath("$.content", hasSize(1)))
+    mockMvc.perform(list().param("favorite", "false").param("sort", "title,asc"))
+        .andExpect(jsonPath("$.content", hasSize(2)))
         .andExpect(jsonPath("$.content[0].id").value(second.getId()));
   }
 

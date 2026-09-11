@@ -37,10 +37,10 @@ public class RecipeMapper {
         recipe.getCreatedAt(), recipe.getUpdatedAt());
   }
 
-  public RecipeDetailResponse toDetailResponse(Recipe recipe, boolean isFavorite) {
+  public RecipeDetailResponse toDetailResponse(Recipe recipe, boolean isFavorite, Long viewerId) {
     return new RecipeDetailResponse(recipe.getId(), recipe.getTitle(), recipe.getDescription(),
         categoryMapper.toResponse(recipe.getCategory()), recipe.getPrepTimeMinutes(), recipe.getServings(), recipe.getDifficulty(),
-        recipe.getImageUrl(), toIngredientResponses(recipe.getIngredients()), toStepResponses(recipe.getSteps()), isFavorite,
+        recipe.getImageUrl(), toIngredientResponses(recipe.getIngredients()), toStepResponses(recipe.getSteps()), isFavorite, recipe.getOwner().getId().equals(viewerId),
         recipe.getCreatedAt(), recipe.getUpdatedAt(), recipe.getVersion());
   }
 

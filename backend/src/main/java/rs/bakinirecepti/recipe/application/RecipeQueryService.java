@@ -35,9 +35,9 @@ public class RecipeQueryService {
   }
 
   @Transactional(readOnly = true)
-  public PageResponse<RecipeSummaryResponse> search(Long ownerId, RecipeSearchFilter filter, int page, int size, String sort) {
-    if (ownerId == null) {
-      throw new InvalidRecipeQueryException("An owner is required.");
+  public PageResponse<RecipeSummaryResponse> search(Long viewerId, RecipeSearchFilter filter, int page, int size, String sort) {
+    if (viewerId == null) {
+      throw new InvalidRecipeQueryException("An authenticated user is required.");
     }
     if (page < 0 || size < 1 || size > 100 || (long) page * size > Integer.MAX_VALUE) {
       throw new InvalidRecipeQueryException("page must be non-negative, size must be 1–100 and offset must fit a 32-bit integer.");
@@ -57,10 +57,10 @@ public class RecipeQueryService {
     }
     Sort ordering = Sort.by(new Sort.Order(Sort.Direction.fromString(parts[1]), SORT_FIELDS.get(parts[0])),
         Sort.Order.asc("id"));
-    var recipes = recipeRepository.findAll(RecipeSpecifications.ownedByFilter(ownerId, normalized),
+    var recipes = recipeRepository.findAll(RecipeSpecifications.visibleToFilter(viewerId, normalized),
         PageRequest.of(page, size, ordering));
     Set<Long> favorites = recipes.isEmpty() ? Set.of()
-        : favoriteRepository.findFavoriteRecipeIds(ownerId, recipes.getContent().stream().map(Recipe::getId).toList());
+        : favoriteRepository.findFavoriteRecipeIds(viewerId, recipes.getContent().stream().map(Recipe::getId).toList());
     var content = recipes.getContent().stream()
         .map(recipe -> mapper.toSummaryResponse(recipe, favorites.contains(recipe.getId())))
         .toList();

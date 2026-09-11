@@ -4,6 +4,8 @@ import { api, ApiError } from "../api/client"
 
 import Feedback from "./Feedback"
 
+import Icon from "./Icon"
+
 export default function AuthScreen() {
   const [mode, setMode] = useState<"login" | "register">("login")
 
@@ -13,17 +15,21 @@ export default function AuthScreen() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+
     if (busy) return
 
     const form = new FormData(event.currentTarget)
 
     setBusy(true)
+
     setError(undefined)
 
     try {
       await api.authenticate(mode, {
         email: String(form.get("email")).trim(),
+
         password: String(form.get("password")),
+
         ...(mode === "register"
           ? { displayName: String(form.get("displayName")).trim() }
           : {}),
@@ -37,7 +43,10 @@ export default function AuthScreen() {
 
   return (
     <main className="auth-shell">
-      <div className="brand">♧ BakiniRecepti</div>
+      <div className="brand">
+        <Icon name="leaf" size={26} />
+        <span>BakiniRecepti</span>
+      </div>
       <section className="panel auth-panel">
         <h1>{mode === "login" ? "Dobro došli" : "Napravite nalog"}</h1>
         <p className="muted">
@@ -75,12 +84,12 @@ export default function AuthScreen() {
                   mode === "login" ? "current-password" : "new-password"
                 }
                 required
-                minLength={mode === "register" ? 12 : 1}
+                minLength={mode === "register" ? 5 : 1}
                 maxLength={128}
               />
             </label>
             {mode === "register" && (
-              <p className="muted">Najmanje 12 znakova.</p>
+              <p className="muted">Najmanje 5 znakova.</p>
             )}
             {error instanceof ApiError && error.status === 401 ? (
               <p role="alert">Email ili lozinka nisu ispravni.</p>
@@ -101,6 +110,7 @@ export default function AuthScreen() {
               className="text-button"
               onClick={() => {
                 setMode(mode === "login" ? "register" : "login")
+
                 setError(undefined)
               }}
             >
