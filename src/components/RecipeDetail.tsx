@@ -10,15 +10,25 @@ import Feedback from "./Feedback"
 
 import { difficultyLabels } from "./RecipeCard"
 
+import Icon from "./Icon"
+
+import RecipeImage from "./RecipeImage"
+
 export default function RecipeDetail({
   id,
+
   onBack,
+
   onEdit,
+
   onDeleted,
 }: {
   id: number
+
   onBack: () => void
+
   onEdit: (recipe: Detail) => void
+
   onDeleted: () => void
 }) {
   const result = useResource<Detail>(`/recipes/${id}`)
@@ -33,11 +43,13 @@ export default function RecipeDetail({
     if (busy || !result.data) return
 
     setBusy(true)
+
     setError(undefined)
 
     try {
       await api.request<void>(
         remove ? `/recipes/${id}` : `/me/favorites/${id}`,
+
         { method: remove || result.data.isFavorite ? "DELETE" : "PUT" },
       )
 
@@ -54,7 +66,10 @@ export default function RecipeDetail({
 
   return (
     <section>
-      <button onClick={onBack}>← Nazad</button>
+      <button className="back-button" onClick={onBack}>
+        <Icon name="arrowLeft" size={18} />
+        Nazad
+      </button>
       {result.loading && <p role="status">Učitavanje recepta…</p>}
       {result.error !== undefined && (
         <Feedback error={result.error} retry={result.reload} />
@@ -62,14 +77,11 @@ export default function RecipeDetail({
       {error !== undefined && <Feedback error={error} />}
       {recipe && (
         <article className="panel detail">
-          {recipe.imageUrl && (
-            <img
-              className="detail-image"
-              src={recipe.imageUrl}
-              alt={recipe.title}
-              referrerPolicy="no-referrer"
-            />
-          )}
+          <RecipeImage
+            imageUrl={recipe.imageUrl}
+            alt={`Slika recepta ${recipe.title}`}
+            className="detail-image"
+          />
           <span className="eyebrow">{recipe.category.name}</span>
           <h1>{recipe.title}</h1>
           <p className="recipe-meta">
@@ -85,9 +97,8 @@ export default function RecipeDetail({
               aria-pressed={recipe.isFavorite}
               onClick={() => void mutate(false)}
             >
-              {recipe.isFavorite
-                ? "♥ Ukloni iz omiljenih"
-                : "♡ Dodaj u omiljene"}
+              <Icon name="heart" size={19} filled={recipe.isFavorite} />
+              {recipe.isFavorite ? "Ukloni iz omiljenih" : "Dodaj u omiljene"}
             </button>
             <button disabled={busy} onClick={() => onEdit(recipe)}>
               Izmeni recept

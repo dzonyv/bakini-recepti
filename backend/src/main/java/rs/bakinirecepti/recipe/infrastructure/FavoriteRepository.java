@@ -19,7 +19,7 @@ public interface FavoriteRepository extends JpaRepository<Favorite, FavoriteId> 
   @Query(value = """
       insert into favorite (user_id, recipe_id)
       select :userId, recipe.id from recipe
-      where recipe.id = :recipeId and recipe.owner_id = :userId
+      where recipe.id = :recipeId
       on conflict (user_id, recipe_id) do nothing
       """, nativeQuery = true)
   int insertOwnedIfAbsent(@Param("userId") Long userId, @Param("recipeId") Long recipeId);

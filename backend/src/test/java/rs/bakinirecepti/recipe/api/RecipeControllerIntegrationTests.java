@@ -78,7 +78,7 @@ class RecipeControllerIntegrationTests {
   }
 
   @Test
-  void detailReflectsFavoriteStateForTheAuthenticatedOwner() throws Exception {
+  void detailIsSharedAndReflectsFavoriteStateForEachViewer() throws Exception {
     String suffix = String.valueOf(System.nanoTime());
     String ownerToken = register("favorite-owner" + suffix + "@example.test");
     String otherToken = register("favorite-other" + suffix + "@example.test");
@@ -100,11 +100,17 @@ class RecipeControllerIntegrationTests {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.isFavorite").value(false));
     mockMvc.perform(get("/api/v1/recipes/{id}", recipeId).header("Authorization", bearer(otherToken)))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.isFavorite").value(false));
+    mockMvc.perform(put("/api/v1/me/favorites/{id}", recipeId).header("Authorization", bearer(otherToken)))
+        .andExpect(status().isNoContent());
+    mockMvc.perform(get("/api/v1/recipes/{id}", recipeId).header("Authorization", bearer(otherToken)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.isFavorite").value(true));
   }
 
   @Test
-  void rejectsUnauthenticatedInvalidAndForeignRequests() throws Exception {
+  void rejectsUnauthenticatedAndForeignMutations() throws Exception {
     String suffix = String.valueOf(System.nanoTime());
     String ownerToken = register("owner" + suffix + "@example.test");
     String otherToken = register("other" + suffix + "@example.test");
@@ -114,8 +120,7 @@ class RecipeControllerIntegrationTests {
     mockMvc.perform(get("/api/v1/recipes/{id}", recipeId))
         .andExpect(status().isUnauthorized());
     mockMvc.perform(get("/api/v1/recipes/{id}", recipeId).header("Authorization", bearer(otherToken)))
-        .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.code").value("RESOURCE_NOT_FOUND"));
+        .andExpect(status().isOk());
     mockMvc.perform(delete("/api/v1/recipes/{id}", recipeId).header("Authorization", bearer(otherToken)))
         .andExpect(status().isNotFound());
 

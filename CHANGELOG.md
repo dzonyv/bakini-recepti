@@ -50,6 +50,10 @@ Semantic Versioning nakon prvog release-a.
 
 ### Changed
 
+- Recepti su sada zajednička porodična zbirka za sve autentifikovane korisnike; izmene i brisanje ostaju ograničeni na autora, a favorites su nezavisni po korisniku.
+
+- Frontend je dobio konzistentan SVG sistem ikonica, unapređenu navigaciju, kartice i responzivnu vizuelnu hijerarhiju u Figma stilu.
+
 - Usklađeni README, backend uputstva, implementacioni plan, rizici i auth scope sa kodom; označeni preostali MVP koraci i status isFavorite ispravke.
 
 - Proširena projektna agent uputstva za budući full-stack razvoj.

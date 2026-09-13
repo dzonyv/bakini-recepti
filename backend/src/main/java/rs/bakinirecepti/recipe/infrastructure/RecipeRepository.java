@@ -20,6 +20,9 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long>, JpaSpecif
   @EntityGraph(attributePaths = {"owner", "category"})
   Optional<Recipe> findByIdAndOwnerId(Long id, Long ownerId);
 
+  @EntityGraph(attributePaths = {"owner", "category"})
+  Optional<Recipe> findVisibleById(Long id);
+
   @Query("""
       select recipe
       from Recipe recipe

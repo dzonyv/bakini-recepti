@@ -44,8 +44,11 @@ class RecipeMapperTest {
     Ingredient ingredient = Mockito.mock(Ingredient.class);
     RecipeIngredient recipeIngredient = Mockito.mock(RecipeIngredient.class);
     RecipeStep step = Mockito.mock(RecipeStep.class);
+    var owner = Mockito.mock(rs.bakinirecepti.user.domain.AppUser.class);
 
     when(recipe.getId()).thenReturn(42L);
+    when(recipe.getOwner()).thenReturn(owner);
+    when(owner.getId()).thenReturn(7L);
     when(recipe.getTitle()).thenReturn("Pasulj");
     when(recipe.getDescription()).thenReturn("Kuvan polako.");
     when(recipe.getCategory()).thenReturn(category);
@@ -71,7 +74,7 @@ class RecipeMapperTest {
     when(step.getPosition()).thenReturn(1);
     when(step.getInstruction()).thenReturn("Potopiti preko noći.");
 
-    RecipeDetailResponse response = mapper.toDetailResponse(recipe, true);
+    RecipeDetailResponse response = mapper.toDetailResponse(recipe, true, 7L);
 
     assertThat(response.id()).isEqualTo(42L);
     assertThat(response.category().slug()).isEqualTo("glavno-jelo");
@@ -79,6 +82,7 @@ class RecipeMapperTest {
         new BigDecimal("500.000"), "g", "potopljen", 1));
     assertThat(response.steps()).containsExactly(new RecipeStepResponse(1, "Potopiti preko noći."));
     assertThat(response.isFavorite()).isTrue();
+    assertThat(response.canEdit()).isTrue();
     assertThat(response.version()).isEqualTo(3L);
     assertThat(response.createdAt()).isEqualTo(createdAt);
     assertThat(response.updatedAt()).isEqualTo(updatedAt);

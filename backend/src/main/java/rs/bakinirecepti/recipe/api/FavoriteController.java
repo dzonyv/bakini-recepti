@@ -40,7 +40,7 @@ public class FavoriteController {
   }
 
   @GetMapping(produces = "application/json")
-  @Operation(summary = "List owned favorite recipes", operationId = "listFavorites",
+  @Operation(summary = "List the current user's favorite recipes", operationId = "listFavorites",
       description = "Only the authenticated user's visible favorites are returned. Every item has isFavorite=true.")
   @ApiResponses({
       @ApiResponse(responseCode = "200", description = "Favorite recipe page"),
@@ -63,12 +63,12 @@ public class FavoriteController {
   }
 
   @PutMapping("/{recipeId}")
-  @Operation(summary = "Add an owned recipe to favorites idempotently", operationId = "addFavorite")
+  @Operation(summary = "Add a shared recipe to favorites idempotently", operationId = "addFavorite")
   @ApiResponses({
       @ApiResponse(responseCode = "204", description = "Favorite exists", content = @Content),
       @ApiResponse(responseCode = "400", description = "Invalid recipe ID", content = @Content),
       @ApiResponse(responseCode = "401", description = "Authentication required", content = @Content),
-      @ApiResponse(responseCode = "404", description = "Recipe missing or not owned", content = @Content)
+      @ApiResponse(responseCode = "404", description = "Recipe missing", content = @Content)
   })
   public ResponseEntity<Void> add(@Parameter(hidden = true) @AuthenticationPrincipal Long userId,
       @Parameter(schema = @Schema(implementation = Long.class, minimum = "1")) @PathVariable Long recipeId) {

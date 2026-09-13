@@ -16,6 +16,8 @@ import RecipeForm from "./components/RecipeForm"
 
 import Pantry from "./components/Pantry"
 
+import Icon from "./components/Icon"
+
 type Screen = "home" | "recipes" | "favorites" | "add" | "pantry" | "profile" | "detail" | "edit"
 
 export default function App() {
@@ -89,17 +91,17 @@ function SignedIn() {
 
     label: string
 
-    icon: string
+    icon: "home" | "book" | "plus" | "heart" | "user"
   }[] = [
-    { screen: "home", label: "Početna", icon: "⌂" },
+    { screen: "home", label: "Početna", icon: "home" },
 
-    { screen: "recipes", label: "Recepti", icon: "▤" },
+    { screen: "recipes", label: "Recepti", icon: "book" },
 
-    { screen: "add", label: "Dodaj", icon: "+" },
+    { screen: "add", label: "Dodaj", icon: "plus" },
 
-    { screen: "favorites", label: "Omiljeni", icon: "♡" },
+    { screen: "favorites", label: "Omiljeni", icon: "heart" },
 
-    { screen: "profile", label: "Profil", icon: "○" },
+    { screen: "profile", label: "Profil", icon: "user" },
   ]
 
   function open(recipeId: number) {
@@ -128,7 +130,8 @@ function SignedIn() {
     <div className="app-shell">
       <header className="app-header">
         <button className="brand" onClick={() => setScreen("home")}>
-          ♧ BakiniRecepti
+          <Icon name="leaf" size={25} />
+          <span>BakiniRecepti</span>
         </button>
         <span className="greeting">Zdravo, {user.displayName}</span>
       </header>
@@ -139,7 +142,7 @@ function SignedIn() {
             aria-current={screen === item.screen ? "page" : undefined}
             onClick={() => setScreen(item.screen)}
           >
-            <span aria-hidden="true">{item.icon}</span>
+            <Icon name={item.icon} size={20} />
             {item.label}
           </button>
         ))}

@@ -152,7 +152,7 @@ validation greška, ne zahtev da se zadrži stara vrednost.
 
 ### `GET /recipes`
 
-Implementirano. Vraća samo recepte u vlasništvu autentifikovanog korisnika, sa njegovim `isFavorite` stanjem.
+Implementirano. Vraća zajedničku porodičnu zbirku svim autentifikovanim korisnicima, sa `isFavorite` stanjem trenutnog korisnika.
 
 Query parametri:
 
@@ -180,7 +180,7 @@ Pretraga je case-insensitive literal substring: `%` i `_` nisu wildcard-i.
 Filteri se kombinuju sa AND, a polja unutar `q` sa OR. Više pogođenih ingredient
 stavki ne duplira recept ili ukupan broj rezultata. Nepostojeći ili neaktivni
 category slug daje praznu listu; bez category filtera postojeći recepti u
-neaktivnim kategorijama ostaju dostupni vlasniku.
+neaktivnim kategorijama ostaju dostupni autentifikovanim korisnicima.
 
 Response: `200 PageResponse<RecipeSummaryResponse>`. Prazna i vanopsežna stranica
 vraćaju prazan `content`. Proizvod `page * size` mora biti <= 2147483647.
@@ -194,7 +194,7 @@ Implementirano. Path `id`: positive int64.
 
 Response: `200 RecipeDetailResponse`.
 
-Greške: `400` malformed ID, `401`, `404` ako recipe ne postoji ili nije u vlasništvu trenutnog korisnika.
+Greške: `400` malformed ID, `401`, `404` ako recipe ne postoji.
 
 ### `POST /recipes`
 

@@ -17,6 +17,7 @@ public record RecipeDetailResponse(
     List<RecipeIngredientResponse> ingredients,
     List<RecipeStepResponse> steps,
     boolean isFavorite,
+    boolean canEdit,
     OffsetDateTime createdAt,
     OffsetDateTime updatedAt,
     Long version

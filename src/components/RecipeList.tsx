@@ -10,22 +10,34 @@ import Feedback from "./Feedback"
 
 import RecipeCard from "./RecipeCard"
 
+import Icon from "./Icon"
+
 export default function RecipeList({
   favorites = false,
+
   home = false,
+
   onOpen,
 }: {
   favorites?: boolean
+
   home?: boolean
+
   onOpen: (id: number) => void
 }) {
   const [filters, setFilters] = useState({
     q: "",
+
     category: "",
+
     difficulty: "",
+
     minPrepTime: "",
+
     maxPrepTime: "",
+
     ingredient: "",
+
     sort: "createdAt,desc",
   })
 
@@ -41,7 +53,9 @@ export default function RecipeList({
 
   const params = new URLSearchParams({
     page: String(page),
+
     size: "12",
+
     sort: filters.sort,
   })
 
@@ -52,11 +66,13 @@ export default function RecipeList({
 
   const result = useResource<Page<RecipeSummary>>(
     `${favorites ? "/me/favorites" : "/recipes"}?${params}`,
+
     revision,
   )
 
   function filter(key: keyof typeof filters, value: string) {
     setFilters((old) => ({ ...old, [key]: value }))
+
     setPage(0)
   }
 
@@ -64,6 +80,7 @@ export default function RecipeList({
     if (busy.includes(recipe.id)) return
 
     setBusy((old) => [...old, recipe.id])
+
     setError(undefined)
 
     try {
@@ -104,7 +121,9 @@ export default function RecipeList({
         className="panel filters"
         onSubmit={(event) => {
           event.preventDefault()
+
           const data = new FormData(event.currentTarget)
+
           filter("q", String(data.get("q") || "").trim())
         }}
       >
@@ -120,6 +139,7 @@ export default function RecipeList({
                 />
               </label>
               <button type="submit" className="primary">
+                <Icon name="search" size={18} />
                 Pretraži
               </button>
             </div>
@@ -205,7 +225,7 @@ export default function RecipeList({
           </p>
           {result.data.content.length === 0 ? (
             <div className="panel empty">
-              <span>♧</span>
+              <Icon name="leaf" size={50} />
               <h2>
                 {favorites
                   ? "Još nema omiljenih"
@@ -232,6 +252,7 @@ export default function RecipeList({
           )}
           <div className="pagination">
             <button disabled={page === 0} onClick={() => setPage(page - 1)}>
+              <Icon name="arrowLeft" size={18} />
               Prethodna
             </button>
             <span>
@@ -242,6 +263,7 @@ export default function RecipeList({
               onClick={() => setPage(page + 1)}
             >
               Sledeća
+              <Icon name="arrowRight" size={18} />
             </button>
           </div>
         </>

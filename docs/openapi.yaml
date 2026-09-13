@@ -134,9 +134,9 @@ paths:
   /api/v1/recipes:
     get:
       tags: [Recipes]
-      summary: List and search owned recipes
+      summary: List and search shared recipes
       description: |
-        Implemented. Only recipes owned by the authenticated user are returned.
+        Implemented. Recipes are shared with every authenticated user.
         Text filters are trimmed and lowercased; blanks are ignored. Search is a
         literal substring match, including percent and underscore characters.
         q matches title, category name, or ingredient name/normalized name.
@@ -304,8 +304,8 @@ paths:
       tags: [Favorites]
       summary: List the current user's favorite recipes
       description: |
-        Implemented. Returns only the caller's favorites for owned recipes.
-        Every item has isFavorite=true. Legacy links to foreign recipes are hidden.
+        Implemented. Returns the caller's favorites from the shared collection.
+        Every item has isFavorite=true.
         Sort uses recipe fields (not favorite creation time), with id,asc as tie-break.
         Empty and out-of-range pages have empty content; page * size must fit int32.
       operationId: listFavorites
