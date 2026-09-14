@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 
@@ -17,6 +17,52 @@ import RecipeDetail from "./RecipeDetail"
 import type { RecipeDetail as Detail } from "../api/types"
 
 const category = { id: 1, name: "Glavno jelo", slug: "glavno-jelo" }
+
+class FakeSpeechRecognition {
+  static instances: FakeSpeechRecognition[] = []
+
+  lang = ""
+  continuous = false
+  interimResults = false
+  started = false
+  onstart: (() => void) | null = null
+  onend: (() => void) | null = null
+  onerror: ((event: { error: string }) => void) | null = null
+  onresult: ((event: {
+    resultIndex: number
+    results: ArrayLike<{ isFinal: boolean, 0: { transcript: string } }>
+  }) => void) | null = null
+
+  constructor() {
+    FakeSpeechRecognition.instances.push(this)
+  }
+
+  start() {
+    this.started = true
+    this.onstart?.()
+  }
+
+  stop() {
+    this.onend?.()
+  }
+
+  abort() {
+    this.onend?.()
+  }
+
+  emitFinal(transcript: string) {
+    this.onresult?.({
+      resultIndex: 0,
+      results: [{ isFinal: true, 0: { transcript } }],
+    })
+  }
+}
+
+afterEach(() => {
+  Reflect.deleteProperty(window, "SpeechRecognition")
+  Reflect.deleteProperty(window, "webkitSpeechRecognition")
+  FakeSpeechRecognition.instances = []
+})
 
 const recipe: Detail = {
   id: 7,
@@ -71,6 +117,37 @@ beforeEach(() => {
 })
 
 describe("authenticated recipe screens", () => {
+  it("adds a dictated transcript to the recipe description", async () => {
+    Object.defineProperty(window, "SpeechRecognition", {
+      configurable: true,
+      value: FakeSpeechRecognition,
+    })
+
+    render(<RecipeForm onSaved={vi.fn()} onCancel={vi.fn()} />)
+
+    const user = userEvent.setup()
+    await user.click(
+      await screen.findByRole("button", { name: "Diktiraj opis" }),
+    )
+
+    await act(async () =>
+      FakeSpeechRecognition.instances.find((instance) => instance.started)!.emitFinal(
+        "Pasulj se kuva lagano.",
+      ),
+    )
+
+    expect(screen.getByLabelText("Opis")).toHaveValue("Pasulj se kuva lagano.")
+  })
+
+  it("keeps recipe fields usable when speech recognition is unavailable", async () => {
+    render(<RecipeForm onSaved={vi.fn()} onCancel={vi.fn()} />)
+
+    expect(
+      await screen.findAllByText(
+        "Glasovni unos nije podržan u ovom browseru. Tekst možete uneti ručno.",
+      ),
+    ).not.toHaveLength(0)
+  })
   it("submits registration fields and reports rejected login without losing email", async () => {
     const authenticate = vi
       .spyOn(api, "authenticate")

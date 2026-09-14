@@ -8,6 +8,8 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
+- Dodat AI voice-to-recipe tok: browser diktira kompletan recept, backend preko OpenRouter-a vraća pregledni nacrt svih polja, a korisnik ga proverava pre čuvanja. API ključ ostaje isključivo u backend environment-u.
+
 - Povezan React frontend sa autentifikacijom, PostgreSQL receptima i favoritima: serverska pretraga/paginacija, kreiranje/izmena/brisanje, strukturisani sastojci, potvrda brisanja i obrada konflikta verzije.
 - API klijent sa tokenom u memoriji, HttpOnly refresh sesijom, zaštitom od zastarelih odgovora i loading/error/retry stanjima; Vitest i desktop/mobile Playwright testovi.
 - V7 početni katalog od 32 sastojka za unos prvog recepta na novoj bazi; postojeće stavke se ne prepisuju.

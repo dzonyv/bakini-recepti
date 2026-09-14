@@ -83,3 +83,23 @@ export interface RecipeInput {
   steps: RecipeStep[]
   version?: number
 }
+
+export interface RecipeDraftIngredient {
+  ingredientId: number
+  name: string
+  quantity: number | null
+  unit: string | null
+  note: string | null
+}
+
+export interface RecipeDraft {
+  title: string
+  description: string | null
+  categoryId: number | null
+  difficulty: Difficulty
+  prepTimeMinutes: number
+  servings: number
+  ingredients: RecipeDraftIngredient[]
+  steps: string[]
+  warnings: string[]
+}
