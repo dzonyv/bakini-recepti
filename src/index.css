@@ -196,3 +196,20 @@ button:not(:disabled):active { transform: translateY(0); }
   .app-nav svg { width: 19px; height: 19px; }
   .recipe-card:hover { transform: none; }
 }
+.voice-control { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 2px; }
+.voice-button { min-height: 38px; padding: 7px 12px; color: #426c65; border-color: #b9d5cf; background: #f4faf7; font-size: 14px; }
+.voice-button:hover { color: #294f49; background: #e9f5f0; }
+.voice-button.is-listening { color: #8b3f2d; border-color: #e88d67; background: #fff0e9; }
+.voice-button.is-listening svg { animation: pulse-ring 1.2s ease-out infinite; }
+.voice-help, .voice-error { margin: 0; font-size: 13px; font-weight: 600; }
+.voice-help { color: #66615d; }
+.voice-error { color: #842f21; }
+@media (max-width: 600px) {
+  .voice-control { align-items: stretch; }
+  .voice-button { width: 100%; }
+}
+
+.voice-assistant { margin-bottom: 28px; padding: 20px; border: 1px solid #b9d5cf; border-radius: 14px; background: linear-gradient(135deg, #f2faf7, #fffdf9); }
+.voice-assistant h2 { margin: 8px 0; }
+.voice-assistant .eyebrow { margin: 0; }
+.voice-assistant label { margin-top: 16px; }

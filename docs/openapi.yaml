@@ -16,6 +16,7 @@ tags:
   - name: Categories
   - name: Ingredients
   - name: Favorites
+  - name: AI
   - name: Suggestions
   - name: Images
   - name: Health
@@ -357,6 +358,38 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+  /api/v1/ai/recipe-drafts:
+    post:
+      tags: [AI]
+      summary: Create a reviewable recipe draft from a dictated transcript
+      description: |
+        Implemented. The authenticated caller submits text produced by browser dictation or manual entry.
+        The server keeps the OpenRouter credential private, validates the provider result against the active
+        category and ingredient catalog, and returns a draft only. This endpoint never saves a recipe.
+      operationId: createAiRecipeDraft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRecipeDraftRequest"
+      responses:
+        "200":
+          description: Reviewable recipe draft
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecipeDraft"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationError"
+        "503":
+          description: OpenRouter is not configured or is temporarily unavailable
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /api/v1/recipe-suggestions:
     post:
       tags: [Suggestions]
@@ -624,6 +657,65 @@ components:
           schema:
             $ref: "#/components/schemas/Health"
   schemas:
+    CreateRecipeDraftRequest:
+      type: object
+      additionalProperties: false
+      required: [transcript]
+      properties:
+        transcript:
+          type: string
+          minLength: 1
+          maxLength: 12000
+    RecipeDraftIngredient:
+      type: object
+      required: [ingredientId, name]
+      properties:
+        ingredientId:
+          type: integer
+          format: int64
+        name:
+          type: string
+        quantity:
+          type: number
+          nullable: true
+        unit:
+          type: string
+          nullable: true
+        note:
+          type: string
+          nullable: true
+    RecipeDraft:
+      type: object
+      required: [title, difficulty, prepTimeMinutes, servings, ingredients, steps, warnings]
+      properties:
+        title:
+          type: string
+          maxLength: 160
+        description:
+          type: string
+          nullable: true
+        categoryId:
+          type: integer
+          format: int64
+          nullable: true
+        difficulty:
+          $ref: "#/components/schemas/Difficulty"
+        prepTimeMinutes:
+          type: integer
+        servings:
+          type: integer
+        ingredients:
+          type: array
+          items:
+            $ref: "#/components/schemas/RecipeDraftIngredient"
+        steps:
+          type: array
+          items:
+            type: string
+        warnings:
+          type: array
+          items:
+            type: string
     Difficulty:
       type: string
       enum: [EASY, MEDIUM, HARD]

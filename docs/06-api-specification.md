@@ -391,3 +391,14 @@ Javni response prikazuje samo minimalan status. Detalji component-a nisu javni.
 - DELETE/favorite `204` nema response body.
 - Zaštićena ruta bez validnog Bearer token-a vraća `401 application/problem+json` sa kodom `AUTHENTICATION_REQUIRED`; odbijena autorizacija vraća `403` sa kodom `ACCESS_DENIED`. Odgovori ne otkrivaju detalje security izuzetka.
 - CORS koristi eksplicitnu allowlist iz `CORS_ALLOWED_ORIGINS`, dozvoljava samo `GET`, `POST`, `PUT`, `DELETE` i `OPTIONS` sa `Authorization`/`Content-Type` header-ima, uz credentials za refresh cookie.
+
+## AI recipe draft
+
+POST /api/v1/ai/recipe-drafts je zaštićen endpoint za pretvaranje transkripta u
+pregledni nacrt recepta. OpenRouter ključ čita samo backend proces iz environment-a.
+Poziv ne kreira niti menja recept; frontend prikazuje rezultat za ručnu proveru.
+
+Samo kategorije i sastojci pronađeni u postojećem katalogu dobijaju ID. Polje
+warnings navodi podatke koje korisnik treba ručno da proveri. Ako OpenRouter nije
+podešen, free model nije dostupan ili vrati neupotrebljiv odgovor, API vraća 503
+AI_UNAVAILABLE, a korisnik može nastaviti ručno.

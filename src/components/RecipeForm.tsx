@@ -9,11 +9,16 @@ import type {
   Page,
   RecipeDetail,
   RecipeInput,
+  RecipeDraft,
 } from "../api/types"
 
 import useResource from "../hooks/useResource"
 
 import Feedback from "./Feedback"
+
+import VoiceInputButton from "./VoiceInputButton"
+
+import RecipeVoiceAssistant from "./RecipeVoiceAssistant"
 
 type Row = {
   key: number
@@ -91,6 +96,40 @@ export default function RecipeForm({
 
   function field(key: keyof typeof form, value: string) {
     setForm((old) => ({ ...old, [key]: value }))
+  }
+
+  function applyDraft(draft: RecipeDraft) {
+    setForm({
+      title: draft.title,
+      description: draft.description || "",
+      categoryId: draft.categoryId === null ? "" : String(draft.categoryId),
+      prepTimeMinutes: String(draft.prepTimeMinutes),
+      servings: String(draft.servings),
+      difficulty: draft.difficulty,
+      imageUrl: "",
+    })
+    setRows(
+      draft.ingredients.map((ingredient, key) => ({
+        key,
+        ingredientId: ingredient.ingredientId,
+        name: ingredient.name,
+        quantity: ingredient.quantity === null ? "" : String(ingredient.quantity),
+        unit: ingredient.unit || "",
+        note: ingredient.note || "",
+      })),
+    )
+    nextKey.current = draft.ingredients.length
+    setSteps(
+      draft.steps.length
+        ? draft.steps.map((instruction, key) => ({ key, instruction }))
+        : [{ key: 0, instruction: "" }],
+    )
+    nextStep.current = Math.max(1, draft.steps.length)
+    setValidation("")
+    setError(undefined)
+  }
+  function appendTranscript(value: string, transcript: string) {
+    return value.trim() ? value.trimEnd() + " " + transcript : transcript
   }
 
   function rowField(
@@ -190,6 +229,7 @@ export default function RecipeForm({
       <h1>{initial ? "Izmeni recept" : "Dodaj recept"}</h1>
       <form className="panel recipe-form" onSubmit={submit}>
         <fieldset disabled={busy}>
+          {!initial && <RecipeVoiceAssistant onDraft={applyDraft} />}
           <label>
             Naziv recepta
             <input
@@ -208,6 +248,15 @@ export default function RecipeForm({
               onChange={(e) => field("description", e.target.value)}
             />
           </label>
+          <VoiceInputButton
+            target="opis"
+            onTranscript={(transcript) =>
+              field(
+                "description",
+                appendTranscript(form.description, transcript),
+              )
+            }
+          />
           {categories.loading && <p role="status">Učitavanje kategorija…</p>}
           {categories.error !== undefined && (
             <Feedback error={categories.error} retry={categories.reload} />
@@ -429,6 +478,24 @@ export default function RecipeForm({
                   }
                 />
               </label>
+              <VoiceInputButton
+                target={"korak " + (index + 1)}
+                onTranscript={(transcript) =>
+                  setSteps((old) =>
+                    old.map((item) =>
+                      item.key === step.key
+                        ? {
+                            ...item,
+                            instruction: appendTranscript(
+                              item.instruction,
+                              transcript,
+                            ),
+                          }
+                        : item,
+                    ),
+                  )
+                }
+              />
               <button
                 type="button"
                 disabled={steps.length === 1}
