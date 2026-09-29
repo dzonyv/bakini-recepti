@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import org.springframework.security.access.AccessDeniedException;
 import rs.bakinirecepti.ai.application.AiUnavailableException;
 import rs.bakinirecepti.auth.application.DuplicateEmailException;
 import rs.bakinirecepti.auth.application.InvalidCredentialsException;
@@ -106,6 +107,12 @@ public class ApiExceptionHandler {
   @ExceptionHandler(InvalidCredentialsException.class)
   public ResponseEntity<ProblemDetail> handleInvalidCredentials(InvalidCredentialsException exception, HttpServletRequest request) {
     return response(HttpStatus.UNAUTHORIZED, "Authentication failed", "INVALID_CREDENTIALS", "Invalid email or password.", request, List.of());
+  }
+
+  @ExceptionHandler(AccessDeniedException.class)
+  public ResponseEntity<ProblemDetail> handleAccessDenied(AccessDeniedException exception, HttpServletRequest request) {
+    return response(HttpStatus.FORBIDDEN, "Access denied", "ACCESS_DENIED",
+        "You do not have permission to access this resource.", request, List.of());
   }
 
   @ExceptionHandler({InactiveCategoryException.class, InvalidRecipeCommandException.class, IllegalArgumentException.class})

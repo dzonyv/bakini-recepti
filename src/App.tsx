@@ -15,10 +15,11 @@ import RecipeDetail from "./components/RecipeDetail"
 import RecipeForm from "./components/RecipeForm"
 
 import Pantry from "./components/Pantry"
+import AdminUsers from "./components/AdminUsers"
 
 import Icon from "./components/Icon"
 
-type Screen = "home" | "recipes" | "favorites" | "add" | "pantry" | "profile" | "detail" | "edit"
+type Screen = "home" | "recipes" | "favorites" | "add" | "pantry" | "profile" | "admin" | "detail" | "edit"
 
 export default function App() {
   const user = useSyncExternalStore(api.subscribe, api.snapshot)
@@ -91,7 +92,7 @@ function SignedIn() {
 
     label: string
 
-    icon: "home" | "book" | "plus" | "heart" | "user"
+    icon: "home" | "book" | "plus" | "heart" | "shield" | "user"
   }[] = [
     { screen: "home", label: "Početna", icon: "home" },
 
@@ -100,6 +101,8 @@ function SignedIn() {
     { screen: "add", label: "Dodaj", icon: "plus" },
 
     { screen: "favorites", label: "Omiljeni", icon: "heart" },
+
+    ...(user.role === "ADMIN" ? [{ screen: "admin" as Screen, label: "Admin", icon: "shield" as const }] : []),
 
     { screen: "profile", label: "Profil", icon: "user" },
   ]
@@ -188,6 +191,7 @@ function SignedIn() {
         {screen === "pantry" && (
           <Pantry items={pantryItems} setItems={setPantryItems} />
         )}
+        {screen === "admin" && user.role === "ADMIN" && <AdminUsers />}
         {screen === "profile" && (
           <section>
             <h1>Moj profil</h1>

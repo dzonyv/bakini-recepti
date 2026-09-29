@@ -81,4 +81,12 @@ public class AppUser extends VersionedEntity {
   public void disable() {
     this.status = UserStatus.DISABLED;
   }
+
+  public void activate() {
+    this.status = UserStatus.ACTIVE;
+  }
+
+  public void changeRole(Role role) {
+    this.role = role;
+  }
 }

@@ -343,6 +343,20 @@ cookie. Response `204`; operacija je idempotentna.
 Response `200` sa `id`, `email`, `displayName`, `role`, `createdAt`; zahteva
 auth aktivnog naloga. Malformed, expired ili token disabled naloga vraća `401`. Ne vraća password hash, token metadata ili interne security flagove.
 
+## Administracija korisnika
+
+Implementirano. Administrator se inicijalno postavlja tako što se nakon registracije željenog naloga aplikacija jednom pokrene sa `ADMIN_BOOTSTRAP_EMAIL` jednakim njegovoj email adresi. Uloga ostaje sačuvana u bazi; promenljivu potom treba ukloniti iz environment-a.
+
+### `GET /admin/users`
+
+Vraća paginiranu listu korisnika samo administratoru. Query `page` je >= 0, `size` je 1–100; sort je `createdAt,desc;id,asc`.
+
+### `PUT /admin/users/{userId}/role`
+
+Body je `{ "role": "USER" | "ADMIN" }`. Administrator može dodeliti ili ukloniti ulogu drugom korisniku. Postoje najviše dva aktivna administratora; promocija trećeg naloga vraća `422`. Sam sebi ne može menjati nalog. Drugom administratoru nije dozvoljeno ukloniti admin ulogu niti menjati status naloga. Statusi: `200`, `401`, `403`, `404`, `422`.
+### `PUT /admin/users/{userId}/status`
+
+Body je `{ "status": "DISABLED" | "ACTIVE" }`. Administrator može banovati ili ponovo aktivirati drugi regularan nalog. Banirani nalog odmah gubi pristup: postojeći access i refresh tokeni se odbijaju. Admin nalozi se ne mogu banovati ovim endpoint-om, niti administrator može menjati sopstveni nalog. Statusi: `200`, `401`, `403`, `404`, `422`.
 ## Pantry suggestions — kasnija faza
 
 ### `POST /recipe-suggestions`
