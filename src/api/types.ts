@@ -103,3 +103,6 @@ export interface RecipeDraft {
   steps: string[]
   warnings: string[]
 }
+export interface AdminUser extends User {
+  status: "ACTIVE" | "DISABLED"
+}

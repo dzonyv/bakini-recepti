@@ -8,6 +8,9 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
+- Dodata početna administracija korisnika: bezbedan environment bootstrap prvog administratora, limit od dva aktivna administratora, međusobnu zaštitu admin naloga, pregled korisnika, dodela `USER`/`ADMIN` uloga i ban/reaktivacija regularnih naloga kroz zaštićeni API i UI.
+
+
 - Dodat AI voice-to-recipe tok: browser diktira kompletan recept, backend preko OpenRouter-a vraća pregledni nacrt svih polja, a korisnik ga proverava pre čuvanja. API ključ ostaje isključivo u backend environment-u.
 
 - Povezan React frontend sa autentifikacijom, PostgreSQL receptima i favoritima: serverska pretraga/paginacija, kreiranje/izmena/brisanje, strukturisani sastojci, potvrda brisanja i obrada konflikta verzije.
