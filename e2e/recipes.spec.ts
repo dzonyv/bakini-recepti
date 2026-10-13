@@ -36,7 +36,9 @@ test("register, create, search, favorite, refresh session, update, delete and lo
   await page.getByLabel("Naziv recepta").fill(title)
 
   await page
+
     .getByRole("combobox", { name: "Kategorija", exact: true })
+
     .selectOption({ index: 1 })
 
   await page.getByLabel("Pretraga sastojaka").fill("so")
@@ -50,7 +52,9 @@ test("register, create, search, favorite, refresh session, update, delete and lo
   await page.getByLabel("Jedinica za So", { exact: true }).fill("g")
 
   await page
+
     .getByLabel("Korak 1", { exact: true })
+
     .fill("Skuvati pasulj i posoliti.")
 
   await page.getByRole("button", { name: "Sačuvaj recept" }).click()
@@ -60,7 +64,9 @@ test("register, create, search, favorite, refresh session, update, delete and lo
   ).toBeVisible()
 
   await page
+
     .getByRole("button", { name: "Dodaj u omiljene", exact: true })
+
     .click()
 
   await expect(
@@ -98,7 +104,9 @@ test("register, create, search, favorite, refresh session, update, delete and lo
   ).toBeVisible()
 
   await page
+
     .getByRole("button", { name: "Ukloni iz omiljenih", exact: true })
+
     .click()
 
   await expect(
@@ -119,11 +127,14 @@ test("register, create, search, favorite, refresh session, update, delete and lo
 
   await page.screenshot({
     path: testInfo.outputPath("recipes.png"),
+
     fullPage: true,
   })
 
   await page
+
     .getByRole("button", { name: title + " izmenjen", exact: true })
+
     .click()
 
   await page.getByRole("button", { name: "Obriši recept", exact: true }).click()
@@ -131,8 +142,8 @@ test("register, create, search, favorite, refresh session, update, delete and lo
   await page.getByRole("button", { name: "Da, obriši", exact: true }).click()
 
   await expect(
-    page.getByRole("heading", { name: "Nema recepata za ovaj izbor" }),
-  ).toBeVisible()
+    page.getByRole("button", { name: title + " izmenjen", exact: true }),
+  ).toHaveCount(0)
 
   await page.getByRole("button", { name: "Profil", exact: true }).click()
 
@@ -159,6 +170,26 @@ test("register, create, search, favorite, refresh session, update, delete and lo
   await expect(
     page.getByRole("heading", { name: "Najnoviji recepti" }),
   ).toBeVisible()
+
+  await page.getByRole("button", { name: "Profil", exact: true }).click()
+
+  await page.getByRole("button", { name: "Moja ostava" }).click()
+
+  await page.getByLabel("Pretraži katalog sastojaka").fill("so")
+
+  await page.getByRole("button", { name: "Traži", exact: true }).click()
+
+  await page.getByRole("button", { name: "+ So", exact: true }).click()
+
+  await expect(page.getByRole("button", { name: "Ukloni So" })).toBeVisible()
+
+  await page.reload()
+
+  await page.getByRole("button", { name: "Profil", exact: true }).click()
+
+  await page.getByRole("button", { name: "Moja ostava" }).click()
+
+  await expect(page.getByRole("button", { name: "Ukloni So" })).toBeVisible()
 
   expect(errors).toEqual([])
 })

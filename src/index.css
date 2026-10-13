@@ -219,4 +219,11 @@ button:not(:disabled):active { transform: translateY(0); }
 @media (max-width: 480px) { .admin-user { align-items: flex-start; flex-direction: column; } }
 
 .admin-user-actions { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; }
+html, body, #root { max-width: 100%; overflow-x: clip; }
+.panel, .admin-user, .recipe-card { min-width: 0; overflow-wrap: anywhere; }
+input, select, textarea { max-width: 100%; min-width: 0; }
+.search-row > *, .form-grid > * { min-width: 0; }
+.confirm-dialog { width: min(440px, calc(100vw - 32px)); border: 1px solid #d8c6b9; }
+.confirm-dialog::backdrop { background: #221b17a6; }
+.admin-user-actions button, .ingredient-options button, .voice-button { min-height: 44px; }
 @media (max-width: 480px) { .admin-user-actions { justify-content: flex-start; } }

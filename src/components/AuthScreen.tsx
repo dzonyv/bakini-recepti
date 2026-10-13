@@ -13,6 +13,8 @@ export default function AuthScreen() {
 
   const [error, setError] = useState<unknown>()
 
+  const [expired] = useState(api.sessionExpired)
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
@@ -52,6 +54,12 @@ export default function AuthScreen() {
         <p className="muted">
           Sačuvajte svoje recepte i omiljene ukuse na jednom mestu.
         </p>
+        {expired && (
+          <p role="alert">
+            Sesija je istekla. Prijavite se ponovo; započet novi recept biće
+            vraćen kada otvorite „Dodaj”.
+          </p>
+        )}
         <form onSubmit={submit}>
           <fieldset disabled={busy}>
             {mode === "register" && (
