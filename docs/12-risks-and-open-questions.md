@@ -1,5 +1,10 @@
 # 12 — Rizici, pretpostavke i otvorena pitanja
 
+## Ažuriranje 29. 9. 2026.
+
+AI limit i dnevna kvota su memorijski po backend instanci; resetuju se pri restartu i zbirno ne ograničavaju više instanci. Dnevna kvota meri broj poziva, ne cenu. Provajder mora imati zasebnu finansijsku granicu. Produkcijski S3 provider, privatni bucket, backup, lifecycle i nadzor cleanup zadataka još nisu konfigurisani. Ostava čuva samo prisustvo sastojaka; količine i jedinice nisu deo v1 rangiranja. Raniji rizici o neimplementiranom voice/pantry/upload toku ispod su istorijske procene.
+
+
 ## Potvrđene činjenice
 
 Status usklađen sa kodom 7. 9. 2026; ovo nije novi security audit.

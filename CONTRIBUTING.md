@@ -37,14 +37,19 @@ artefakte, lokalne baze, IDE metadata ili tajne.
 ```bash
 pnpm install --frozen-lockfile
 pnpm format
+pnpm typecheck
+pnpm test
 pnpm build
 ```
 
-Kada budu uvedeni frontend testovi, njihov script postaje obavezan CI check.
+CI pokreće typecheck, Vitest testove i build. Posle `pnpm format` proveriti da
+typecheck i dalje prolazi: trenutna `oxfmt` verzija ume da ukloni `;` iz inline
+tipova objekata (npr. `{ id: number; name: string }`), pa takve tipove pisati u
+više redova.
 
 ## Backend workflow
 
-Sledeće komande važe tek nakon kreiranja Spring Boot skeleton-a:
+Integracioni testovi koriste PostgreSQL Testcontainers, pa Docker mora biti pokrenut:
 
 ```bash
 cd backend

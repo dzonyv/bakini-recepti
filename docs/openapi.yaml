@@ -1,11 +1,11 @@
 openapi: 3.0.3
 info:
   title: BakiniRecepti API
-  version: 0.1.0-planned
+  version: 0.2.0
   description: |
-    Committed target contract for the BakiniRecepti backend. Runtime Springdoc at
-    /api-docs documents only implemented endpoints; this file retains planned MVP
-    routes, including explicitly later-phase suggestion and image upload work.
+    Contract for the implemented BakiniRecepti backend. Runtime Springdoc at
+    /api-docs is authoritative for deployed endpoints. The legacy
+    /api/v1/recipe-suggestions proposal is explicitly marked later phase.
 servers:
   - url: http://localhost:8080
     description: Local development
@@ -18,6 +18,7 @@ tags:
   - name: Favorites
   - name: Administration
   - name: AI
+  - name: Pantry
   - name: Suggestions
   - name: Images
   - name: Health
@@ -138,6 +139,12 @@ paths:
       tags: [Administration]
       summary: List users for role management
       operationId: listAdminUsers
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - name: status
+          in: query
+          schema: { type: string, enum: [ACTIVE, DISABLED] }
       responses:
         "200":
           description: User page
@@ -206,6 +213,265 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /api/v1/admin/users/stats:
+    get:
+      tags: [Administration]
+      summary: Count active administrators across all pages
+      responses:
+        "200":
+          description: Active administrator count
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  activeAdministrators: { type: integer, format: int64 }
+  /api/v1/admin/catalog/categories:
+    get:
+      tags: [Administration]
+      summary: List all categories, including inactive ones
+      responses:
+        "200":
+          description: Category list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CategoryItem"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [Administration]
+      summary: Add a category
+      description: A duplicate slug (normalized name) returns 422 VALIDATION_FAILED.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CatalogItemRequest" }
+      responses:
+        "201":
+          description: Created category
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryItem"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /api/v1/admin/catalog/categories/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: integer, format: int64 }
+    put:
+      tags: [Administration]
+      summary: Rename or reorder a category
+      description: A duplicate slug of another category returns 422 VALIDATION_FAILED.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CatalogItemRequest" }
+      responses:
+        "200":
+          description: Updated category
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryItem"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    delete:
+      tags: [Administration]
+      summary: Delete an unused category
+      description: |
+        A category used by any recipe returns 422 VALIDATION_FAILED and is not deleted.
+        409 REFERENCE_CONFLICT is only a race fallback, returned when the database rejects a
+        concurrent reference after the usage check.
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Race fallback for a concurrent reference detected by a database constraint (REFERENCE_CONFLICT)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /api/v1/admin/catalog/categories/{id}/status:
+    put:
+      tags: [Administration]
+      summary: Activate or deactivate a category
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [active]
+              properties:
+                active: { type: boolean }
+      responses:
+        "200":
+          description: Updated category
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryItem"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /api/v1/admin/catalog/ingredients:
+    get:
+      tags: [Administration]
+      summary: List all ingredients
+      responses:
+        "200":
+          description: Ingredient list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/IngredientItem"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [Administration]
+      summary: Add an ingredient
+      description: A duplicate normalized name returns 422 VALIDATION_FAILED.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CatalogItemRequest" }
+      responses:
+        "201":
+          description: Created ingredient
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IngredientItem"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /api/v1/admin/catalog/ingredients/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: integer, format: int64 }
+    put:
+      tags: [Administration]
+      summary: Rename an ingredient
+      description: A duplicate normalized name of another ingredient returns 422 VALIDATION_FAILED.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CatalogItemRequest" }
+      responses:
+        "200":
+          description: Updated ingredient
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IngredientItem"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationError" }
+    delete:
+      tags: [Administration]
+      summary: Delete an ingredient unused by recipes or pantry items
+      description: |
+        An ingredient used by any recipe or pantry returns 422 VALIDATION_FAILED and is not deleted.
+        409 REFERENCE_CONFLICT is only a race fallback, returned when the database rejects a
+        concurrent reference after the usage check.
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Race fallback for a concurrent reference detected by a database constraint (REFERENCE_CONFLICT)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422": { $ref: "#/components/responses/ValidationError" }
+  /api/v1/pantry:
+    get:
+      tags: [Pantry]
+      summary: List current user's saved ingredients
+      responses:
+        "200":
+          description: Pantry items sorted by ingredient name, then id
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PantryItemResponse"
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/v1/pantry/{ingredientId}:
+    parameters:
+      - name: ingredientId
+        in: path
+        required: true
+        schema: { type: integer, format: int64, minimum: 1 }
+    put:
+      tags: [Pantry]
+      summary: Add catalog ingredient idempotently
+      responses:
+        "204": { description: Pantry item present }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: Ingredient does not exist in the catalog (RESOURCE_NOT_FOUND)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "422": { $ref: "#/components/responses/ValidationError" }
+    delete:
+      tags: [Pantry]
+      summary: Remove own pantry item idempotently
+      responses:
+        "204": { description: Pantry item absent }
+  /api/v1/pantry/suggestions:
+    get:
+      tags: [Pantry]
+      summary: Rank shared recipes by distinct ingredient presence
+      description: |
+        Ranks by matchPercent, then matchedCount, then recipeId. Only distinct ingredient presence
+        is compared; quantities are ignored.
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+      responses:
+        "200":
+          description: Ranked suggestion page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PantrySuggestionPage"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
         "422": { $ref: "#/components/responses/ValidationError" }
   /api/v1/recipes:
     get:
@@ -357,6 +623,7 @@ paths:
     get:
       tags: [Ingredients]
       summary: Search the ingredient catalog
+      security: []
       operationId: listIngredients
       parameters:
         - $ref: "#/components/parameters/SearchQuery"
@@ -407,7 +674,7 @@ paths:
       tags: [Favorites]
       summary: Add a favorite idempotently
       description: |
-        Implemented. Requires recipe ownership, including for an existing link.
+        Implemented. Any authenticated user may favorite a recipe from the shared collection.
         Repeated or concurrent PUTs return 204 and preserve existing timestamps.
       operationId: addFavorite
       responses:
@@ -458,9 +725,28 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
         "422":
-          $ref: "#/components/responses/ValidationError"
+          description: >-
+            Request validation failed (VALIDATION_FAILED), the transcript or AI draft is unusable (AI_INVALID_RESULT),
+            or the transcript does not describe a recipe (AI_NOT_A_RECIPE; text that names no catalog ingredient is
+            rejected before the model is called)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "429":
+          description: Per-user hourly, global daily, concurrent, or oversized-catalog AI limit reached (AI_LIMIT); no Retry-After header is sent
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "503":
-          description: OpenRouter is not configured or is temporarily unavailable
+          description: OpenRouter is not configured, returned an HTTP error, or returned an oversized response (AI_UNAVAILABLE)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "504":
+          description: OpenRouter did not answer in time (AI_TIMEOUT)
           content:
             application/problem+json:
               schema:
@@ -497,8 +783,7 @@ paths:
     post:
       tags: [Images]
       summary: Upload a primary recipe image
-      description: Later phase; requires an approved object-storage decision.
-      x-implementation-phase: later
+      description: Implemented. Owner only. JPEG/PNG is decoded and re-encoded without source metadata. Upload after recipe creation; retry uses the saved recipe ID.
       operationId: uploadRecipeImage
       requestBody:
         required: true
@@ -512,14 +797,18 @@ paths:
                   type: string
                   format: binary
       responses:
-        "201":
-          description: Image stored
+        "200":
+          description: Image stored; the recipe imageUrl now points to its private image path
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ImageResponse"
+                $ref: "#/components/schemas/ImageUploadResponse"
         "400":
-          $ref: "#/components/responses/BadRequest"
+          description: Missing file part or malformed multipart body (MALFORMED_REQUEST)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -529,12 +818,23 @@ paths:
         "415":
           $ref: "#/components/responses/UnsupportedMediaType"
         "422":
-          $ref: "#/components/responses/ValidationError"
+          description: >-
+            Empty file, content that is not a decodable JPEG or PNG,
+            or dimensions above 6000 pixels per side or 20000000 pixels in total (VALIDATION_FAILED)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: Image storage is temporarily unavailable (IMAGE_STORAGE_UNAVAILABLE); the recipe stays saved and the upload can be retried
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
     delete:
       tags: [Images]
       summary: Remove the primary recipe image
-      description: Later phase.
-      x-implementation-phase: later
+      description: Implemented. Owner only. Object deletion is retried from durable metadata.
       operationId: deleteRecipeImage
       responses:
         "204":
@@ -543,6 +843,38 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+    get:
+      tags: [Images]
+      summary: Read a private recipe image
+      operationId: getRecipeImage
+      responses:
+        "200":
+          description: JPEG or PNG image bytes
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/v1/demo-images/{name}:
+    get:
+      tags: [Images]
+      summary: Read a bundled demo recipe image
+      description: Authenticated access to one of the three bundled Serbian demo recipe images.
+      operationId: getDemoImage
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [prebranac, pita-sa-jabukama, punjene-paprike]
+      responses:
+        "200":
+          description: PNG demo image bytes
+          content:
+            image/png: { schema: { type: string, format: binary } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /actuator/health/liveness:
     get:
       tags: [Health]
@@ -708,13 +1040,13 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
     PayloadTooLarge:
-      description: Uploaded file exceeds the configured limit
+      description: Uploaded file exceeds 5000000 bytes or the request exceeds 6 MB (IMAGE_TOO_LARGE)
       content:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/Problem"
     UnsupportedMediaType:
-      description: Uploaded media type is not allowed
+      description: Request Content-Type is not supported; uploads must use multipart/form-data (UNSUPPORTED_MEDIA_TYPE)
       content:
         application/problem+json:
           schema:
@@ -761,7 +1093,7 @@ components:
           nullable: true
     RecipeDraft:
       type: object
-      required: [title, difficulty, prepTimeMinutes, servings, ingredients, steps, warnings]
+      required: [title, ingredients, steps, warnings, unknownFields]
       properties:
         title:
           type: string
@@ -774,11 +1106,15 @@ components:
           format: int64
           nullable: true
         difficulty:
-          $ref: "#/components/schemas/Difficulty"
+          type: string
+          enum: [EASY, MEDIUM, HARD]
+          nullable: true
         prepTimeMinutes:
           type: integer
+          nullable: true
         servings:
           type: integer
+          nullable: true
         ingredients:
           type: array
           items:
@@ -788,6 +1124,10 @@ components:
           items:
             type: string
         warnings:
+          type: array
+          items:
+            type: string
+        unknownFields:
           type: array
           items:
             type: string
@@ -863,6 +1203,24 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/AdminUserResponse"
+    PageResponse:
+      type: object
+      required: [content, page, size, totalElements, totalPages, first, last, sort]
+      properties:
+        content: { type: array, items: {} }
+        page: { type: integer, minimum: 0 }
+        size: { type: integer, minimum: 1 }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+        first: { type: boolean }
+        last: { type: boolean }
+        sort: { type: string }
+    CatalogItemRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        displayOrder: { type: integer, nullable: true }
     ChangeUserRoleRequest:
       type: object
       additionalProperties: false
@@ -916,6 +1274,75 @@ components:
           format: int64
         name:
           type: string
+    CategoryItem:
+      type: object
+      additionalProperties: false
+      required: [id, name, slug, active, displayOrder]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        slug:
+          type: string
+        active:
+          type: boolean
+        displayOrder:
+          type: integer
+    IngredientItem:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+    PantryItemResponse:
+      type: object
+      additionalProperties: false
+      required: [ingredientId, name]
+      properties:
+        ingredientId:
+          type: integer
+          format: int64
+        name:
+          type: string
+    PantrySuggestion:
+      type: object
+      additionalProperties: false
+      required: [recipeId, title, matchedCount, totalCount, matchPercent, missingIngredients]
+      properties:
+        recipeId:
+          type: integer
+          format: int64
+        title:
+          type: string
+        matchedCount:
+          type: integer
+          minimum: 0
+        totalCount:
+          type: integer
+          minimum: 0
+        matchPercent:
+          type: integer
+          minimum: 0
+          maximum: 100
+        missingIngredients:
+          type: array
+          items:
+            type: string
+    PantrySuggestionPage:
+      allOf:
+        - $ref: "#/components/schemas/PageResponse"
+        - type: object
+          properties:
+            content:
+              type: array
+              items:
+                $ref: "#/components/schemas/PantrySuggestion"
     IngredientInput:
       type: object
       required: [ingredientId, position]
@@ -999,9 +1426,10 @@ components:
         imageUrl:
           type: string
           format: uri
-          pattern: ^https://
+          pattern: ^(https://|/api/v1/recipes/[0-9]+/image$|/api/v1/demo-images/[a-z0-9-]+$)
           maxLength: 2048
           nullable: true
+          description: New recipes accept only HTTPS URLs or null. Updates may preserve the recipe's own internal image path (uploaded or demo image); an uploaded image is changed or removed only through the image endpoint, while a demo image may be cleared or replaced with an HTTPS URL.
         ingredients:
           type: array
           minItems: 1
@@ -1070,7 +1498,7 @@ components:
       allOf:
         - $ref: "#/components/schemas/RecipeSummary"
         - type: object
-          required: [ingredients, steps, version]
+          required: [ingredients, steps, version, canEdit]
           properties:
             description:
               type: string
@@ -1086,6 +1514,9 @@ components:
             version:
               type: integer
               format: int64
+            canEdit:
+              type: boolean
+              description: Whether the authenticated user owns this recipe and may edit or delete it.
     RecipePage:
       type: object
       additionalProperties: false
@@ -1198,31 +1629,15 @@ components:
           type: boolean
         last:
           type: boolean
-    ImageResponse:
+    ImageUploadResponse:
       type: object
       additionalProperties: false
-      required: [id, url, contentType, byteSize, createdAt]
+      required: [imageUrl]
       properties:
-        id:
-          type: integer
-          format: int64
-        url:
+        imageUrl:
           type: string
-          format: uri
-        contentType:
-          type: string
-        byteSize:
-          type: integer
-          format: int64
-        width:
-          type: integer
-          nullable: true
-        height:
-          type: integer
-          nullable: true
-        createdAt:
-          type: string
-          format: date-time
+          description: Private image path of the recipe, /api/v1/recipes/{recipeId}/image; read it with the bearer token.
+          example: /api/v1/recipes/42/image
     FieldError:
       type: object
       additionalProperties: false

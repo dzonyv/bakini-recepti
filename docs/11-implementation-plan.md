@@ -1,5 +1,10 @@
 # 11 — Implementacioni plan
 
+## Trenutni inkrement (29. 9. 2026.)
+
+Implementirani su admin CRUD kataloga i paginirani pregled korisnika, ograničenja AI nacrta, trajna ostava sa predlozima i S3 kompatibilan tok slike. Stariji fazni opisi ispod ostaju istorija planiranja. Produkcijska S3 konfiguracija i deljena distribuirana AI kvota ostaju operativni naredni koraci.
+
+
 ## Pravila plana
 
 Status je usklađen sa kodom 7. 9. 2026. Istorijske napomene o verifikaciji nisu rezultat novog pokretanja testova. Ciljevi i testovi ispod opisuju acceptance kriterijume, uključujući preostali rad.

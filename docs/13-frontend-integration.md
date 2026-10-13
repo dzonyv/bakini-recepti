@@ -1,5 +1,10 @@
 # 13 — Frontend integracija
 
+## Trenutna integracija (29. 9. 2026.)
+
+Browser transkript se šalje AI servisu, a dobijeni nacrt ostaje u formi za proveru. Nepoznata obavezna polja ostaju prazna. Ostava čita i menja stavke preko `/pantry`, a predloge preko `/pantry/suggestions`. Admin ekran prikazuje paginirane korisnike i katalog. Slika se bira kao fajl; recept se prvo sačuva, zatim se slika šalje na `/recipes/{id}/image`. Ako upload ne uspe, forma pamti sačuvani ID i dopušta ponovni pokušaj bez dupliranja recepta. Privatna slika se učitava uz bearer token; stari HTTPS URL-ovi se i dalje prikazuju.
+
+
 ## Implementirani tokovi
 
 Frontend više ne prikazuje demo recepte ili fiksni profil. Registracija, prijava,
@@ -47,7 +52,7 @@ pnpm test:e2e
 ```
 
 E2E testovi podižu svoj Vite na `127.0.0.1:18443` i očekuju već pokrenut backend
-na `localhost:8080`. `E2E_API_TARGET` može usmeriti test na zaseban lokalni backend.
+na `localhost:8080` (npr. `mvnw spring-boot:run`, koji koristi `local` profil). `E2E_API_TARGET` može usmeriti test na zaseban lokalni backend.
 Koristiti isključivo razvojnu ili privremenu bazu: testovi registruju jedinstvene
 probne naloge i kreiraju/obrišu recept, a nalozi ostaju dok se test baza ne ukloni.
 Desktop i mobilni test prolaze registraciju, unos, pretragu, favorite, refresh,
@@ -58,7 +63,7 @@ provera i ne pokreće se automatski u postojećem CI poslu.
 
 ## Granice
 
-Ostava je lokalna beleška dostupna preko profila i ne čuva se na serveru.
+Istorijsko stanje prve frontend iteracije: ostava je bila lokalna beleška preko profila. Trenutno stanje je serverom sačuvana ostava, opisana na početku dokumenta.
 Glasovni unos, upload, deljenje, trajna ostava, proširivanje kataloga kroz UI i
 URL/deep-link routing ostaju naredni scope. Posle reload-a sesija i podaci ostaju,
 a ekran se vraća na početnu stranicu. Multi-tab refresh koordinacija i

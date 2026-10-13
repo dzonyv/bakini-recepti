@@ -27,3 +27,6 @@ Limiter ne deli stanje između instanci i ne zna stvarni klijentski IP iza rever
 proxy-ja bez eksplicitne trusted-proxy konfiguracije. Pre produkcijskog horizontalnog
 skaliranja mora biti zamenjen gateway ili distribuiranim limiterom. Kratak minimum
 lozinke ostaje svesno prihvaćen rizik i treba ga preispitati pre šire dostupnosti.
+
+Dopuna (2026-10-14): `prod` profil sada poverava `X-Forwarded-*` zaglavljima internih
+proxy adresa; vidi ADR 0014.

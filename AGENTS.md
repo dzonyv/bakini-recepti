@@ -4,9 +4,9 @@ React + Vite + Tailwind CSS project running inside Figma Make.
 
 This repository is the planned **BakiniRecepti** application. The existing
 frontend remains in the repository root because the Figma Make and Vite setup
-depends on that layout. The Java/Spring Boot backend skeleton lives in
-`backend/`; business modules and persistence are still awaiting explicit
-implementation tasks.
+depends on that layout. The Java/Spring Boot backend lives in `backend/` and
+contains authentication, shared recipes, favorites, catalogs, administration,
+AI drafts, pantry, and image metadata.
 
 ## Development Server
 
@@ -55,10 +55,9 @@ This project uses **Tailwind CSS v4** through the `@tailwindcss/vite` plugin con
 - JUnit 5, Mockito, MockMvc, and Testcontainers
 - springdoc-openapi for generated API documentation
 
-The backend is a modular monolith organized by business capability. Planned
-top-level modules are `recipe`, `ingredient`, `category`, `user`, `auth`, and
-`common`. Do not create backend code until implementation is explicitly
-requested.
+The backend is a modular monolith organized by business capability, including
+`recipe`, `ingredient`, `category`, `user`, `auth`, `admin`, `ai`, `pantry`,
+`image`, and `common`.
 
 ## Commands
 
@@ -69,8 +68,7 @@ Frontend commands from the repository root:
 - Build: `pnpm build`
 - Format: `pnpm format`
 
-Planned backend commands, valid only after `backend/pom.xml` and the Maven
-Wrapper exist:
+Backend commands, run from `backend/`:
 
 - Run: `cd backend && ./mvnw spring-boot:run`
 - Test: `cd backend && ./mvnw verify`
