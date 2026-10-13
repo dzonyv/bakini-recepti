@@ -12,6 +12,7 @@ import org.springframework.data.repository.query.Param;
 import rs.bakinirecepti.recipe.domain.Recipe;
 
 public interface RecipeRepository extends JpaRepository<Recipe, Long>, JpaSpecificationExecutor<Recipe> {
+  boolean existsByCategoryId(Long categoryId);
 
   @Override
   @EntityGraph(attributePaths = "category")

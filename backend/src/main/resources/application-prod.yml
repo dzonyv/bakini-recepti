@@ -25,3 +25,8 @@ springdoc:
 auth:
   jwt-secret: "${AUTH_JWT_SECRET:}"
   refresh-cookie-secure: true
+
+server:
+  # Behind the same-origin reverse proxy: trust X-Forwarded-* only from internal proxy addresses
+  # (Tomcat RemoteIpValve defaults), so auth rate limiting keys on the real client IP.
+  forward-headers-strategy: "${SERVER_FORWARD_HEADERS_STRATEGY:native}"

@@ -15,6 +15,11 @@ import rs.bakinirecepti.user.domain.UserStatus;
 public interface AppUserRepository extends JpaRepository<AppUser, Long> {
   Optional<AppUser> findByNormalizedEmail(String normalizedEmail);
   Page<AppUser> findAllByOrderByCreatedAtDescIdAsc(Pageable pageable);
+  Page<AppUser> findByStatusOrderByCreatedAtDescIdAsc(UserStatus status, Pageable pageable);
+  long countByRoleAndStatus(Role role, UserStatus status);
+
+  @Query(value = "select pg_advisory_xact_lock(44192001)", nativeQuery = true)
+  Object lockAdminPromotion();
 
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("select user from AppUser user where user.role = :role and user.status = :status")

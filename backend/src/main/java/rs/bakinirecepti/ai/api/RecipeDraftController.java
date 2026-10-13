@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import rs.bakinirecepti.ai.application.RecipeDraftService;
+import rs.bakinirecepti.ai.application.AiQuota;
 
 @RestController
 @Profile("!test")
@@ -22,9 +23,11 @@ import rs.bakinirecepti.ai.application.RecipeDraftService;
 public class RecipeDraftController {
 
   private final RecipeDraftService recipeDraftService;
+  private final AiQuota quota;
 
-  public RecipeDraftController(RecipeDraftService recipeDraftService) {
+  public RecipeDraftController(RecipeDraftService recipeDraftService, AiQuota quota) {
     this.recipeDraftService = recipeDraftService;
+    this.quota = quota;
   }
 
   @PostMapping("/recipe-drafts")
@@ -41,6 +44,8 @@ public class RecipeDraftController {
   })
   public RecipeDraftResponse create(@AuthenticationPrincipal Long userId,
       @Valid @RequestBody CreateRecipeDraftRequest request) {
-    return recipeDraftService.create(request.transcript());
+    quota.acquire(userId);
+    try { return recipeDraftService.create(request.transcript()); }
+    finally { quota.release(); }
   }
 }

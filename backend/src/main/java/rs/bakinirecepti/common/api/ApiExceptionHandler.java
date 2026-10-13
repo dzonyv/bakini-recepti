@@ -12,6 +12,11 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.ServletRequestBindingException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -24,6 +29,12 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.security.access.AccessDeniedException;
 import rs.bakinirecepti.ai.application.AiUnavailableException;
+import rs.bakinirecepti.ai.application.AiLimitException;
+import rs.bakinirecepti.ai.application.AiInvalidResultException;
+import rs.bakinirecepti.ai.application.AiTimeoutException;
+import org.springframework.dao.DataIntegrityViolationException;
+import rs.bakinirecepti.image.application.ImageStorageException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import rs.bakinirecepti.auth.application.DuplicateEmailException;
 import rs.bakinirecepti.auth.application.InvalidCredentialsException;
 import rs.bakinirecepti.recipe.application.InactiveCategoryException;
@@ -75,6 +86,30 @@ public class ApiExceptionHandler {
         "Request body is malformed.", request, List.of());
   }
 
+  @ExceptionHandler({MissingServletRequestPartException.class, ServletRequestBindingException.class,
+      MultipartException.class})
+  public ResponseEntity<ProblemDetail> handleMissingRequestPart(Exception exception, HttpServletRequest request) {
+    return response(HttpStatus.BAD_REQUEST, "Malformed request", "MALFORMED_REQUEST",
+        "A required request parameter or part is missing.", request, List.of());
+  }
+
+  @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+  public ResponseEntity<ProblemDetail> handleMethodNotSupported(HttpRequestMethodNotSupportedException exception,
+      HttpServletRequest request) {
+    var response = response(HttpStatus.METHOD_NOT_ALLOWED, "Method not allowed", "METHOD_NOT_ALLOWED",
+        "The HTTP method is not supported for this resource.", request, List.of());
+    if (exception.getSupportedHttpMethods() == null) return response;
+    return ResponseEntity.status(response.getStatusCode()).allow(exception.getSupportedHttpMethods().toArray(
+        org.springframework.http.HttpMethod[]::new)).body(response.getBody());
+  }
+
+  @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+  public ResponseEntity<ProblemDetail> handleMediaTypeNotSupported(HttpMediaTypeNotSupportedException exception,
+      HttpServletRequest request) {
+    return response(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Unsupported media type", "UNSUPPORTED_MEDIA_TYPE",
+        "The request content type is not supported.", request, List.of());
+  }
+
   @ExceptionHandler(NoResourceFoundException.class)
   public ResponseEntity<ProblemDetail> handleMissingStaticResource(NoResourceFoundException exception,
       HttpServletRequest request) {
@@ -113,6 +148,52 @@ public class ApiExceptionHandler {
   public ResponseEntity<ProblemDetail> handleAccessDenied(AccessDeniedException exception, HttpServletRequest request) {
     return response(HttpStatus.FORBIDDEN, "Access denied", "ACCESS_DENIED",
         "You do not have permission to access this resource.", request, List.of());
+  }
+
+  @ExceptionHandler(AiLimitException.class)
+  public ResponseEntity<ProblemDetail> handleAiLimit(AiLimitException exception, HttpServletRequest request) {
+    return response(HttpStatus.TOO_MANY_REQUESTS, "AI limit", "AI_LIMIT", exception.getMessage(), request, List.of());
+  }
+
+  @ExceptionHandler(AiUnavailableException.class)
+  public ResponseEntity<ProblemDetail> handleAiUnavailable(AiUnavailableException exception, HttpServletRequest request) {
+    return response(HttpStatus.SERVICE_UNAVAILABLE, "AI unavailable", "AI_UNAVAILABLE",
+        "AI servis nije podešen ili trenutno nije dostupan. Nastavite ručni unos.", request, List.of());
+  }
+
+  @ExceptionHandler(AiTimeoutException.class)
+  public ResponseEntity<ProblemDetail> handleAiTimeout(AiTimeoutException exception, HttpServletRequest request) {
+    return response(HttpStatus.GATEWAY_TIMEOUT, "AI timeout", "AI_TIMEOUT", exception.getMessage(), request, List.of());
+  }
+
+  @ExceptionHandler(ImageStorageException.class)
+  public ResponseEntity<ProblemDetail> handleStorage(ImageStorageException exception, HttpServletRequest request) {
+    return response(HttpStatus.SERVICE_UNAVAILABLE, "Image storage unavailable", "IMAGE_STORAGE_UNAVAILABLE",
+        "Skladište slika nije dostupno. Recept je sačuvan; pokušajte ponovo sa istim receptom.", request, List.of());
+  }
+
+  @ExceptionHandler(MaxUploadSizeExceededException.class)
+  public ResponseEntity<ProblemDetail> handleUploadSize(MaxUploadSizeExceededException exception, HttpServletRequest request) {
+    return response(HttpStatus.PAYLOAD_TOO_LARGE, "Image too large", "IMAGE_TOO_LARGE",
+        "Slika mora biti manja od 5 MB.", request, List.of());
+  }
+
+  @ExceptionHandler(rs.bakinirecepti.ai.application.AiNotRecipeException.class)
+  public ResponseEntity<ProblemDetail> handleAiNotRecipe(rs.bakinirecepti.ai.application.AiNotRecipeException exception,
+      HttpServletRequest request) {
+    return response(HttpStatus.UNPROCESSABLE_ENTITY, "Not a recipe", "AI_NOT_A_RECIPE", exception.getMessage(), request,
+        List.of());
+  }
+
+  @ExceptionHandler(AiInvalidResultException.class)
+  public ResponseEntity<ProblemDetail> handleAiInvalid(AiInvalidResultException exception, HttpServletRequest request) {
+    return response(HttpStatus.UNPROCESSABLE_ENTITY, "Invalid AI draft", "AI_INVALID_RESULT", exception.getMessage(), request, List.of());
+  }
+
+  @ExceptionHandler(DataIntegrityViolationException.class)
+  public ResponseEntity<ProblemDetail> handleIntegrity(DataIntegrityViolationException exception, HttpServletRequest request) {
+    return response(HttpStatus.CONFLICT, "Conflict", "REFERENCE_CONFLICT",
+        "Stavka se koristi ili već postoji.", request, List.of());
   }
 
   @ExceptionHandler({InactiveCategoryException.class, InvalidRecipeCommandException.class, IllegalArgumentException.class})

@@ -27,7 +27,7 @@ import rs.bakinirecepti.ingredient.domain.Ingredient;
 import rs.bakinirecepti.ingredient.infrastructure.IngredientRepository;
 
 @Testcontainers
-@SpringBootTest
+@SpringBootTest(properties = "auth.rate-limit.enabled=false")
 @AutoConfigureMockMvc
 class RecipeControllerIntegrationTests {
 
@@ -53,6 +53,23 @@ class RecipeControllerIntegrationTests {
 
   @Autowired
   private IngredientRepository ingredients;
+
+  @Test
+  void demoImagesRequireAuthenticationAndServePng() throws Exception {
+    String token = register("demo-image-" + System.nanoTime() + "@example.test");
+    mockMvc.perform(get("/api/v1/recipes").param("q", "Prebranac")
+        .header("Authorization", bearer(token)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.content[0].title").value("Prebranac iz rerne"))
+        .andExpect(jsonPath("$.content[0].imageUrl").value("/api/v1/demo-images/prebranac"));
+    mockMvc.perform(get("/api/v1/demo-images/prebranac"))
+        .andExpect(status().isUnauthorized());
+    mockMvc.perform(get("/api/v1/demo-images/prebranac").header("Authorization", bearer(token)))
+        .andExpect(status().isOk())
+        .andExpect(header().string("Content-Type", MediaType.IMAGE_PNG_VALUE));
+    mockMvc.perform(get("/api/v1/demo-images/unknown").header("Authorization", bearer(token)))
+        .andExpect(status().isNotFound());
+  }
 
   @Test
   void createsReadsFavoritesAndDeletesOwnedRecipe() throws Exception {
@@ -128,6 +145,13 @@ class RecipeControllerIntegrationTests {
         + "\"difficulty\":\"EASY\",\"ingredients\":[],\"steps\":[]}";
     mockMvc.perform(post("/api/v1/recipes").header("Authorization", bearer(ownerToken))
             .contentType(MediaType.APPLICATION_JSON).content(invalidRecipe))
+        .andExpect(status().isUnprocessableEntity())
+        .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+
+    String nullElements = "{\"title\":\"Pita\",\"categoryId\":1,\"prepTimeMinutes\":10,\"servings\":2,"
+        + "\"difficulty\":\"EASY\",\"ingredients\":[null],\"steps\":[null]}";
+    mockMvc.perform(post("/api/v1/recipes").header("Authorization", bearer(ownerToken))
+            .contentType(MediaType.APPLICATION_JSON).content(nullElements))
         .andExpect(status().isUnprocessableEntity())
         .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
   }

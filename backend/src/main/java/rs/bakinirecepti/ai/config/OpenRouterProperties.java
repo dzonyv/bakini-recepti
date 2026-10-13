@@ -6,6 +6,10 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record OpenRouterProperties(
     String apiKey,
     String model,
-    String baseUrl
+    String baseUrl,
+    int maxOutputTokens,
+    int connectTimeoutSeconds,
+    int readTimeoutSeconds,
+    int maxResponseBytes
 ) {
 }

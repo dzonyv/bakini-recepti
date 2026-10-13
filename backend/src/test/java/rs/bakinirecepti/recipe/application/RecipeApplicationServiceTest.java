@@ -55,6 +55,21 @@ class RecipeApplicationServiceTest {
   }
 
   @Test
+  void createRejectsQuantitiesThatWouldBeRoundedOrOverflowBeforePersistence() {
+    for (BigDecimal quantity : List.of(new BigDecimal("1.2345"), new BigDecimal("10000000"))) {
+      CreateRecipeCommand command = new CreateRecipeCommand(1L, 2L, "Pita", null, 30, 4, Difficulty.EASY, null,
+          List.of(new CreateRecipeCommand.RecipeStepCommand(1, "Mix.")),
+          List.of(new CreateRecipeCommand.RecipeIngredientCommand(3L, 1, quantity, "g", null)));
+
+      assertThatThrownBy(() -> recipeService.create(command))
+          .isInstanceOf(InvalidRecipeCommandException.class)
+          .hasMessage("quantity must fit NUMERIC(10,3) without rounding");
+    }
+
+    verifyNoInteractions(userRepository, categoryRepository, ingredientRepository, recipeRepository, favoriteRepository);
+  }
+
+  @Test
   void addsSharedRecipeToFavoritesUsingAtomicInsert() {
     when(recipeRepository.findVisibleById(2L)).thenReturn(Optional.of(mock(Recipe.class)));
     recipeService.addFavorite(2L, 1L);

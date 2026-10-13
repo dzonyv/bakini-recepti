@@ -1,0 +1,8 @@
+# Test-only defaults. The main configuration has no default profile so that a
+# packaged application never starts with development settings by accident.
+spring:
+  profiles:
+    default: local
+
+auth:
+  jwt-secret: "MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE="

@@ -7,6 +7,7 @@ import java.time.OffsetDateTime;
 import java.util.Base64;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -74,6 +75,14 @@ public class AuthService {
     }
     oldSession.revoke(OffsetDateTime.now());
     return issue(oldSession.getUser());
+  }
+
+  /** Every refresh rotates the session, so revoked and expired rows would otherwise grow forever. */
+  @Scheduled(cron = "${auth.session-cleanup-cron:0 30 3 * * *}")
+  @Transactional
+  public int purgeUnusableSessions() {
+    OffsetDateTime now = OffsetDateTime.now();
+    return sessions.deleteUnusable(now, now.minusDays(1));
   }
 
   @Transactional

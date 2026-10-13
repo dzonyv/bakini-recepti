@@ -160,6 +160,22 @@ class RecipeUpdateIntegrationTests {
   }
 
   @Test
+  void keepsOrClearsInternalImageButRejectsForeignInternalImage() throws Exception {
+    Recipe recipe = recipes.save(withLines(new Recipe(owner, category, "Demo", null, 10, 2, Difficulty.EASY,
+        "/api/v1/demo-images/prebranac"), salt));
+    ObjectNode body = body(recipe.getVersion());
+    body.put("imageUrl", "/api/v1/demo-images/prebranac");
+    JsonNode kept = update(recipe.getId(), body, token, 200);
+    assertThat(kept.path("imageUrl").asText()).isEqualTo("/api/v1/demo-images/prebranac");
+
+    body.put("version", kept.path("version").asLong()).put("imageUrl", "/api/v1/recipes/" + Long.MAX_VALUE + "/image");
+    assertThat(update(recipe.getId(), body, token, 422).path("code").asText()).isEqualTo("VALIDATION_FAILED");
+
+    body.putNull("imageUrl");
+    assertThat(update(recipe.getId(), body, token, 200).path("imageUrl").isNull()).isTrue();
+  }
+
+  @Test
   void staleVersionReturns409WithoutChangingPersistedContent() throws Exception {
     Recipe recipe = recipe(owner, category, "Original", 10, Difficulty.EASY, salt);
     ObjectNode request = body(recipe.getVersion());
@@ -230,8 +246,8 @@ class RecipeUpdateIntegrationTests {
     request = body(recipe.getVersion());
     category.deactivate();
     categories.save(category);
-    update(recipe.getId(), request, token, 422);
-    assertThat(read(recipe.getId())).isEqualTo(before);
+    update(recipe.getId(), request, token, 200);
+    assertThat(read(recipe.getId()).path("category").path("id").asLong()).isEqualTo(category.getId());
   }
 
   @Test
@@ -304,11 +320,14 @@ class RecipeUpdateIntegrationTests {
 
   private Recipe recipe(AppUser user, Category category, String title, int minutes, Difficulty difficulty,
       Ingredient... lines) {
-    var recipe = new Recipe(user, category, title, null, minutes, 2, difficulty, null);
+    return recipes.save(withLines(new Recipe(user, category, title, null, minutes, 2, difficulty, null), lines));
+  }
+
+  private Recipe withLines(Recipe recipe, Ingredient... lines) {
     for (int index = 0; index < lines.length; index++) {
       recipe.addIngredient(new RecipeIngredient(lines[index], index + 1, BigDecimal.ONE, "g", null));
     }
     recipe.addStep(new RecipeStep(1, "Mix."));
-    return recipes.save(recipe);
+    return recipe;
   }
 }

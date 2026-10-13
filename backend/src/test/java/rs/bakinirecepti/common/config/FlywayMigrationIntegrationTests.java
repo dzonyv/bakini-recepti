@@ -31,7 +31,7 @@ class FlywayMigrationIntegrationTests {
         .dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
         .load();
 
-    assertThat(flyway.migrate().migrationsExecuted).isEqualTo(7);
+    assertThat(flyway.migrate().migrationsExecuted).isEqualTo(11);
 
     try (Connection connection = DriverManager.getConnection(
         POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())) {
@@ -43,9 +43,20 @@ class FlywayMigrationIntegrationTests {
         rows.next();
         assertThat(rows.getInt(1)).isEqualTo(32);
       }
+      try (var statement = connection.createStatement();
+          var rows = statement.executeQuery("SELECT count(*) FROM recipe WHERE owner_id = "
+              + "(SELECT id FROM app_user WHERE normalized_email = 'demo-recipes@bakini-recepti.invalid')")) {
+        rows.next();
+        assertThat(rows.getInt(1)).isEqualTo(3);
+      }
       assertThat(flyway.migrate().migrationsExecuted).isZero();
 
       long userId = insertUser(connection);
+      try (var statement = connection.createStatement()) {
+        statement.executeUpdate("INSERT INTO pantry_item(user_id, ingredient_id) VALUES (" + userId + ", 1)");
+        assertThatThrownBy(() -> statement.executeUpdate("INSERT INTO pantry_item(user_id, ingredient_id) VALUES (" + userId + ", 1)"))
+            .isInstanceOf(SQLException.class);
+      }
       long recipeId = insertRecipe(connection, userId, 1);
 
       assertThatThrownBy(() -> insertRecipe(connection, userId, 0))
@@ -73,7 +84,7 @@ class FlywayMigrationIntegrationTests {
     var flyway = Flyway.configure()
         .dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
         .schemas("seed_upgrade").load();
-    assertThat(flyway.migrate().migrationsExecuted).isEqualTo(1);
+    assertThat(flyway.migrate().migrationsExecuted).isEqualTo(5);
     try (var connection = DriverManager.getConnection(
         POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
         var statement = connection.createStatement();

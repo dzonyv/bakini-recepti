@@ -8,10 +8,11 @@ public record RecipeDraftResponse(
     String description,
     Long categoryId,
     Difficulty difficulty,
-    int prepTimeMinutes,
-    int servings,
+    Integer prepTimeMinutes,
+    Integer servings,
     List<RecipeDraftIngredientResponse> ingredients,
     List<String> steps,
-    List<String> warnings
+    List<String> warnings,
+    List<String> unknownFields
 ) {
 }

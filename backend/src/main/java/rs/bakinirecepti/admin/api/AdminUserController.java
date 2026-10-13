@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import rs.bakinirecepti.admin.application.AdminUserService;
 import rs.bakinirecepti.common.api.PageResponse;
+import rs.bakinirecepti.user.domain.UserStatus;
 
 @RestController
 @Profile("!test")
@@ -30,8 +31,14 @@ public class AdminUserController {
 
   @GetMapping
   public PageResponse<AdminUserResponse> list(@AuthenticationPrincipal Long administratorId,
-      @RequestParam(defaultValue = "0") @Min(0) int page, @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-    return service.list(administratorId, PageRequest.of(page, size, Sort.by("createdAt").descending().and(Sort.by("id").ascending())));
+      @RequestParam(defaultValue = "0") @Min(0) int page, @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+      @RequestParam(required = false) UserStatus status) {
+    return service.list(administratorId, status, PageRequest.of(page, size, Sort.by("createdAt").descending().and(Sort.by("id").ascending())));
+  }
+
+  @GetMapping("/stats")
+  public java.util.Map<String, Long> stats(@AuthenticationPrincipal Long administratorId) {
+    return java.util.Map.of("activeAdministrators", service.activeAdministratorCount(administratorId));
   }
 
   @PutMapping("/{userId}/role")

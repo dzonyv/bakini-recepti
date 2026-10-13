@@ -25,12 +25,24 @@ public class AdminUserService {
 
   @Transactional(readOnly = true)
   public PageResponse<AdminUserResponse> list(Long administratorId, Pageable pageable) {
+    return list(administratorId, null, pageable);
+  }
+
+  @Transactional(readOnly = true)
+  public PageResponse<AdminUserResponse> list(Long administratorId, UserStatus status, Pageable pageable) {
     requireAdministrator(administratorId);
-    Page<AppUser> page = users.findAllByOrderByCreatedAtDescIdAsc(pageable);
+    Page<AppUser> page = status == null ? users.findAllByOrderByCreatedAtDescIdAsc(pageable)
+        : users.findByStatusOrderByCreatedAtDescIdAsc(status, pageable);
     return new PageResponse<>(page.map(AdminUserResponse::from).getContent(), page.getNumber(), page.getSize(),
         page.getTotalElements(), page.getTotalPages(), page.isFirst(), page.isLast(), pageable.getSort().stream()
             .map(order -> order.getProperty() + "," + order.getDirection().name().toLowerCase(Locale.ROOT))
             .reduce((first, second) -> first + ";" + second).orElse(""));
+  }
+
+  @Transactional(readOnly = true)
+  public long activeAdministratorCount(Long administratorId) {
+    requireAdministrator(administratorId);
+    return users.countByRoleAndStatus(Role.ADMIN, UserStatus.ACTIVE);
   }
 
   @Transactional
@@ -41,8 +53,9 @@ public class AdminUserService {
     if (user.getRole() == Role.ADMIN) {
       throw new IllegalArgumentException("Administrator accounts cannot be changed by another administrator.");
     }
+    if (role == Role.ADMIN) users.lockAdminPromotion();
     if (role == Role.ADMIN && user.getStatus() == UserStatus.ACTIVE
-        && activeAdministrators().size() >= MAXIMUM_ACTIVE_ADMINS) {
+        && users.countByRoleAndStatus(Role.ADMIN, UserStatus.ACTIVE) >= MAXIMUM_ACTIVE_ADMINS) {
       throw new IllegalArgumentException("At most two active administrator accounts are allowed.");
     }
     user.changeRole(role);

@@ -60,6 +60,36 @@ class ApiExceptionHandlerTest {
             .value("Recipe changed. Reload its current version before updating."));
   }
 
+  @Test
+  void mapsFrameworkRequestErrorsToClientProblemsInsteadOf500() throws Exception {
+    var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(new UploadController())
+        .setControllerAdvice(handler).build();
+    var status = org.springframework.test.web.servlet.result.MockMvcResultMatchers.status();
+    var code = org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.code");
+
+    mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/upload")
+            .file("other", new byte[] {1}))
+        .andExpect(status.isBadRequest()).andExpect(code.value("MALFORMED_REQUEST"));
+    mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/upload"))
+        .andExpect(status.isMethodNotAllowed()).andExpect(code.value("METHOD_NOT_ALLOWED"))
+        .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Allow", "POST"));
+    mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/json")
+            .contentType(org.springframework.http.MediaType.TEXT_PLAIN).content("x"))
+        .andExpect(status.isUnsupportedMediaType()).andExpect(code.value("UNSUPPORTED_MEDIA_TYPE"));
+  }
+
+  @org.springframework.web.bind.annotation.RestController
+  static class UploadController {
+    @org.springframework.web.bind.annotation.PostMapping("/upload")
+    public void upload(@org.springframework.web.bind.annotation.RequestParam("file")
+        org.springframework.web.multipart.MultipartFile file) {
+    }
+
+    @org.springframework.web.bind.annotation.PutMapping(value = "/json", consumes = "application/json")
+    public void json(@org.springframework.web.bind.annotation.RequestBody String body) {
+    }
+  }
+
   @org.springframework.web.bind.annotation.RestController
   static class ConflictController {
     @org.springframework.web.bind.annotation.PutMapping("/conflict")
