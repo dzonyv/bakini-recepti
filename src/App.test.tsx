@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { getFunctionName } from "convex/server"
 import { ConvexError } from "convex/values"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { SignedInApp } from "./App"
 import { srLatin, toLatin } from "./lib/latin"
@@ -23,11 +23,22 @@ vi.mock("convex/react", () => ({
     if (value instanceof Error) throw value
     return value
   },
+  useConvex: () => ({
+    query: (reference: unknown, args?: { id?: string }) => {
+      const name = getFunctionName(reference as never)
+      return Promise.resolve(results[name === "recipes:get" ? `recipes:get:${args?.id}` : name])
+    },
+  }),
   useMutation: (reference: unknown) =>
     mutations[getFunctionName(reference as never)] ?? (() => Promise.resolve("user-id")),
 }))
 
 vi.mock("@clerk/react", () => ({ UserButton: () => <span>korisnički meni</span> }))
+
+// jsdom has no canvas: tests choose what photo preparation returns.
+vi.mock("./lib/prepareImage", () => ({
+  prepareImage: vi.fn((file: File) => Promise.resolve(file)),
+}))
 
 const summary = {
   id: "r1",
@@ -442,6 +453,102 @@ describe("administration", () => {
     render(<SignedInApp />)
 
     expect(screen.getByRole("alert")).toHaveTextContent("samo administratoru")
+  })
+})
+
+describe("recipe photos", () => {
+  const detail = {
+    ...summary,
+    description: null,
+    ownerName: "Mira",
+    canEdit: true,
+    version: 2,
+    externalImageUrl: null,
+    hasUploadedImage: true,
+    imageUrl: "https://files.example.test/stara.jpg",
+    ingredients: [{ ingredientId: "i1", name: "Pasulj", quantity: null, unit: null, note: null, position: 1 }],
+    steps: [{ position: 1, instruction: "Skuvati." }],
+  }
+
+  beforeEach(() => {
+    results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }
+    results["ingredients:list"] = [{ id: "i1", name: "Pasulj" }]
+    results["recipes:get:r1"] = detail
+    Object.assign(URL, { createObjectURL: vi.fn(() => "blob:preview"), revokeObjectURL: vi.fn() })
+  })
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  async function openEditor(user: ReturnType<typeof userEvent.setup>) {
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Prebranac iz rerne" }))
+    await user.click(screen.getByRole("button", { name: "Izmeni recept" }))
+  }
+
+  it("uploads a chosen photo after saving the recipe text", async () => {
+    const update = vi.fn(() => Promise.resolve("r1"))
+    const setRecipeImage = vi.fn(() => Promise.resolve(null))
+    mutations["recipes:update"] = update
+    mutations["images:generateUploadUrl"] = vi.fn(() => Promise.resolve("https://upload.example.test/u1"))
+    mutations["images:setRecipeImage"] = setRecipeImage
+    const fetchMock = vi.fn(() => Promise.resolve(new Response(JSON.stringify({ storageId: "s1" }))))
+    vi.stubGlobal("fetch", fetchMock)
+    const user = userEvent.setup()
+
+    await openEditor(user)
+    expect(screen.getByRole("img", { name: "Trenutna fotografija recepta" })).toHaveAttribute("src", detail.imageUrl)
+    await user.upload(
+      screen.getByLabelText(/Izaberite fotografiju/),
+      new File(["x"], "pasulj.jpg", { type: "image/jpeg" }),
+    )
+    expect(await screen.findByRole("img", { name: "Pregled izabrane fotografije" })).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Sačuvaj recept" }))
+
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ recipe: expect.objectContaining({ imageUrl: null }) }))
+    expect(fetchMock).toHaveBeenCalledWith(
+      "https://upload.example.test/u1",
+      expect.objectContaining({ method: "POST", headers: { "Content-Type": "image/jpeg" } }),
+    )
+    expect(setRecipeImage).toHaveBeenCalledWith({ recipeId: "r1", storageId: "s1" })
+  })
+
+  it("removes the uploaded photo when asked", async () => {
+    mutations["recipes:update"] = vi.fn(() => Promise.resolve("r1"))
+    const removeRecipeImage = vi.fn(() => Promise.resolve(null))
+    mutations["images:removeRecipeImage"] = removeRecipeImage
+    const user = userEvent.setup()
+
+    await openEditor(user)
+    await user.click(screen.getByRole("button", { name: "Ukloni fotografiju" }))
+    await user.click(screen.getByRole("button", { name: "Sačuvaj recept" }))
+
+    expect(removeRecipeImage).toHaveBeenCalledWith({ recipeId: "r1" })
+  })
+
+  it("keeps the saved text when the photo upload fails and retries on the current version", async () => {
+    const update = vi.fn(() => Promise.resolve("r1"))
+    mutations["recipes:update"] = update
+    mutations["images:generateUploadUrl"] = vi.fn(() => Promise.resolve("https://upload.example.test/u1"))
+    mutations["images:setRecipeImage"] = vi.fn(() => Promise.resolve(null))
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("", { status: 500 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ storageId: "s1" })))
+    vi.stubGlobal("fetch", fetchMock)
+    const user = userEvent.setup()
+
+    await openEditor(user)
+    await user.upload(screen.getByLabelText(/Izaberite fotografiju/), new File(["x"], "a.jpg", { type: "image/jpeg" }))
+    await user.click(screen.getByRole("button", { name: "Sačuvaj recept" }))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Recept je sačuvan, ali fotografija nije.")
+    expect(screen.getByRole("button", { name: "Nastavi bez fotografije" })).toBeInTheDocument()
+
+    results["recipes:get:r1"] = { ...detail, version: 3 }
+    await user.click(screen.getByRole("button", { name: "Sačuvaj recept" }))
+
+    expect(update).toHaveBeenLastCalledWith(expect.objectContaining({ id: "r1", version: 3 }))
+    expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 })
 

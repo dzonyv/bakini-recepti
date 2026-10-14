@@ -1,12 +1,14 @@
-import { useMutation, useQuery } from "convex/react"
+import { useConvex, useMutation, useQuery } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
 import { ConvexError } from "convex/values"
-import { useRef, useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 
 import { api } from "../../convex/_generated/api"
 import type { Id } from "../../convex/_generated/dataModel"
 import { normalize } from "../../convex/lib/normalize"
 import { convexErrorMessage } from "../lib/errors"
+import { prepareImage } from "../lib/prepareImage"
+import RecipeImage from "./RecipeImage"
 
 export type RecipeDetailData = FunctionReturnType<typeof api.recipes.get>
 
@@ -74,6 +76,39 @@ export default function RecipeForm({
 
   const update = useMutation(api.recipes.update)
 
+  const generateUploadUrl = useMutation(api.images.generateUploadUrl)
+
+  const setRecipeImage = useMutation(api.images.setRecipeImage)
+
+  const removeRecipeImage = useMutation(api.images.removeRecipeImage)
+
+  const convex = useConvex()
+
+  const [imageFile, setImageFile] = useState<File>()
+
+  const [preview, setPreview] = useState<string>()
+
+  const [removeImage, setRemoveImage] = useState(false)
+
+  const [preparingImage, setPreparingImage] = useState(false)
+
+  // Set once the recipe text is saved; a later image failure then retries without duplicating it.
+  const [savedId, setSavedId] = useState<Id<"recipes">>()
+
+  useEffect(() => {
+    if (!imageFile) {
+      setPreview(undefined)
+
+      return
+    }
+
+    const url = URL.createObjectURL(imageFile)
+
+    setPreview(url)
+
+    return () => URL.revokeObjectURL(url)
+  }, [imageFile])
+
   const [form, setForm] = useState({
     title: initial?.title ?? "",
     description: initial?.description ?? "",
@@ -140,7 +175,7 @@ export default function RecipeForm({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    if (busy || conflict) return
+    if (busy || conflict || preparingImage) return
 
     setMessage("")
 
@@ -165,7 +200,7 @@ export default function RecipeForm({
       prepTimeMinutes: Number(form.prepTimeMinutes),
       servings: Number(form.servings),
       difficulty: form.difficulty,
-      imageUrl: initial?.imageUrl ?? null,
+      imageUrl: removeImage ? null : (initial?.externalImageUrl ?? null),
       ingredients: rows.map((row, index) => ({
         ingredientId: row.ingredientId,
         quantity: quantities[index],
@@ -178,9 +213,44 @@ export default function RecipeForm({
     setBusy(true)
 
     try {
-      const id = initial
-        ? await update({ id: initial.id, version: initial.version, recipe })
-        : await create({ recipe })
+      let id = savedId
+
+      if (id) {
+        // Retrying after an image failure: save later edits on top of the current version.
+        const current = await convex.query(api.recipes.get, { id })
+
+        await update({ id, version: current.version, recipe })
+      } else {
+        id = initial
+          ? await update({ id: initial.id, version: initial.version, recipe })
+          : await create({ recipe })
+
+        setSavedId(id)
+      }
+
+      try {
+        if (imageFile) {
+          const response = await fetch(await generateUploadUrl(), {
+            method: "POST",
+            headers: { "Content-Type": imageFile.type },
+            body: imageFile,
+          })
+
+          if (!response.ok) throw new Error(`Upload failed: ${response.status}`)
+
+          const { storageId } = (await response.json()) as { storageId: Id<"_storage"> }
+
+          await setRecipeImage({ recipeId: id, storageId })
+        } else if (removeImage && initial?.hasUploadedImage) {
+          await removeRecipeImage({ recipeId: id })
+        }
+      } catch (imageError) {
+        setMessage(
+          `Recept je sačuvan, ali fotografija nije. ${convexErrorMessage(imageError)} Pokušajte ponovo ili nastavite bez fotografije.`,
+        )
+
+        return
+      }
 
       onSaved(id)
     } catch (error) {
@@ -270,6 +340,64 @@ export default function RecipeForm({
               />
             </label>
           </div>
+
+          <h2>Fotografija</h2>
+          {preview ? (
+            <img className="detail-image" src={preview} alt="Pregled izabrane fotografije" />
+          ) : (
+            initial?.imageUrl &&
+            !removeImage && (
+              <RecipeImage imageUrl={initial.imageUrl} alt="Trenutna fotografija recepta" className="detail-image" />
+            )
+          )}
+          <label>
+            Izaberite fotografiju (velike se automatski smanjuju)
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              disabled={preparingImage}
+              onChange={async (event) => {
+                const input = event.target
+
+                const file = input.files?.[0]
+
+                if (!file) return
+
+                setPreparingImage(true)
+
+                const prepared = await prepareImage(file)
+
+                setPreparingImage(false)
+
+                if (typeof prepared === "string") {
+                  input.value = ""
+
+                  setMessage(prepared)
+
+                  return
+                }
+
+                setMessage("")
+
+                setImageFile(prepared)
+
+                setRemoveImage(false)
+              }}
+            />
+          </label>
+          {preparingImage && <p role="status">Priprema fotografije…</p>}
+          {(imageFile || (initial?.imageUrl && !removeImage)) && (
+            <button
+              type="button"
+              onClick={() => {
+                setImageFile(undefined)
+
+                setRemoveImage(true)
+              }}
+            >
+              Ukloni fotografiju
+            </button>
+          )}
 
           <h2>Sastojci</h2>
           <label>
@@ -423,6 +551,11 @@ export default function RecipeForm({
           {message && (
             <div role="alert" className="notice error">
               <p>{message}</p>
+              {savedId && !conflict && (
+                <button type="button" onClick={() => onSaved(savedId)}>
+                  Nastavi bez fotografije
+                </button>
+              )}
               {conflict && onReloadLatest && (
                 <button type="button" onClick={onReloadLatest}>
                   Učitaj najnoviju verziju (vaše izmene se odbacuju)

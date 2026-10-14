@@ -1,5 +1,5 @@
-// Phone cameras routinely produce photos above the 5 MB upload limit. Large photos are
-// re-encoded in the browser before upload; small ones are sent unchanged.
+// Re-encodes a photo as JPEG through a canvas: drops all metadata, applies the EXIF
+// orientation and scales the longest side down to MAX_SIDE, lowering quality until it fits.
 
 const MAX_SIDE = 2560
 

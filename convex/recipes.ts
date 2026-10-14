@@ -22,7 +22,17 @@ export const sortOrder = v.union(
   v.literal("title"),
 )
 
-function summary(recipe: Doc<"recipes">, category: Doc<"categories"> | undefined, isFavorite: boolean) {
+/** Display address: the uploaded photo when there is one, otherwise the stored address. */
+async function imageUrl(ctx: QueryCtx, recipe: Doc<"recipes">) {
+  return recipe.imageId ? await ctx.storage.getUrl(recipe.imageId) : recipe.imageUrl
+}
+
+function summary(
+  recipe: Doc<"recipes">,
+  category: Doc<"categories"> | undefined,
+  isFavorite: boolean,
+  image: string | null,
+) {
   return {
     id: recipe._id,
     title: recipe.title,
@@ -30,7 +40,7 @@ function summary(recipe: Doc<"recipes">, category: Doc<"categories"> | undefined
     prepTimeMinutes: recipe.prepTimeMinutes,
     servings: recipe.servings,
     difficulty: recipe.difficulty,
-    imageUrl: recipe.imageUrl,
+    imageUrl: image,
     createdAt: recipe._creationTime,
     isFavorite,
   }
@@ -137,9 +147,13 @@ export const list = query({
     if (sort === "title") found.sort((left, right) => left.title.localeCompare(right.title, "sr-Latn"))
 
     return {
-      items: found
-        .slice(0, limit)
-        .map((recipe) => summary(recipe, categories.get(recipe.categoryId), favorites.has(recipe._id))),
+      items: await Promise.all(
+        found
+          .slice(0, limit)
+          .map(async (recipe) =>
+            summary(recipe, categories.get(recipe.categoryId), favorites.has(recipe._id), await imageUrl(ctx, recipe)),
+          ),
+      ),
       hasMore: found.length > limit,
     }
   },
@@ -176,7 +190,10 @@ export const get = query({
       }),
     )
     return {
-      ...summary(recipe, category ?? undefined, favorite !== null),
+      ...summary(recipe, category ?? undefined, favorite !== null, await imageUrl(ctx, recipe)),
+      // What the edit form sends back: an external address, never a storage URL.
+      externalImageUrl: recipe.imageId ? null : recipe.imageUrl,
+      hasUploadedImage: recipe.imageId !== undefined,
       description: recipe.description,
       ownerName: owner?.displayName ?? null,
       canEdit: recipe.ownerId === user._id,
@@ -210,6 +227,8 @@ export const update = mutation({
     if (current.version !== args.version)
       fail("VERSION_CONFLICT", "Recept je u međuvremenu izmenjen. Učitajte najnoviju verziju.")
     const content = await cleanRecipeInput(ctx, args.recipe, current)
+    // An uploaded photo is managed by images.ts; content edits never replace it.
+    if (current.imageId) content.imageUrl = null
     await ctx.db.patch(args.id, { ...content, version: current.version + 1 })
     return args.id
   },
@@ -227,6 +246,7 @@ export const remove = mutation({
       .withIndex("by_recipe", (q) => q.eq("recipeId", args.id))
       .collect()
     for (const favorite of favorites) await ctx.db.delete(favorite._id)
+    if (current.imageId) await ctx.storage.delete(current.imageId)
     await ctx.db.delete(args.id)
   },
 })
