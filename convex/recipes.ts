@@ -1,9 +1,10 @@
 import { v } from "convex/values"
 
 import type { Doc, Id } from "./_generated/dataModel"
-import { query } from "./_generated/server"
+import { mutation, query } from "./_generated/server"
 import { fail, requireUser } from "./lib/access"
 import { normalize } from "./lib/normalize"
+import { cleanRecipeInput, recipeInput } from "./lib/recipeInput"
 
 const DEFAULT_LIMIT = 24
 const MAX_LIMIT = 100
@@ -113,5 +114,43 @@ export const get = query({
       ingredients,
       steps: recipe.steps.map((instruction, index) => ({ position: index + 1, instruction })),
     }
+  },
+})
+
+export const create = mutation({
+  args: { recipe: recipeInput },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx)
+    const content = await cleanRecipeInput(ctx, args.recipe)
+    return await ctx.db.insert("recipes", { ...content, ownerId: user._id, version: 0 })
+  },
+})
+
+/**
+ * Replaces the whole content of the caller's own recipe. `version` must match the stored one,
+ * so two devices editing the same recipe cannot silently overwrite each other.
+ */
+export const update = mutation({
+  args: { id: v.id("recipes"), version: v.number(), recipe: recipeInput },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx)
+    const current = await ctx.db.get(args.id)
+    // Someone else's recipe looks the same as a missing one.
+    if (!current || current.ownerId !== user._id) fail("NOT_FOUND", "Recept ne postoji.")
+    if (current.version !== args.version)
+      fail("VERSION_CONFLICT", "Recept je u međuvremenu izmenjen. Učitajte najnoviju verziju.")
+    const content = await cleanRecipeInput(ctx, args.recipe, current)
+    await ctx.db.patch(args.id, { ...content, version: current.version + 1 })
+    return args.id
+  },
+})
+
+export const remove = mutation({
+  args: { id: v.id("recipes") },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx)
+    const current = await ctx.db.get(args.id)
+    if (!current || current.ownerId !== user._id) fail("NOT_FOUND", "Recept ne postoji.")
+    await ctx.db.delete(args.id)
   },
 })

@@ -6,6 +6,10 @@ Semantic Versioning nakon prvog release-a.
 
 ## [Unreleased]
 
+### Added
+
+- Unos, izmena i brisanje recepata u Clerk + Convex verziji: izbor sastojaka iz kataloga sa pretragom bez dijakritika, decimalni zarez u količinama, pomeranje sastojaka i koraka, potvrda brisanja i zaštita od istovremenih izmena (poruka i učitavanje najnovije verzije). Menja i briše samo autor.
+
 ### Removed
 
 - Spring Boot backend, PostgreSQL/Flyway migracije, S3 konfiguracija, stari API klijent i Playwright e2e testovi uklonjeni su sa `main` grane; sačuvani su u grani `spring-boot` i tagu `spring-boot-v1`. Aplikacija na `main` radi isključivo sa Clerk-om i Convex-om.

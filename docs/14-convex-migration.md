@@ -1,7 +1,7 @@
 # Clerk + Convex: arhitektura, postavljanje i faze
 
-Status: **vertikalni presek implementiran** (prijava, lista i prikaz recepta). Ostale celine
-su predlog i još nisu implementirane. Odluka je zabeležena u
+Status: implementirani su prijava, lista i prikaz recepta (vertikalni presek) i **unos,
+izmena i brisanje recepata**. Ostale celine su predlog i još nisu implementirane. Odluka je zabeležena u
 [ADR 0015](adr/0015-clerk-convex-migration.md). Prethodna Spring Boot verzija je u grani
 `spring-boot` (tag `spring-boot-v1`); ekrani koji tek treba da se prenesu (forma, ostava,
 admin, AI) mogu se pogledati tamo, npr. `git show spring-boot:src/components/RecipeForm.tsx`.
@@ -19,6 +19,11 @@ admin, AI) mogu se pogledati tamo, npr. `git show spring-boot:src/components/Rec
   poruku o nedostajućoj konfiguraciji.
 - Clerk-ov srpski prevod (`sr-RS`) meša ćirilicu i latinicu; aplikacija ga preslovljava u
   latinicu (`src/lib/latin.ts`).
+- Recept menja i briše samo autor; demo recepte niko. Izmena šalje verziju koju je korisnik
+  otvorio, pa izmena sa drugog uređaja u međuvremenu daje poruku i ponudu da se učita najnovija
+  verzija umesto tihog prepisivanja. Validacija (dužine, opsezi, količine sa najviše tri
+  decimale, aktivna kategorija) je u `convex/lib/recipeInput.ts`, sa istim granicama kao Spring
+  verzija; forma prihvata i decimalni zarez (`0,5`).
 - Pretraga ignoriše velika/mala slova i dijakritike (`čorba` = `corba`, `đ` = `dj`) i traži po
   nazivu, kategoriji i sastojcima.
 
@@ -80,7 +85,6 @@ Nalozi i ključevi su tvoji; ništa od ovoga ne ide u git (`.env.local` je ignor
 
 | Faza | Procena |
 |---|---|
-| Recepti: kreiranje, izmena, brisanje, validacija, verzija | 2–3 dana |
 | Favoriti, filteri po težini i vremenu, sortiranje | 1–2 dana |
 | Katalog i admin katalog | 1 dan |
 | Admin korisnici: odobravanje, uloge, ban u UI | 1,5–2 dana |

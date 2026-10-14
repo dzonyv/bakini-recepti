@@ -1,6 +1,9 @@
-import { useQuery } from "convex/react"
+import { useMutation, useQuery } from "convex/react"
+import { useState } from "react"
 
 import { api } from "../../convex/_generated/api"
+import type { Id } from "../../convex/_generated/dataModel"
+import { convexErrorMessage } from "../lib/errors"
 import Icon from "./Icon"
 import { difficultyLabels } from "./RecipeCard"
 import RecipeImage from "./RecipeImage"
@@ -8,11 +11,39 @@ import RecipeImage from "./RecipeImage"
 export default function RecipeDetail({
   id,
   onBack,
+  onEdit,
 }: {
   id: string
+
   onBack: () => void
+
+  onEdit: () => void
 }) {
   const recipe = useQuery(api.recipes.get, { id })
+
+  const remove = useMutation(api.recipes.remove)
+
+  const [confirming, setConfirming] = useState(false)
+
+  const [busy, setBusy] = useState(false)
+
+  const [error, setError] = useState("")
+
+  async function confirmDelete() {
+    setBusy(true)
+
+    setError("")
+
+    try {
+      await remove({ id: id as Id<"recipes"> })
+
+      onBack()
+    } catch (failure) {
+      setError(convexErrorMessage(failure))
+
+      setBusy(false)
+    }
+  }
 
   return (
     <section>
@@ -40,6 +71,49 @@ export default function RecipeDetail({
           </p>
           {recipe.description && (
             <p className="pre-wrap">{recipe.description}</p>
+          )}
+          {recipe.canEdit && (
+            <div className="actions">
+              <button type="button" disabled={busy} onClick={onEdit}>
+                Izmeni recept
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setConfirming(true)}
+              >
+                Obriši recept
+              </button>
+            </div>
+          )}
+          {confirming && (
+            <div
+              className="notice confirm-dialog"
+              role="alertdialog"
+              aria-label="Potvrda brisanja"
+            >
+              <p>Trajno obrisati recept „{recipe.title}“?</p>
+              <button
+                type="button"
+                className="danger"
+                disabled={busy}
+                onClick={() => void confirmDelete()}
+              >
+                Da, obriši
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setConfirming(false)}
+              >
+                Odustani
+              </button>
+            </div>
+          )}
+          {error && (
+            <p role="alert" className="notice error">
+              {error}
+            </p>
           )}
           <h2>Sastojci</h2>
           <ul className="ingredients">
