@@ -4,7 +4,7 @@ import type { Doc } from "../_generated/dataModel"
 import type { MutationCtx, QueryCtx } from "../_generated/server"
 
 export type ErrorCode = "UNAUTHENTICATED" | "NOT_REGISTERED" | "ACCOUNT_PENDING" | "ACCOUNT_DISABLED" | "NOT_FOUND"
-  | "VALIDATION_FAILED"
+  | "VALIDATION_FAILED" | "VERSION_CONFLICT"
 
 export function fail(code: ErrorCode, message: string): never {
   throw new ConvexError({ code, message })

@@ -9,8 +9,10 @@
  */
 
 import type * as categories from "../categories.js";
+import type * as ingredients from "../ingredients.js";
 import type * as lib_access from "../lib/access.js";
 import type * as lib_normalize from "../lib/normalize.js";
+import type * as lib_recipeInput from "../lib/recipeInput.js";
 import type * as recipes from "../recipes.js";
 import type * as seed from "../seed.js";
 import type * as users from "../users.js";
@@ -23,8 +25,10 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   categories: typeof categories;
+  ingredients: typeof ingredients;
   "lib/access": typeof lib_access;
   "lib/normalize": typeof lib_normalize;
+  "lib/recipeInput": typeof lib_recipeInput;
   recipes: typeof recipes;
   seed: typeof seed;
   users: typeof users;
