@@ -18,6 +18,19 @@ export default defineConfig(({ mode }) => {
     build: {
       sourcemap: emitSourcemaps ? "inline" : false,
       minify: !emitSourcemaps,
+      rolldownOptions: {
+        output: {
+          // Libraries change rarely: separate chunks download in parallel and stay cached
+          // across app releases. Screens load on demand (React.lazy in src/App.tsx).
+          codeSplitting: {
+            groups: [
+              { name: "react", test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/, priority: 30 },
+              { name: "clerk", test: /[\\/]node_modules[\\/](@clerk|@tanstack)[\\/]/, priority: 20 },
+              { name: "convex", test: /[\\/]node_modules[\\/]convex[\\/]/, priority: 20 },
+            ],
+          },
+        },
+      },
     },
     plugins: [
       react(),

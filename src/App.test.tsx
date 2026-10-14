@@ -132,7 +132,9 @@ describe("recipe editing", () => {
 
     render(<SignedInApp />)
     await user.click(screen.getByRole("button", { name: "Dodaj recept" }))
-    await user.type(screen.getByLabelText("Naziv recepta"), "Čorba")
+    // Lazy screen: wait until its code has loaded.
+    await screen.findByRole("heading", { name: "Dodaj recept" })
+    await user.type(await screen.findByLabelText("Naziv recepta"), "Čorba")
     await user.selectOptions(screen.getByLabelText("Kategorija"), "c1")
     await user.type(screen.getByLabelText("Pretraga sastojaka"), "sargar")
     await user.click(screen.getByRole("button", { name: "+ Šargarepa" }))
@@ -161,7 +163,9 @@ describe("recipe editing", () => {
 
     render(<SignedInApp />)
     await user.click(screen.getByRole("button", { name: "Dodaj recept" }))
-    await user.click(screen.getByRole("button", { name: "Sačuvaj recept" }))
+    // Lazy screen: wait until its code has loaded.
+    await screen.findByRole("heading", { name: "Dodaj recept" })
+    await user.click(await screen.findByRole("button", { name: "Sačuvaj recept" }))
     expect(screen.getByRole("alert")).toHaveTextContent("Unesite naziv")
 
     await user.type(screen.getByLabelText("Naziv recepta"), "Pasulj")
@@ -186,6 +190,8 @@ describe("recipe editing", () => {
     const { rerender } = render(<SignedInApp />)
     await user.click(screen.getByRole("button", { name: "Prebranac iz rerne" }))
     await user.click(screen.getByRole("button", { name: "Izmeni recept" }))
+    // Lazy screen: wait until its code has loaded.
+    await screen.findByRole("heading", { name: "Izmeni recept" })
     expect(screen.getByLabelText("Količina za Pasulj")).toHaveValue("500")
     await user.clear(screen.getByLabelText("Naziv recepta"))
     await user.type(screen.getByLabelText("Naziv recepta"), "Prebranac")
@@ -401,7 +407,9 @@ describe("administration", () => {
 
     render(<SignedInApp />)
     await user.click(screen.getByRole("button", { name: /Admin/ }))
-    await user.click(screen.getByRole("button", { name: "Odobri nalog: Zoran" }))
+    // Lazy screen: wait until its code has loaded.
+    await screen.findByRole("heading", { name: "Administracija" })
+    await user.click(await screen.findByRole("button", { name: "Odobri nalog: Zoran" }))
 
     expect(setStatus).toHaveBeenCalledWith({ userId: "u2", status: "ACTIVE" })
     expect(screen.getByText("Vaš nalog")).toBeInTheDocument()
@@ -417,6 +425,8 @@ describe("administration", () => {
 
     render(<SignedInApp />)
     await user.click(screen.getByRole("button", { name: /Admin/ }))
+    // Lazy screen: wait until its code has loaded.
+    await screen.findByRole("heading", { name: "Administracija" })
     await user.click(screen.getByRole("button", { name: "Postavi za administratora: Mira" }))
     expect(promote).not.toHaveBeenCalled()
 
@@ -440,6 +450,8 @@ describe("administration", () => {
 
     render(<SignedInApp />)
     await user.click(screen.getByRole("button", { name: /Admin/ }))
+    // Lazy screen: wait until its code has loaded.
+    await screen.findByRole("heading", { name: "Administracija" })
     await user.type(screen.getByLabelText("Nova kategorija"), "Zimnica")
     await user.click(screen.getByRole("button", { name: "Dodaj kategoriju" }))
     await user.click(screen.getByRole("button", { name: "Obriši Pasulj" }))
@@ -486,6 +498,8 @@ describe("recipe photos", () => {
     render(<SignedInApp />)
     await user.click(screen.getByRole("button", { name: "Prebranac iz rerne" }))
     await user.click(screen.getByRole("button", { name: "Izmeni recept" }))
+    // Lazy screen: wait until its code has loaded.
+    await screen.findByRole("heading", { name: "Izmeni recept" })
   }
 
   it("uploads a chosen photo after saving the recipe text", async () => {
@@ -594,6 +608,9 @@ describe("pantry", () => {
 
     render(<SignedInApp />)
     await user.click(screen.getByRole("button", { name: "Ostava" }))
+    // Lazy screen: wait until its code has loaded.
+    await screen.findByRole("heading", { name: "Moja ostava" })
+    expect(await screen.findByRole("heading", { name: "Moja ostava" })).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "+ Pasulj" })).not.toBeInTheDocument()
     await user.type(screen.getByLabelText("Pretraga sastojaka"), "sarg")
     await user.click(screen.getByRole("button", { name: "+ Šargarepa" }))
@@ -609,6 +626,8 @@ describe("pantry", () => {
 
     render(<SignedInApp />)
     await user.click(screen.getByRole("button", { name: "Ostava" }))
+    // Lazy screen: wait until its code has loaded.
+    await screen.findByRole("heading", { name: "Moja ostava" })
     expect(screen.getByText("Imate 1 od 2 sastojaka (50%)")).toBeInTheDocument()
     expect(screen.getByText("Nedostaje: Crni luk")).toBeInTheDocument()
 
@@ -626,6 +645,8 @@ describe("pantry", () => {
 
     render(<SignedInApp />)
     await user.click(screen.getByRole("button", { name: "Ostava" }))
+    // Lazy screen: wait until its code has loaded.
+    await screen.findByRole("heading", { name: "Moja ostava" })
     await user.click(screen.getByRole("button", { name: "Isprazni ostavu" }))
     expect(clear).not.toHaveBeenCalled()
     await user.click(screen.getByRole("button", { name: "Isprazni ostavu" }))
@@ -639,6 +660,8 @@ describe("pantry", () => {
 
     render(<SignedInApp />)
     await userEvent.click(screen.getByRole("button", { name: "Ostava" }))
+    // Lazy screen: wait until its code has loaded.
+    await screen.findByRole("heading", { name: "Moja ostava" })
 
     expect(screen.getByText("Dodajte sastojke u ostavu da biste dobili predloge.")).toBeInTheDocument()
   })
@@ -674,6 +697,8 @@ describe("AI draft and dictation", () => {
 
     render(<SignedInApp />)
     await user.click(screen.getByRole("button", { name: "Dodaj recept" }))
+    // Lazy screen: wait until its code has loaded.
+    await screen.findByRole("heading", { name: "Dodaj recept" })
     await user.type(screen.getByLabelText("Tekst recepta"), "Posni pasulj za četiri osobe, pola kile pasulja.")
     await user.click(screen.getByRole("button", { name: "Napravi predlog" }))
 
@@ -694,6 +719,8 @@ describe("AI draft and dictation", () => {
 
     render(<SignedInApp />)
     await user.click(screen.getByRole("button", { name: "Dodaj recept" }))
+    // Lazy screen: wait until its code has loaded.
+    await screen.findByRole("heading", { name: "Dodaj recept" })
     await user.type(screen.getByLabelText("Naziv recepta"), "Moj pasulj")
     await user.type(screen.getByLabelText("Tekst recepta"), "Posni pasulj za četiri osobe.")
     await user.click(screen.getByRole("button", { name: "Napravi predlog" }))
@@ -729,6 +756,8 @@ describe("AI draft and dictation", () => {
 
     render(<SignedInApp />)
     await user.click(screen.getByRole("button", { name: "Dodaj recept" }))
+    // Lazy screen: wait until its code has loaded.
+    await screen.findByRole("heading", { name: "Dodaj recept" })
     expect(instances).toHaveLength(0)
 
     await user.type(screen.getByLabelText("Opis"), "Porodični recept.")

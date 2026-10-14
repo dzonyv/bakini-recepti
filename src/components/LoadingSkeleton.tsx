@@ -16,6 +16,17 @@ function SkeletonCard() {
   )
 }
 
+/** While a screen's code downloads; quiet during short loads like the other indicators. */
+export function ScreenLoading() {
+  const visible = useDelayedFlag(LOADING_DELAY_MS)
+
+  return (
+    <p role="status" className={visible ? "skeleton-fade muted" : "skeleton-hidden"}>
+      Učitavanje…
+    </p>
+  )
+}
+
 /** Placeholder recipe cards while the list loads. */
 export function RecipeGridSkeleton({ cards = 6 }: { cards?: number }) {
   const visible = useDelayedFlag(LOADING_DELAY_MS)
