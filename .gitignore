@@ -13,21 +13,9 @@ logs/
 .claude-replay.*
 .tmp-*
 
-# Java / Maven backend
-backend/target/
-**/target/
-*.class
-*.jar
-*.war
-*.ear
-hs_err_pid*
-
 # IDE and operating-system files
 .idea/
 .vscode/
-.classpath
-.project
-.settings/
 .DS_Store
 Thumbs.db
 
@@ -38,6 +26,3 @@ Thumbs.db
 /.plugins/
 /.opencode-skills/
 
-# Browser test output
-/test-results/
-/playwright-report/

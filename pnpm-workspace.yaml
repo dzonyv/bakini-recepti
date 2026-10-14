@@ -1,0 +1,3 @@
+allowBuilds:
+  # Convex bundles functions with esbuild; its install script verifies the platform binary.
+  esbuild: true

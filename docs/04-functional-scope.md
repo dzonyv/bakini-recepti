@@ -1,5 +1,9 @@
 # 04 — Funkcionalni scope
 
+> **Istorijski dokument iz Spring Boot faze.** Važeći stek je Clerk + Convex
+> ([ADR 0015](adr/0015-clerk-convex-migration.md), [`14-convex-migration.md`](14-convex-migration.md)).
+> Spring Boot verzija je sačuvana u grani `spring-boot` i tagu `spring-boot-v1`.
+
 > Istorijska analiza početnog prototipa. Opisi stanja frontenda i planirani
 > nivo scope-a ispod nisu opis današnje implementacije; za stvarno ponašanje
 > pogledati kod, README i uvod u `06-api-specification.md`.

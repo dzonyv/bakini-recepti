@@ -28,7 +28,7 @@ body:
     id: environment
     attributes:
       label: Okruženje
-      description: Browser/OS, frontend ili backend profil i relevantna verzija.
+      description: Browser/OS, uređaj i Convex deployment (lokalni ili cloud).
     validations:
       required: true
   - type: textarea

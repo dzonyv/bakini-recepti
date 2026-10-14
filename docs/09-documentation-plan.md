@@ -1,5 +1,9 @@
 # 09 — Dokumentacija i Codex/agent uputstva
 
+> **Istorijski dokument iz Spring Boot faze.** Važeći stek je Clerk + Convex
+> ([ADR 0015](adr/0015-clerk-convex-migration.md), [`14-convex-migration.md`](14-convex-migration.md)).
+> Spring Boot verzija je sačuvana u grani `spring-boot` i tagu `spring-boot-v1`.
+
 ## Cilj
 
 Dokumentacija treba da omogući novom saradniku ili coding agent-u da razume
