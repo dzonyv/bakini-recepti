@@ -7,6 +7,8 @@ import { afterEach } from "vitest"
 afterEach(() => {
   cleanup()
 
-  // Unsaved recipe drafts live in sessionStorage; never leak them between tests.
+  // Unsaved recipe drafts live in sessionStorage and the screen lives in the URL hash; never
+  // leak either between tests.
   sessionStorage.clear()
+  window.history.replaceState(null, "", "/")
 })

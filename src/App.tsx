@@ -18,6 +18,7 @@ import RecipeForm, { type RecipeDetailData } from "./components/RecipeForm"
 import RecipeList from "./components/RecipeList"
 import { convexErrorMessage } from "./lib/errors"
 import { srLatin } from "./lib/latin"
+import { rememberRequestedScreen, useScreen } from "./lib/route"
 
 /** Clerk handles accounts; Convex holds the family data and server functions. */
 export default function App({
@@ -39,7 +40,7 @@ export default function App({
         </AuthLoading>
         <Unauthenticated>
           <Shell>
-            <SignIn routing="hash" />
+            <SignInScreen />
           </Shell>
         </Unauthenticated>
         <Authenticated>
@@ -48,6 +49,14 @@ export default function App({
       </ConvexProviderWithClerk>
     </ClerkProvider>
   )
+}
+
+function SignInScreen() {
+  // Runs before Clerk renders: Clerk's hash routing must start from an empty hash, while the
+  // screen the visitor asked for (e.g. #/omiljeni) is reopened after sign-in.
+  useState(rememberRequestedScreen)
+
+  return <SignIn routing="hash" />
 }
 
 function Shell({ children }: { children: ReactNode }) {
@@ -61,14 +70,6 @@ function Shell({ children }: { children: ReactNode }) {
     </main>
   )
 }
-
-type RecipeScreen = {
-  kind: "detail" | "edit"
-
-  id: string
-}
-
-type Screen = { kind: "list" } | { kind: "new" } | RecipeScreen
 
 /**
  * Edits a snapshot of the recipe: the live query keeps updating, but the form must not change
@@ -110,7 +111,10 @@ export function SignedInApp() {
 
   const [linkError, setLinkError] = useState<unknown>()
 
-  const [screen, setScreen] = useState<Screen>({ kind: "list" })
+  const [screen, setScreen] = useScreen()
+
+  // The list a recipe was opened from, so "Nazad" returns there.
+  const [back, setBack] = useState<"list" | "favorites">("list")
 
   useEffect(() => {
     // Links the Clerk account to an application user; the first sign-in creates a pending account.
@@ -174,6 +178,14 @@ export function SignedInApp() {
         </button>
         <button
           type="button"
+          aria-current={screen.kind === "favorites" ? "page" : undefined}
+          onClick={() => setScreen({ kind: "favorites" })}
+        >
+          <Icon name="heart" size={20} />
+          Omiljeni
+        </button>
+        <button
+          type="button"
           aria-current={screen.kind === "new" ? "page" : undefined}
           onClick={() => setScreen({ kind: "new" })}
         >
@@ -183,26 +195,35 @@ export function SignedInApp() {
       </nav>
       <main className="app-content">
         <QueryBoundary resetKey={screen.kind + ("id" in screen ? screen.id : "")}>
-          {screen.kind === "list" && (
-            <RecipeList onOpen={(id) => setScreen({ kind: "detail", id })} />
+          {(screen.kind === "list" || screen.kind === "favorites") && (
+            <RecipeList
+              key={screen.kind}
+              favoritesOnly={screen.kind === "favorites"}
+              onOpen={(id) => {
+                setBack(screen.kind as "list" | "favorites")
+                setScreen({ kind: "detail", id })
+              }}
+            />
           )}
           {screen.kind === "detail" && (
             <RecipeDetail
               id={screen.id}
-              onBack={() => setScreen({ kind: "list" })}
+              onBack={() => setScreen({ kind: back })}
               onEdit={() => setScreen({ kind: "edit", id: screen.id })}
             />
           )}
           {screen.kind === "new" && (
             <RecipeForm
-              onSaved={(id) => setScreen({ kind: "detail", id })}
+              onSaved={(id) => setScreen({ kind: "detail", id }, { replace: true })}
               onCancel={() => setScreen({ kind: "list" })}
             />
           )}
           {screen.kind === "edit" && (
             <EditRecipe
               id={screen.id}
-              onDone={() => setScreen({ kind: "detail", id: screen.id })}
+              onDone={() =>
+                setScreen({ kind: "detail", id: screen.id }, { replace: true })
+              }
             />
           )}
         </QueryBoundary>
