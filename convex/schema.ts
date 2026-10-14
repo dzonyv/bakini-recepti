@@ -51,7 +51,10 @@ export default defineSchema({
     prepTimeMinutes: v.number(),
     servings: v.number(),
     difficulty,
+    // External or bundled image address (demo recipes); an uploaded photo uses imageId instead.
     imageUrl: v.union(v.string(), v.null()),
+    // Photo uploaded to Convex storage; optional so recipes without a photo need no migration.
+    imageId: v.optional(v.id("_storage")),
     ingredients: v.array(recipeIngredient),
     steps: v.array(v.string()),
     version: v.number(),

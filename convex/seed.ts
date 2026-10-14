@@ -30,6 +30,7 @@ type Line = [ingredientKey: string, quantity: number, unit: string]
 
 const DEMO_RECIPES: {
   title: string
+  image: string
   categorySlug: string
   description: string
   prepTimeMinutes: number
@@ -40,6 +41,7 @@ const DEMO_RECIPES: {
 }[] = [
   {
     title: "Prebranac iz rerne",
+    image: "prebranac",
     categorySlug: "glavno-jelo",
     description: "Zapečeni pasulj sa obiljem crnog luka i alevom paprikom.",
     prepTimeMinutes: 150,
@@ -58,6 +60,7 @@ const DEMO_RECIPES: {
   },
   {
     title: "Pita sa jabukama i cimetom",
+    image: "pita-sa-jabukama",
     categorySlug: "deserti",
     description: "Hrskave kore sa sočnim jabukama, cimetom i malo šećera.",
     prepTimeMinutes: 65,
@@ -76,6 +79,7 @@ const DEMO_RECIPES: {
   },
   {
     title: "Punjene paprike u paradajz sosu",
+    image: "punjene-paprike",
     categorySlug: "glavno-jelo",
     description: "Paprika punjena mesom i pirinčem, kuvana u domaćem paradajz sosu.",
     prepTimeMinutes: 100,
@@ -129,7 +133,14 @@ export const run = internalMutation({
     const ownRecipes = await ctx.db.query("recipes").withIndex("by_owner", (q) => q.eq("ownerId", owner)).collect()
     let inserted = 0
     for (const recipe of DEMO_RECIPES) {
-      if (ownRecipes.some((existing) => existing.title === recipe.title)) continue
+      // Bundled with the frontend (public/demo-images); relative, so it works under any base path.
+      const imageUrl = `demo-images/${recipe.image}.jpg`
+      const existing = ownRecipes.find((candidate) => candidate.title === recipe.title)
+      if (existing) {
+        // Demo recipes seeded before their photos existed get them now.
+        if (existing.imageUrl === null) await ctx.db.patch(existing._id, { imageUrl })
+        continue
+      }
       await ctx.db.insert("recipes", {
         ownerId: owner,
         categoryId: categoryIds.get(recipe.categorySlug)!,
@@ -138,7 +149,7 @@ export const run = internalMutation({
         prepTimeMinutes: recipe.prepTimeMinutes,
         servings: recipe.servings,
         difficulty: recipe.difficulty,
-        imageUrl: null,
+        imageUrl,
         ingredients: recipe.ingredients.map(([key, quantity, unit]) => ({
           ingredientId: ingredientIds.get(key)!,
           quantity,

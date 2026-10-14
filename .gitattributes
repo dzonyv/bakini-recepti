@@ -150,3 +150,7 @@
 # ---------------------------------------------------------------------------
 # Convex writes generated bindings with LF; keep them identical on Windows checkouts.
 convex/_generated/** text eol=lf
+
+# Small demo photos are served as-is by the static host; keeping them out of LFS means the
+# deploy does not depend on LFS support.
+public/demo-images/*.jpg !filter !diff !merge -text

@@ -1,11 +1,10 @@
 # Clerk + Convex: arhitektura, postavljanje i faze
 
 Status: implementirani su prijava, lista i prikaz recepta (vertikalni presek), unos, izmena
-i brisanje recepata, favoriti sa filterima i sortiranjem i **administracija** (korisnici i
-katalog). Ostale celine su predlog i još nisu implementirane. Odluka je zabeležena u
+i brisanje recepata, favoriti sa filterima i sortiranjem, administracija (korisnici i katalog) i
+**fotografije recepata**. Ostale celine su predlog i još nisu implementirane. Odluka je zabeležena u
 [ADR 0015](adr/0015-clerk-convex-migration.md). Prethodna Spring Boot verzija je u grani
-`spring-boot` (tag `spring-boot-v1`); ekrani koji tek treba da se prenesu (slike, ostava,
-AI) mogu se pogledati tamo, npr. `git show spring-boot:src/components/RecipeForm.tsx`.
+`spring-boot` (tag `spring-boot-v1`); ekrani koji tek treba da se prenesu (ostava, AI) mogu se pogledati tamo, npr. `git show spring-boot:src/components/RecipeForm.tsx`.
 
 ## Kako radi
 
@@ -35,6 +34,16 @@ AI) mogu se pogledati tamo, npr. `git show spring-boot:src/components/RecipeForm
   i sistemski nalog demo recepata se ne menjaju. Katalog: dodavanje, preimenovanje, redosled i
   isključivanje kategorija; dodavanje i preimenovanje sastojaka; brisanje samo onoga što nijedan
   recept ne koristi. Nazivi su jedinstveni bez obzira na velika slova i dijakritike.
+- Fotografije (`convex/images.ts`): browser svaku fotografiju ponovo kodira pre slanja
+  (`src/lib/prepareImage.ts`: uklanja EXIF i GPS podatke, primenjuje orijentaciju, smanjuje na
+  najviše 2560 px i 5 MB), šalje je na Convex upload URL, a `setRecipeImage` je vezuje za
+  recept autora uz proveru tipa i veličine. Zamenjena, uklonjena i fotografija obrisanog
+  recepta se brišu odmah; odbijena ili napuštena otpremanja briše dnevni cron
+  (`convex/crons.ts`). Convex adrese fotografija nisu zaštićene prijavom: dugačke su i
+  nepogodive, ali ih može otvoriti svako ko dobije tačan link.
+- Demo fotografije su statičke datoteke u `public/demo-images/` (JPEG, oko 240 KB), van
+  Git LFS-a da hosting ne bi zavisio od LFS podrške; seed ih dodeljuje demo receptima i dopunjuje
+  ranije seed-ovane. Posle ažuriranja pokrenuti `pnpm convex:seed`.
 - Ekran je u hash delu adrese (`#/`, `#/omiljeni`, `#/novi-recept`, `#/recept/<id>`,
   `#/recept/<id>/izmena`; `src/lib/route.ts`), pa refresh i linkovi otvaraju isti ekran bez
   podešavanja servera. Clerk-ova forma za prijavu koristi isti hash za svoje korake, zato se
@@ -100,7 +109,6 @@ Nalozi i ključevi su tvoji; ništa od ovoga ne ide u git (`.env.local` je ignor
 
 | Faza | Procena |
 |---|---|
-| Slike u Convex storage-u (uključujući demo slike) | 1 dan |
 | Ostava i predlozi | 0,5–1 dan |
 | AI nacrt (Convex action, kvote u bazi) | 1–1,5 dan |
 | Produkcija: Convex prod, Clerk prod sa domenom, Vercel, backup izvoz | 1–2 dana |
