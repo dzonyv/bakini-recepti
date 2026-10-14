@@ -552,6 +552,95 @@ describe("recipe photos", () => {
   })
 })
 
+describe("pantry", () => {
+  beforeEach(() => {
+    results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }
+    results["ingredients:list"] = [
+      { id: "i1", name: "Pasulj" },
+      { id: "i2", name: "Šargarepa" },
+    ]
+    results["pantry:list"] = [{ ingredientId: "i1", name: "Pasulj" }]
+    results["pantry:suggestions"] = {
+      items: [
+        {
+          recipeId: "r1",
+          title: "Prebranac iz rerne",
+          matchedCount: 1,
+          totalCount: 2,
+          matchPercent: 50,
+          missingIngredients: ["Crni luk"],
+        },
+      ],
+      hasMore: false,
+    }
+    results["recipes:get:r1"] = {
+      ...summary,
+      description: null,
+      ownerName: "Bakina kuhinja",
+      canEdit: false,
+      version: 0,
+      ingredients: [],
+      steps: [],
+    }
+  })
+
+  it("adds and removes pantry ingredients found without diacritics", async () => {
+    const setItem = vi.fn(() => Promise.resolve(true))
+    mutations["pantry:set"] = setItem
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Ostava" }))
+    expect(screen.queryByRole("button", { name: "+ Pasulj" })).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText("Pretraga sastojaka"), "sarg")
+    await user.click(screen.getByRole("button", { name: "+ Šargarepa" }))
+    await user.click(screen.getByRole("button", { name: "Ukloni iz ostave: Pasulj" }))
+
+    expect(setItem).toHaveBeenCalledWith({ ingredientId: "i2", inPantry: true })
+    expect(setItem).toHaveBeenCalledWith({ ingredientId: "i1", inPantry: false })
+    expect(window.location.hash).toBe("#/ostava")
+  })
+
+  it("shows what is missing and returns to the pantry from a suggested recipe", async () => {
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Ostava" }))
+    expect(screen.getByText("Imate 1 od 2 sastojaka (50%)")).toBeInTheDocument()
+    expect(screen.getByText("Nedostaje: Crni luk")).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Pogledaj recept: Prebranac iz rerne" }))
+    await user.click(screen.getByRole("button", { name: "Nazad" }))
+
+    expect(screen.getByRole("heading", { name: "Moja ostava" })).toBeInTheDocument()
+  })
+
+  it("empties the pantry only after confirmation", async () => {
+    const clear = vi.fn(() => Promise.resolve(1))
+    mutations["pantry:clear"] = clear
+    vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true)
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Ostava" }))
+    await user.click(screen.getByRole("button", { name: "Isprazni ostavu" }))
+    expect(clear).not.toHaveBeenCalled()
+    await user.click(screen.getByRole("button", { name: "Isprazni ostavu" }))
+
+    expect(clear).toHaveBeenCalledOnce()
+  })
+
+  it("guides an empty pantry", async () => {
+    results["pantry:list"] = []
+    results["pantry:suggestions"] = { items: [], hasMore: false }
+
+    render(<SignedInApp />)
+    await userEvent.click(screen.getByRole("button", { name: "Ostava" }))
+
+    expect(screen.getByText("Dodajte sastojke u ostavu da biste dobili predloge.")).toBeInTheDocument()
+  })
+})
+
 describe("Serbian Latin localization", () => {
   it("transliterates Cyrillic, including two-letter sounds", () => {
     expect(toLatin("Копирај љубав, њива, џем")).toBe("Kopiraj ljubav, njiva, džem")

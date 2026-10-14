@@ -119,7 +119,10 @@ export const renameIngredient = mutation({
   },
 })
 
-/** Deletes an ingredient no recipe uses. Recipes embed their lines, so this scans them. */
+/**
+ * Deletes an ingredient no recipe uses, removing it from members' pantries. Recipes embed
+ * their lines, so this scans them.
+ */
 export const deleteIngredient = mutation({
   args: { id: v.id("ingredients") },
   handler: async (ctx, args) => {
@@ -129,6 +132,12 @@ export const deleteIngredient = mutation({
       if (recipe.ingredients.some((line) => line.ingredientId === args.id))
         fail("CONFLICT", `Sastojak se koristi u receptu „${recipe.title}”.`)
     }
+    // Pantries only record presence, so an unused ingredient simply leaves them too.
+    const inPantries = await ctx.db
+      .query("pantry")
+      .withIndex("by_ingredient", (q) => q.eq("ingredientId", args.id))
+      .collect()
+    for (const item of inPantries) await ctx.db.delete(item._id)
     await ctx.db.delete(args.id)
   },
 })

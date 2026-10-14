@@ -1,10 +1,10 @@
 # Clerk + Convex: arhitektura, postavljanje i faze
 
 Status: implementirani su prijava, lista i prikaz recepta (vertikalni presek), unos, izmena
-i brisanje recepata, favoriti sa filterima i sortiranjem, administracija (korisnici i katalog) i
-**fotografije recepata**. Ostale celine su predlog i još nisu implementirane. Odluka je zabeležena u
+i brisanje recepata, favoriti sa filterima i sortiranjem, administracija (korisnici i katalog),
+fotografije recepata i **ostava sa predlozima recepata**. Ostale celine su predlog i još nisu implementirane. Odluka je zabeležena u
 [ADR 0015](adr/0015-clerk-convex-migration.md). Prethodna Spring Boot verzija je u grani
-`spring-boot` (tag `spring-boot-v1`); ekrani koji tek treba da se prenesu (ostava, AI) mogu se pogledati tamo, npr. `git show spring-boot:src/components/RecipeForm.tsx`.
+`spring-boot` (tag `spring-boot-v1`); ekran koji tek treba da se prenese (AI nacrt) mogu se pogledati tamo, npr. `git show spring-boot:src/components/RecipeForm.tsx`.
 
 ## Kako radi
 
@@ -44,7 +44,12 @@ i brisanje recepata, favoriti sa filterima i sortiranjem, administracija (korisn
 - Demo fotografije su statičke datoteke u `public/demo-images/` (JPEG, oko 240 KB), van
   Git LFS-a da hosting ne bi zavisio od LFS podrške; seed ih dodeljuje demo receptima i dopunjuje
   ranije seed-ovane. Posle ažuriranja pokrenuti `pnpm convex:seed`.
-- Ekran je u hash delu adrese (`#/`, `#/omiljeni`, `#/novi-recept`, `#/recept/<id>`,
+- Ostava (`convex/pantry.ts`, tabela `pantry`) je privatna i beleži samo da li član ima
+  sastojak, bez količina. Predlozi rangiraju recepte (u memoriji, do 2000) po udelu različitih
+  sastojaka koji su u ostavi, pa po najmanje nedostajućih, pa po nazivu; predlažu se samo
+  recepti sa bar jednim sastojkom iz ostave. Kada admin obriše nekorišćen sastojak, on nestaje i
+  iz ostava.
+- Ekran je u hash delu adrese (`#/`, `#/omiljeni`, `#/ostava`, `#/novi-recept`, `#/admin`, `#/recept/<id>`,
   `#/recept/<id>/izmena`; `src/lib/route.ts`), pa refresh i linkovi otvaraju isti ekran bez
   podešavanja servera. Clerk-ova forma za prijavu koristi isti hash za svoje korake, zato se
   traženi ekran pamti pre prijave i otvara posle nje.
@@ -109,7 +114,6 @@ Nalozi i ključevi su tvoji; ništa od ovoga ne ide u git (`.env.local` je ignor
 
 | Faza | Procena |
 |---|---|
-| Ostava i predlozi | 0,5–1 dan |
 | AI nacrt (Convex action, kvote u bazi) | 1–1,5 dan |
 | Produkcija: Convex prod, Clerk prod sa domenom, Vercel, backup izvoz | 1–2 dana |
 

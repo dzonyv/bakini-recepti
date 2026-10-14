@@ -8,6 +8,8 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
+- Ostava u Clerk + Convex verziji: ekran „Ostava” za sastojke koje član ima kod kuće (privatno, bez količina) i predlozi recepata po udelu sastojaka koje već ima, sa spiskom onoga što nedostaje. Obrisan sastojak iz kataloga nestaje i iz ostava.
+
 - Fotografije recepata u Clerk + Convex verziji: izbor, pregled, zamena i uklanjanje u formi; browser pre slanja uklanja EXIF i GPS podatke, ispravlja orijentaciju i smanjuje velike fotografije; neuspelo slanje fotografije ne gubi sačuvan recept. Demo recepti dobijaju svoje fotografije (`pnpm convex:seed`). Napuštena otpremanja se brišu jednom dnevno.
 
 - Administracija u Clerk + Convex verziji: ekran „Admin” (samo za administratore, sa brojem naloga koji čekaju) za odobravanje i odbijanje novih naloga, onemogućavanje i ponovno aktiviranje članova i postavljanje administratora (najviše dva), uz zaštitu sopstvenog i drugih admin naloga; uređivanje kategorija (naziv, redosled, isključivanje, brisanje nekorišćenih) i sastojaka (dodavanje, preimenovanje, brisanje nekorišćenih).
@@ -33,6 +35,7 @@ Semantic Versioning nakon prvog release-a.
 
 ### Fixed
 
+- Značka sa brojem naloga koji čekaju u stavci „Admin” više nije prevelika.
 - Izmena recepta koji ima uploadovanu ili demo sliku više ne pada na validaciji; demo slika se može ukloniti ili zameniti.
 - Uploadovane i demo slike se prikazuju: frontend ih više ne učitava bez tokena pre autentifikovanog preuzimanja.
 - `null` stavke u listama koraka/sastojaka, nepodržan HTTP metod, content type i nedostajući multipart deo vraćaju 422/405/415/400 umesto 500.

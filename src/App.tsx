@@ -16,6 +16,7 @@ import AdminCatalog from "./components/AdminCatalog"
 import AdminUsers from "./components/AdminUsers"
 import AppSkeleton from "./components/LoadingSkeleton"
 import QueryBoundary from "./components/QueryBoundary"
+import Pantry from "./components/Pantry"
 import RecipeDetail from "./components/RecipeDetail"
 import RecipeForm, { type RecipeDetailData } from "./components/RecipeForm"
 import RecipeList from "./components/RecipeList"
@@ -121,7 +122,7 @@ export function SignedInApp() {
   )?.pending
 
   // The list a recipe was opened from, so "Nazad" returns there.
-  const [back, setBack] = useState<"list" | "favorites">("list")
+  const [back, setBack] = useState<"list" | "favorites" | "pantry">("list")
 
   useEffect(() => {
     // Links the Clerk account to an application user; the first sign-in creates a pending account.
@@ -189,6 +190,14 @@ export function SignedInApp() {
         </button>
         <button
           type="button"
+          aria-current={screen.kind === "pantry" ? "page" : undefined}
+          onClick={() => setScreen({ kind: "pantry" })}
+        >
+          <Icon name="home" size={20} />
+          Ostava
+        </button>
+        <button
+          type="button"
           aria-current={screen.kind === "new" ? "page" : undefined}
           onClick={() => setScreen({ kind: "new" })}
         >
@@ -228,6 +237,14 @@ export function SignedInApp() {
               id={screen.id}
               onBack={() => setScreen({ kind: back })}
               onEdit={() => setScreen({ kind: "edit", id: screen.id })}
+            />
+          )}
+          {screen.kind === "pantry" && (
+            <Pantry
+              onOpen={(id) => {
+                setBack("pantry")
+                setScreen({ kind: "detail", id })
+              }}
             />
           )}
           {screen.kind === "admin" &&

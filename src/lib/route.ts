@@ -11,6 +11,7 @@ export type Screen =
   | { kind: "favorites" }
   | { kind: "new" }
   | { kind: "admin" }
+  | { kind: "pantry" }
   | RecipeScreen
 
 // The screen lives in the URL hash (#/omiljeni, #/recept/<id>), so a refresh or a shared
@@ -21,6 +22,7 @@ export function parseHash(hash: string): Screen {
   if (path === "omiljeni") return { kind: "favorites" }
   if (path === "novi-recept") return { kind: "new" }
   if (path === "admin") return { kind: "admin" }
+  if (path === "ostava") return { kind: "pantry" }
   const recipe = /^recept\/([^/]+)(\/izmena)?$/.exec(path)
   if (recipe)
     return {
@@ -38,6 +40,8 @@ export function screenHash(screen: Screen): string {
       return "#/novi-recept"
     case "admin":
       return "#/admin"
+    case "pantry":
+      return "#/ostava"
     case "detail":
       return `#/recept/${encodeURIComponent(screen.id)}`
     case "edit":
