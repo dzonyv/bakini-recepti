@@ -64,6 +64,14 @@ export default defineSchema({
     .index("by_prep_time", ["prepTimeMinutes"])
     .index("by_category_prep_time", ["categoryId", "prepTimeMinutes"]),
 
+  // Ingredients a member has at home: presence only, no quantities. Private to each member.
+  pantry: defineTable({
+    userId: v.id("users"),
+    ingredientId: v.id("ingredients"),
+  })
+    .index("by_user_ingredient", ["userId", "ingredientId"])
+    .index("by_ingredient", ["ingredientId"]),
+
   // One row per member and favorite recipe; favorites are private to each member.
   favorites: defineTable({
     userId: v.id("users"),

@@ -252,3 +252,11 @@ input, select, textarea { max-width: 100%; min-width: 0; }
 .admin-catalog-row { padding: 14px; border: 1px solid #e5e0d8; border-radius: 12px; display: grid; gap: 8px; }
 .admin-catalog-row .actions { margin-top: 4px; }
 section.panel + section.panel { margin-top: 24px; }
+
+/* Pantry */
+.pantry-items { list-style: none; padding: 0; margin: 16px 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.pantry-items li { display: inline-flex; align-items: center; gap: 4px; padding: 4px 4px 4px 14px; border: 1px solid #d8c6b9; border-radius: 999px; background: #fdf4ef; }
+.pantry-items button { min-height: 36px; min-width: 36px; padding: 0; border: 0; border-radius: 50%; background: transparent; }
+.suggestion h3 { margin: 0 0 8px; }
+.match-bar { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #5b8c85 var(--match), #efe6dc var(--match)); margin: 4px 0 8px; }
+.app-nav .nav-badge { font-size: 12px; }
