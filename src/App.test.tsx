@@ -4,8 +4,8 @@ import { getFunctionName } from "convex/server"
 import { ConvexError } from "convex/values"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { SignedInApp } from "./ConvexRoot"
-import { srLatin, toLatin } from "./latin"
+import { SignedInApp } from "./App"
+import { srLatin, toLatin } from "./lib/latin"
 
 // Convex and Clerk are replaced by in-memory fakes keyed by function name.
 const results: Record<string, unknown> = {}
@@ -39,7 +39,7 @@ beforeEach(() => {
   results["recipes:list"] = { items: [summary], hasMore: false }
 })
 
-describe("Convex family app", () => {
+describe("family app", () => {
   it("tells a pending member to wait for approval and loads no recipes", () => {
     results["users:me"] = { displayName: "Mira", status: "PENDING", role: "USER" }
 

@@ -10,7 +10,6 @@
     "format": "oxfmt",
     "test": "vitest run",
     "typecheck": "tsc --noEmit && tsc -p convex",
-    "test:e2e": "playwright test",
     "convex:dev": "convex dev",
     "convex:seed": "convex run seed:run"
   },
@@ -23,7 +22,6 @@
   },
   "devDependencies": {
     "@edge-runtime/vm": "5.0.0",
-    "@playwright/test": "^1.63.0",
     "@tailwindcss/vite": "^4.0.0",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",

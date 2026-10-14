@@ -1,6 +1,6 @@
 import { Component, type ReactNode } from "react"
 
-import { convexErrorMessage } from "./errors"
+import { convexErrorMessage } from "../lib/errors"
 
 // Convex hooks throw query errors during render; this keeps such an error local to one screen.
 type Props = {

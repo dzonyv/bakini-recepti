@@ -14,22 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  detect-backend:
-    runs-on: ubuntu-latest
-    outputs:
-      present: ${{ steps.backend.outputs.present }}
-    steps:
-      - uses: actions/checkout@v4
-      - id: backend
-        shell: bash
-        run: |
-          if [[ -f backend/pom.xml ]]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "present=false" >> "$GITHUB_OUTPUT"
-          fi
-
-  frontend-build:
+  verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -41,45 +26,15 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - name: Install frontend dependencies
+      - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - name: Audit frontend dependencies
+      - name: Audit dependencies
         run: pnpm audit --audit-level=high
-      - name: Typecheck frontend
+      # Covers the browser app and the Convex functions (convex/tsconfig.json).
+      - name: Typecheck
         run: pnpm typecheck
-      - name: Run frontend tests when configured
-        run: pnpm run --if-present test
-      - name: Build frontend
+      # Frontend tests (jsdom) and Convex function tests (convex-test, in memory, no account).
+      - name: Test
+        run: pnpm test
+      - name: Build
         run: pnpm build
-
-  backend-verify:
-    needs: detect-backend
-    if: needs.detect-backend.outputs.present == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "21"
-          cache: maven
-          cache-dependency-path: backend/pom.xml
-      - name: Verify backend
-        working-directory: backend
-        shell: bash
-        run: |
-          if [[ -x ./mvnw ]]; then
-            ./mvnw -B verify
-          else
-            mvn -B verify
-          fi
-      - name: Upload backend test reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: backend-test-reports
-          path: |
-            backend/target/surefire-reports/
-            backend/target/failsafe-reports/
-          if-no-files-found: ignore
-          retention-days: 14

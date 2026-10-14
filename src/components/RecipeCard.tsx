@@ -1,4 +1,4 @@
-import type { RecipeSummary } from "../api/types"
+type Difficulty = "EASY" | "MEDIUM" | "HARD"
 
 import Icon from "./Icon"
 
@@ -21,11 +21,17 @@ export default function RecipeCard({
 
   busy,
 }: {
-  // Structural, so the Convex data layer (string ids, no favorites yet) can reuse the card.
-  recipe: Pick<
-    RecipeSummary,
-    "title" | "imageUrl" | "prepTimeMinutes" | "servings" | "difficulty"
-  > & {
+  recipe: {
+    title: string
+
+    imageUrl: string | null
+
+    prepTimeMinutes: number
+
+    servings: number
+
+    difficulty: Difficulty
+
     category: { name: string } | null
 
     isFavorite?: boolean

@@ -1,217 +1,137 @@
-import { useEffect, useState, useSyncExternalStore } from "react"
+import { ClerkProvider, SignIn, UserButton, useAuth } from "@clerk/react"
+import {
+  Authenticated,
+  AuthLoading,
+  ConvexReactClient,
+  Unauthenticated,
+  useMutation,
+  useQuery,
+} from "convex/react"
+import { ConvexProviderWithClerk } from "convex/react-clerk"
+import { useEffect, useState, type ReactNode } from "react"
 
-import { api } from "./api/client"
-
-import type { RecipeDetail as Detail } from "./api/types"
-
-import AuthScreen from "./components/AuthScreen"
-
-import Feedback from "./components/Feedback"
-
-import RecipeList from "./components/RecipeList"
-
-import RecipeDetail from "./components/RecipeDetail"
-
-import RecipeForm, { clearNewRecipeDraft } from "./components/RecipeForm"
-
-import Pantry from "./components/Pantry"
-
-import AdminUsers from "./components/AdminUsers"
-
+import { api } from "../convex/_generated/api"
 import Icon from "./components/Icon"
+import QueryBoundary from "./components/QueryBoundary"
+import RecipeDetail from "./components/RecipeDetail"
+import RecipeList from "./components/RecipeList"
+import { convexErrorMessage } from "./lib/errors"
+import { srLatin } from "./lib/latin"
 
-type Screen = "home" | "recipes" | "favorites" | "add" | "pantry" | "profile" | "admin" | "detail" | "edit"
+/** Clerk handles accounts; Convex holds the family data and server functions. */
+export default function App({
+  convexUrl,
+  clerkPublishableKey,
+}: {
+  convexUrl: string
+  clerkPublishableKey: string
+}) {
+  const [client] = useState(() => new ConvexReactClient(convexUrl))
 
-export default function App() {
-  const user = useSyncExternalStore(api.subscribe, api.snapshot)
-
-  const [ready, setReady] = useState(false)
-
-  const [startupError, setStartupError] = useState<unknown>()
-
-  const [retry, setRetry] = useState(0)
-
-  useEffect(() => {
-    let active = true
-
-    setStartupError(undefined)
-
-    api
-
-      .restore()
-
-      .then(() => {
-        if (active) setReady(true)
-      })
-
-      .catch((error: unknown) => {
-        if (active) setStartupError(error)
-      })
-
-    return () => {
-      active = false
-    }
-  }, [retry])
-
-  if (!ready)
-    return (
-      <main className="auth-shell">
-        <h1>BakiniRecepti</h1>
-        {startupError !== undefined ? (
-          <Feedback
-            error={startupError}
-            retry={() => setRetry((value) => value + 1)}
-          />
-        ) : (
-          <p role="status">Provera sesije…</p>
-        )}
-      </main>
-    )
-
-  return user ? <SignedIn key={user.id} /> : <AuthScreen />
+  return (
+    <ClerkProvider publishableKey={clerkPublishableKey} localization={srLatin}>
+      <ConvexProviderWithClerk client={client} useAuth={useAuth}>
+        <AuthLoading>
+          <Shell>
+            <p role="status">Provera sesije…</p>
+          </Shell>
+        </AuthLoading>
+        <Unauthenticated>
+          <Shell>
+            <SignIn routing="hash" />
+          </Shell>
+        </Unauthenticated>
+        <Authenticated>
+          <SignedInApp />
+        </Authenticated>
+      </ConvexProviderWithClerk>
+    </ClerkProvider>
+  )
 }
 
-function SignedIn() {
-  const user = useSyncExternalStore(api.subscribe, api.snapshot)!
+function Shell({ children }: { children: ReactNode }) {
+  return (
+    <main className="auth-shell">
+      <div className="brand">
+        <Icon name="leaf" size={26} />
+        <span>BakiniRecepti</span>
+      </div>
+      {children}
+    </main>
+  )
+}
 
-  const [screen, setScreen] = useState<Screen>("home")
+export function SignedInApp() {
+  const ensure = useMutation(api.users.ensure)
 
-  const [back, setBack] = useState<Screen>("recipes")
+  const me = useQuery(api.users.me)
 
-  const [id, setId] = useState(0)
+  const [linkError, setLinkError] = useState<unknown>()
 
-  const [editing, setEditing] = useState<Detail>()
+  const [recipeId, setRecipeId] = useState<string>()
 
-  const [logoutError, setLogoutError] = useState<unknown>()
+  useEffect(() => {
+    // Links the Clerk account to an application user; the first sign-in creates a pending account.
+    ensure().catch(setLinkError)
+  }, [ensure])
 
-  const [loggingOut, setLoggingOut] = useState(false)
+  if (linkError !== undefined)
+    return (
+      <Shell>
+        <p role="alert" className="notice error">
+          {convexErrorMessage(linkError)}
+        </p>
+        <UserButton />
+      </Shell>
+    )
 
-  const nav: {
-    screen: Screen
+  if (!me)
+    return (
+      <Shell>
+        <p role="status">Povezivanje naloga…</p>
+      </Shell>
+    )
 
-    label: string
-
-    icon: "home" | "book" | "plus" | "heart" | "shield" | "user"
-  }[] = [
-    { screen: "home", label: "Početna", icon: "home" },
-
-    { screen: "recipes", label: "Recepti", icon: "book" },
-
-    { screen: "add", label: "Dodaj", icon: "plus" },
-
-    { screen: "favorites", label: "Omiljeni", icon: "heart" },
-
-    ...(user.role === "ADMIN"
-      ? [{ screen: "admin" as Screen, label: "Admin", icon: "shield" as const }]
-      : []),
-
-    { screen: "profile", label: "Profil", icon: "user" },
-  ]
-
-  function open(recipeId: number) {
-    setId(recipeId)
-
-    setBack(screen)
-
-    setScreen("detail")
-  }
-
-  async function logout() {
-    setLoggingOut(true)
-
-    setLogoutError(undefined)
-
-    try {
-      await api.logout()
-
-      clearNewRecipeDraft()
-    } catch (error) {
-      setLogoutError(error)
-    } finally {
-      setLoggingOut(false)
-    }
-  }
+  if (me.status !== "ACTIVE")
+    return (
+      <Shell>
+        <div className="panel">
+          <h1>Zdravo, {me.displayName}</h1>
+          <p role="status">
+            {me.status === "PENDING"
+              ? "Nalog čeka odobrenje administratora. Javite se osobi koja vodi porodične recepte."
+              : "Nalog je onemogućen."}
+          </p>
+        </div>
+        <UserButton />
+      </Shell>
+    )
 
   return (
     <div className="app-shell">
       <header className="app-header">
-        <button className="brand" onClick={() => setScreen("home")}>
+        <button
+          type="button"
+          className="brand"
+          onClick={() => setRecipeId(undefined)}
+        >
           <Icon name="leaf" size={25} />
           <span>BakiniRecepti</span>
         </button>
-        <span className="greeting">Zdravo, {user.displayName}</span>
+        <span className="greeting">Zdravo, {me.displayName}</span>
+        <UserButton />
       </header>
-      <nav className="app-nav" aria-label="Glavna navigacija">
-        {nav.map((item) => (
-          <button
-            key={item.screen}
-            aria-current={screen === item.screen ? "page" : undefined}
-            onClick={() => setScreen(item.screen)}
-          >
-            <Icon name={item.icon} size={20} />
-            {item.label}
-          </button>
-        ))}
-      </nav>
       <main className="app-content">
-        {(screen === "home" ||
-          screen === "recipes" ||
-          screen === "favorites") && (
-          <RecipeList
-            key={screen}
-            home={screen === "home"}
-            favorites={screen === "favorites"}
-            onOpen={open}
-          />
-        )}
-        {screen === "detail" && (
-          <RecipeDetail
-            key={id}
-            id={id}
-            onBack={() => setScreen(back)}
-            onEdit={(recipe) => {
-              setEditing(recipe)
-
-              setScreen("edit")
-            }}
-            onDeleted={() => setScreen("recipes")}
-          />
-        )}
-        {(screen === "add" || screen === "edit") && (
-          <RecipeForm
-            key={screen === "add" ? "new" : editing?.id}
-            initial={screen === "edit" ? editing : undefined}
-            onCancel={() => setScreen(screen === "edit" ? "detail" : "recipes")}
-            onSaved={(recipe) => {
-              setId(recipe.id)
-
-              setBack("recipes")
-
-              setScreen("detail")
-            }}
-          />
-        )}
-        {screen === "pantry" && <Pantry onOpen={open} />}
-        {screen === "admin" && user.role === "ADMIN" && <AdminUsers />}
-        {screen === "profile" && (
-          <section>
-            <h1>Moj profil</h1>
-            <div className="panel">
-              <h2>{user.displayName}</h2>
-              <p>{user.email}</p>
-              <div className="actions">
-                <button onClick={() => setScreen("favorites")}>
-                  Omiljeni recepti
-                </button>
-                <button onClick={() => setScreen("pantry")}>Moja ostava</button>
-                <button disabled={loggingOut} onClick={() => void logout()}>
-                  {loggingOut ? "Odjavljivanje…" : "Odjavi se"}
-                </button>
-              </div>
-              {logoutError !== undefined && <Feedback error={logoutError} />}
-            </div>
-          </section>
-        )}
+        <QueryBoundary resetKey={recipeId ?? "list"}>
+          {recipeId ? (
+            <RecipeDetail
+              id={recipeId}
+              onBack={() => setRecipeId(undefined)}
+            />
+          ) : (
+            <RecipeList onOpen={setRecipeId} />
+          )}
+        </QueryBoundary>
       </main>
     </div>
   )
