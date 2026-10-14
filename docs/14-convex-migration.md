@@ -2,9 +2,9 @@
 
 Status: implementirani su prijava, lista i prikaz recepta (vertikalni presek), unos, izmena
 i brisanje recepata, favoriti sa filterima i sortiranjem, administracija (korisnici i katalog),
-fotografije recepata i **ostava sa predlozima recepata**. Ostale celine su predlog i još nisu implementirane. Odluka je zabeležena u
+fotografije recepata, ostava sa predlozima i **AI nacrt recepta iz diktata**. Ostale celine su predlog i još nisu implementirane. Odluka je zabeležena u
 [ADR 0015](adr/0015-clerk-convex-migration.md). Prethodna Spring Boot verzija je u grani
-`spring-boot` (tag `spring-boot-v1`); ekran koji tek treba da se prenese (AI nacrt) mogu se pogledati tamo, npr. `git show spring-boot:src/components/RecipeForm.tsx`.
+`spring-boot` (tag `spring-boot-v1`).
 
 ## Kako radi
 
@@ -49,6 +49,16 @@ fotografije recepata i **ostava sa predlozima recepata**. Ostale celine su predl
   sastojaka koji su u ostavi, pa po najmanje nedostajućih, pa po nazivu; predlažu se samo
   recepti sa bar jednim sastojkom iz ostave. Kada admin obriše nekorišćen sastojak, on nestaje i
   iz ostava.
+- AI nacrt (`convex/aiDrafts.ts`, `convex/lib/aiDraft.ts`): član diktira ili kuca ceo recept,
+  Convex akcija ga šalje OpenRouter-u i vraća nacrt koji popunjava formu na proveru; ništa se ne
+  čuva bez klika na „Sačuvaj”. Tekst koji ne pominje nijedan sastojak iz kataloga ne stiže do
+  modela i ne troši kvotu; model mora da vrati `isRecipe`, sme da koristi samo kategorije i
+  sastojke iz kataloga koje diktat pominje, a nacrt znatno duži od diktata se odbacuje. Kvote
+  (`AI_PER_USER_PER_HOUR`, podrazumevano 5, i `AI_GLOBAL_PER_DAY`, 100) čuvaju se u tabeli
+  `aiUsage`. Podrazumevani model je `google/gemma-4-31b-it:free` sa rezervnim `openrouter/free`
+  (`OPENROUTER_MODEL` ga menja). Ključ: `npx convex env set OPENROUTER_API_KEY …`; besplatni
+  provajderi mogu da čuvaju poslat tekst. Diktiranje pojedinačnih polja (opis, koraci) koristi
+  prepoznavanje govora iz browser-a (`src/lib/useSpeechRecognition.ts`).
 - Ekran je u hash delu adrese (`#/`, `#/omiljeni`, `#/ostava`, `#/novi-recept`, `#/admin`, `#/recept/<id>`,
   `#/recept/<id>/izmena`; `src/lib/route.ts`), pa refresh i linkovi otvaraju isti ekran bez
   podešavanja servera. Clerk-ova forma za prijavu koristi isti hash za svoje korake, zato se
@@ -114,7 +124,6 @@ Nalozi i ključevi su tvoji; ništa od ovoga ne ide u git (`.env.local` je ignor
 
 | Faza | Procena |
 |---|---|
-| AI nacrt (Convex action, kvote u bazi) | 1–1,5 dan |
 | Produkcija: Convex prod, Clerk prod sa domenom, Vercel, backup izvoz | 1–2 dana |
 
 Uklanjanje Spring Boot backend-a sa `main` grane i prelazak `AGENTS.md`, CI-ja i dokumentacije

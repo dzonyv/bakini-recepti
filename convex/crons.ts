@@ -6,4 +6,6 @@ const crons = cronJobs()
 
 crons.daily("remove abandoned image uploads", { hourUTC: 2, minuteUTC: 30 }, internal.images.cleanupOrphans)
 
+crons.daily("forget old AI usage", { hourUTC: 2, minuteUTC: 45 }, internal.aiDrafts.forgetOldUsage)
+
 export default crons

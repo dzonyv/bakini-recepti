@@ -260,3 +260,8 @@ section.panel + section.panel { margin-top: 24px; }
 .suggestion h3 { margin: 0 0 8px; }
 .match-bar { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #5b8c85 var(--match), #efe6dc var(--match)); margin: 4px 0 8px; }
 .app-nav .nav-badge { font-size: 12px; }
+
+/* AI assistant in the recipe form */
+.voice-assistant { padding: 18px; margin-bottom: 20px; border: 1px dashed #b9d5cf; border-radius: 14px; background: #f7fbf9; display: grid; gap: 10px; }
+.voice-assistant h2 { margin: 0; }
+.voice-assistant .eyebrow { margin: 0; }

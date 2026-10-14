@@ -8,7 +8,10 @@ import type { Id } from "../../convex/_generated/dataModel"
 import { normalize } from "../../convex/lib/normalize"
 import { convexErrorMessage } from "../lib/errors"
 import { prepareImage } from "../lib/prepareImage"
+import { appendTranscript } from "../lib/useSpeechRecognition"
 import RecipeImage from "./RecipeImage"
+import RecipeVoiceAssistant, { type RecipeDraft } from "./RecipeVoiceAssistant"
+import VoiceInputButton from "./VoiceInputButton"
 
 export type RecipeDetailData = FunctionReturnType<typeof api.recipes.get>
 
@@ -148,6 +151,52 @@ export default function RecipeForm({
 
   const [conflict, setConflict] = useState(false)
 
+  const [draftWarnings, setDraftWarnings] = useState<string[]>([])
+
+  function hasEnteredContent() {
+    return (
+      form.title.trim() !== "" ||
+      form.description.trim() !== "" ||
+      rows.length > 0 ||
+      steps.some((step) => step.instruction.trim() !== "")
+    )
+  }
+
+  /** Fills the form from an AI draft, after confirmation when something is already entered. */
+  function applyDraft(draft: RecipeDraft) {
+    if (
+      hasEnteredContent() &&
+      !window.confirm("AI predlog će zameniti naziv, opis, sastojke i korake koje ste već uneli. Nastaviti?")
+    )
+      return
+
+    setForm((old) => ({
+      title: draft.title,
+      description: draft.description ?? "",
+      categoryId: draft.categoryId ?? "",
+      prepTimeMinutes: draft.prepTimeMinutes === null ? old.prepTimeMinutes : String(draft.prepTimeMinutes),
+      servings: draft.servings === null ? old.servings : String(draft.servings),
+      difficulty: draft.difficulty ?? old.difficulty,
+    }))
+
+    setRows(
+      draft.ingredients.map((item) => ({
+        key: nextKey.current++,
+        ingredientId: item.ingredientId,
+        name: item.name,
+        quantity: item.quantity === null ? "" : String(item.quantity).replace(".", ","),
+        unit: item.unit ?? "",
+        note: item.note ?? "",
+      })),
+    )
+
+    setSteps(draft.steps.map((instruction) => ({ key: nextKey.current++, instruction })))
+
+    setDraftWarnings(draft.warnings)
+
+    setMessage("")
+  }
+
   function field(key: keyof typeof form, value: string) {
     setForm((old) => ({ ...old, [key]: value }))
   }
@@ -267,6 +316,17 @@ export default function RecipeForm({
       <h1>{initial ? "Izmeni recept" : "Dodaj recept"}</h1>
       <form className="panel recipe-form" onSubmit={submit} noValidate>
         <fieldset disabled={busy}>
+          {!initial && <RecipeVoiceAssistant onDraft={applyDraft} />}
+          {draftWarnings.length > 0 && (
+            <div className="notice" role="status">
+              <p>AI predlog je unet u formu. Proverite:</p>
+              <ul>
+                {draftWarnings.map((warning) => (
+                  <li key={warning}>{warning}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           <label>
             Naziv recepta
             <input
@@ -285,6 +345,12 @@ export default function RecipeForm({
               onChange={(e) => field("description", e.target.value)}
             />
           </label>
+          <VoiceInputButton
+            target="opis"
+            onTranscript={(spoken) =>
+              setForm((old) => ({ ...old, description: appendTranscript(old.description, spoken) }))
+            }
+          />
           <div className="form-grid">
             <label>
               Kategorija
@@ -515,6 +581,18 @@ export default function RecipeForm({
                   }
                 />
               </label>
+              <VoiceInputButton
+                target={`korak ${index + 1}`}
+                onTranscript={(spoken) =>
+                  setSteps((old) =>
+                    old.map((item) =>
+                      item.key === step.key
+                        ? { ...item, instruction: appendTranscript(item.instruction, spoken) }
+                        : item,
+                    ),
+                  )
+                }
+              />
               <div className="actions">
                 <button
                   type="button"

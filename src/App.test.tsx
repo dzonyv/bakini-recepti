@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { act, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { getFunctionName } from "convex/server"
 import { ConvexError } from "convex/values"
@@ -29,6 +29,9 @@ vi.mock("convex/react", () => ({
       return Promise.resolve(results[name === "recipes:get" ? `recipes:get:${args?.id}` : name])
     },
   }),
+  // Actions are faked like mutations, keyed by function name.
+  useAction: (reference: unknown) =>
+    mutations[getFunctionName(reference as never)] ?? (() => Promise.reject(new Error("no fake action"))),
   useMutation: (reference: unknown) =>
     mutations[getFunctionName(reference as never)] ?? (() => Promise.resolve("user-id")),
 }))
@@ -638,6 +641,110 @@ describe("pantry", () => {
     await userEvent.click(screen.getByRole("button", { name: "Ostava" }))
 
     expect(screen.getByText("Dodajte sastojke u ostavu da biste dobili predloge.")).toBeInTheDocument()
+  })
+})
+
+describe("AI draft and dictation", () => {
+  const draft = {
+    title: "Posni pasulj",
+    description: "Pasulj sa lukom.",
+    categoryId: "c1",
+    difficulty: "EASY",
+    prepTimeMinutes: 120,
+    servings: 4,
+    ingredients: [{ ingredientId: "i1", name: "Pasulj", quantity: 0.5, unit: "kg", note: null }],
+    steps: ["Kuvati pasulj dva sata."],
+    warnings: ["Sastojak „Lovor” nije pronađen u katalogu."],
+    unknownFields: [],
+  }
+
+  beforeEach(() => {
+    results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }
+    results["ingredients:list"] = [{ id: "i1", name: "Pasulj" }]
+  })
+
+  afterEach(() => {
+    Reflect.deleteProperty(window, "SpeechRecognition")
+  })
+
+  it("fills the form from the AI draft and lists what to check", async () => {
+    const createDraft = vi.fn(() => Promise.resolve(draft))
+    mutations["aiDrafts:createDraft"] = createDraft
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Dodaj recept" }))
+    await user.type(screen.getByLabelText("Tekst recepta"), "Posni pasulj za četiri osobe, pola kile pasulja.")
+    await user.click(screen.getByRole("button", { name: "Napravi predlog" }))
+
+    expect(createDraft).toHaveBeenCalledWith({ transcript: "Posni pasulj za četiri osobe, pola kile pasulja." })
+    expect(await screen.findByLabelText("Naziv recepta")).toHaveValue("Posni pasulj")
+    expect(screen.getByLabelText("Količina za Pasulj")).toHaveValue("0,5")
+    expect(screen.getByLabelText("Korak 1")).toHaveValue("Kuvati pasulj dva sata.")
+    expect(screen.getByText("Sastojak „Lovor” nije pronađen u katalogu.")).toBeInTheDocument()
+  })
+
+  it("asks before replacing what was already entered and shows AI errors in Serbian", async () => {
+    mutations["aiDrafts:createDraft"] = vi
+      .fn()
+      .mockResolvedValueOnce(draft)
+      .mockRejectedValueOnce(new ConvexError({ code: "AI_NOT_A_RECIPE", message: "Tekst ne opisuje recept." }))
+    vi.spyOn(window, "confirm").mockReturnValue(false)
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Dodaj recept" }))
+    await user.type(screen.getByLabelText("Naziv recepta"), "Moj pasulj")
+    await user.type(screen.getByLabelText("Tekst recepta"), "Posni pasulj za četiri osobe.")
+    await user.click(screen.getByRole("button", { name: "Napravi predlog" }))
+    expect(screen.getByLabelText("Naziv recepta")).toHaveValue("Moj pasulj")
+
+    await user.click(screen.getByRole("button", { name: "Napravi predlog" }))
+    expect(await screen.findByText("Tekst ne opisuje recept.")).toBeInTheDocument()
+  })
+
+  it("dictates into the description and starts the recognizer only on demand", async () => {
+    const instances: { onresult: ((event: unknown) => void) | null; onstart: (() => void) | null }[] = []
+    class FakeRecognition {
+      lang = ""
+      continuous = false
+      interimResults = false
+      onstart: (() => void) | null = null
+      onend: (() => void) | null = null
+      onerror: ((event: { error: string }) => void) | null = null
+      onresult: ((event: unknown) => void) | null = null
+      constructor() {
+        instances.push(this)
+      }
+      start() {
+        this.onstart?.()
+      }
+      stop() {
+        this.onend?.()
+      }
+      abort() {}
+    }
+    Object.assign(window, { SpeechRecognition: FakeRecognition })
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Dodaj recept" }))
+    expect(instances).toHaveLength(0)
+
+    await user.type(screen.getByLabelText("Opis"), "Porodični recept.")
+    await user.click(screen.getByRole("button", { name: "Diktiraj opis" }))
+    expect(instances).toHaveLength(1)
+    act(() =>
+      instances[0].onresult?.({
+        resultIndex: 0,
+        results: [
+          { isFinal: true, 0: { transcript: "Kuva se dugo" } },
+          { isFinal: true, 0: { transcript: "na tihoj vatri." } },
+        ],
+      }),
+    )
+
+    expect(screen.getByLabelText("Opis")).toHaveValue("Porodični recept. Kuva se dugo na tihoj vatri.")
   })
 })
 
