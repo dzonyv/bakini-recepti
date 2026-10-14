@@ -338,6 +338,17 @@ describe("screen in the URL", () => {
   })
 })
 
+describe("loading", () => {
+  it("shows the app skeleton instead of text while the account loads", () => {
+    results["users:me"] = undefined
+
+    render(<SignedInApp />)
+
+    expect(screen.getByRole("status")).toHaveTextContent("Učitavanje aplikacije")
+    expect(screen.queryByText(/Povezivanje naloga/)).not.toBeInTheDocument()
+  })
+})
+
 describe("Serbian Latin localization", () => {
   it("transliterates Cyrillic, including two-letter sounds", () => {
     expect(toLatin("Копирај љубав, њива, џем")).toBe("Kopiraj ljubav, njiva, džem")

@@ -12,6 +12,7 @@ import { useEffect, useState, type ReactNode } from "react"
 
 import { api } from "../convex/_generated/api"
 import Icon from "./components/Icon"
+import AppSkeleton from "./components/LoadingSkeleton"
 import QueryBoundary from "./components/QueryBoundary"
 import RecipeDetail from "./components/RecipeDetail"
 import RecipeForm, { type RecipeDetailData } from "./components/RecipeForm"
@@ -34,9 +35,7 @@ export default function App({
     <ClerkProvider publishableKey={clerkPublishableKey} localization={srLatin}>
       <ConvexProviderWithClerk client={client} useAuth={useAuth}>
         <AuthLoading>
-          <Shell>
-            <p role="status">Provera sesije…</p>
-          </Shell>
+          <AppSkeleton />
         </AuthLoading>
         <Unauthenticated>
           <Shell>
@@ -131,12 +130,8 @@ export function SignedInApp() {
       </Shell>
     )
 
-  if (!me)
-    return (
-      <Shell>
-        <p role="status">Povezivanje naloga…</p>
-      </Shell>
-    )
+  // The account record arrives right after the session; keep showing the same skeleton.
+  if (!me) return <AppSkeleton />
 
   if (me.status !== "ACTIVE")
     return (

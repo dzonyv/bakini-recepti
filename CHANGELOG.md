@@ -8,6 +8,8 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
+- Učitavanje bez teksta koji treperi: početni ekran sa logom pre učitavanja JavaScript-a, zatim kostur aplikacije (zaglavlje, navigacija, sive kartice) dok se proveravaju sesija i nalog; na brzoj vezi se ne vidi ništa, a na sporoj se pojavljuje posle 0,4 s. Browser se unapred povezuje sa Clerk i Convex serverima.
+
 - Favoriti u Clerk + Convex verziji: srce na kartici i u detalju recepta, poseban ekran „Omiljeni”, favoriti su privatni za svakog člana i nestaju sa obrisanim receptom.
 - Filteri po težini i vremenu pripreme (od–do) i sortiranje po vremenu dodavanja, vremenu pripreme i nazivu.
 - Trenutni ekran je deo adrese (`#/omiljeni`, `#/recept/<id>`…): refresh ostaje na istom ekranu, link vodi direktno na recept, a dugme „nazad” u browser-u radi; posle prijave otvara se traženi ekran.
