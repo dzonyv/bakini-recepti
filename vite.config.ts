@@ -1,4 +1,4 @@
-import { defineConfig, type HtmlTagDescriptor, type Plugin } from "vite"
+import { defineConfig, loadEnv, type HtmlTagDescriptor, type Plugin } from "vite"
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
 import path from "node:path"
@@ -21,6 +21,7 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       react(),
+      backendPreconnect(mode),
       phoneLanHint(),
       tailwindcss(),
       figmaSiteConfiguration(siteConfiguration),
@@ -45,6 +46,42 @@ export default defineConfig(({ mode }) => {
     },
   }
 })
+
+/**
+ * Starts DNS and TLS for the Clerk and Convex hosts while the app bundle downloads, so the
+ * session check on every load finishes sooner. Hosts come from the build environment.
+ */
+function backendPreconnect(mode: string): Plugin {
+  const env = loadEnv(mode, process.cwd(), "VITE_")
+  const origins = new Set<string>()
+  try {
+    if (env.VITE_CONVEX_URL) origins.add(new URL(env.VITE_CONVEX_URL).origin)
+  } catch {
+    // An invalid URL simply gets no hint; the app reports the configuration problem itself.
+  }
+  const clerkHost = clerkFrontendApi(env.VITE_CLERK_PUBLISHABLE_KEY)
+  if (clerkHost) origins.add(`https://${clerkHost}`)
+
+  return {
+    name: "backend-preconnect",
+    transformIndexHtml: () =>
+      [...origins].map(
+        (href): HtmlTagDescriptor => ({
+          tag: "link",
+          attrs: { rel: "preconnect", href },
+          injectTo: "head",
+        }),
+      ),
+  }
+}
+
+/** A Clerk publishable key is `pk_test_` or `pk_live_` + base64("<frontend api host>$"). */
+function clerkFrontendApi(key: string | undefined): string | undefined {
+  const match = /^pk_(?:test|live)_([A-Za-z0-9+/=]+)$/.exec(key ?? "")
+  if (!match) return undefined
+  const decoded = Buffer.from(match[1], "base64").toString("utf8")
+  return /^[a-z0-9.-]+\$$/i.test(decoded) ? decoded.slice(0, -1) : undefined
+}
 
 function phoneLanHint(): Plugin {
   return {

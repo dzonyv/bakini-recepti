@@ -5,6 +5,7 @@ import { api } from "../../convex/_generated/api"
 import type { Id } from "../../convex/_generated/dataModel"
 import { convexErrorMessage } from "../lib/errors"
 import Icon from "./Icon"
+import { RecipeGridSkeleton } from "./LoadingSkeleton"
 import RecipeCard from "./RecipeCard"
 
 const PAGE = 24
@@ -197,7 +198,7 @@ export default function RecipeList({
         </p>
       )}
       {result === undefined ? (
-        <p role="status">Učitavanje recepata…</p>
+        <RecipeGridSkeleton />
       ) : result.items.length === 0 ? (
         <div className="panel empty">
           <Icon name="leaf" size={50} />
