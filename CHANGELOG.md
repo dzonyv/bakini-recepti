@@ -8,6 +8,8 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
+- AI nacrt recepta u Clerk + Convex verziji: diktiranje ili kucanje celog recepta, od kog besplatni OpenRouter model pravi nacrt za proveru u formi (samo sastojci i kategorije iz kataloga, upozorenja za ono što treba dopuniti), uz kvote po članu i dnevno; diktiranje opisa i koraka. Tekst koji nije recept ne stiže do modela. Kategorija se prepoznaje i kada model vrati njen naziv ili blizak oblik („Desert” → Deserti).
+
 - Ostava u Clerk + Convex verziji: ekran „Ostava” za sastojke koje član ima kod kuće (privatno, bez količina) i predlozi recepata po udelu sastojaka koje već ima, sa spiskom onoga što nedostaje. Obrisan sastojak iz kataloga nestaje i iz ostava.
 
 - Fotografije recepata u Clerk + Convex verziji: izbor, pregled, zamena i uklanjanje u formi; browser pre slanja uklanja EXIF i GPS podatke, ispravlja orijentaciju i smanjuje velike fotografije; neuspelo slanje fotografije ne gubi sačuvan recept. Demo recepti dobijaju svoje fotografije (`pnpm convex:seed`). Napuštena otpremanja se brišu jednom dnevno.

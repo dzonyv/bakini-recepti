@@ -64,6 +64,14 @@ export default defineSchema({
     .index("by_prep_time", ["prepTimeMinutes"])
     .index("by_category_prep_time", ["categoryId", "prepTimeMinutes"]),
 
+  // One row per AI draft request, for the per-member and global quotas (kept two days).
+  aiUsage: defineTable({
+    userId: v.id("users"),
+    at: v.number(),
+  })
+    .index("by_user_at", ["userId", "at"])
+    .index("by_at", ["at"]),
+
   // Ingredients a member has at home: presence only, no quantities. Private to each member.
   pantry: defineTable({
     userId: v.id("users"),

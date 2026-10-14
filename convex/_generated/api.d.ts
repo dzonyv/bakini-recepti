@@ -9,6 +9,7 @@
  */
 
 import type * as adminUsers from "../adminUsers.js";
+import type * as aiDrafts from "../aiDrafts.js";
 import type * as catalogAdmin from "../catalogAdmin.js";
 import type * as categories from "../categories.js";
 import type * as crons from "../crons.js";
@@ -16,6 +17,7 @@ import type * as favorites from "../favorites.js";
 import type * as images from "../images.js";
 import type * as ingredients from "../ingredients.js";
 import type * as lib_access from "../lib/access.js";
+import type * as lib_aiDraft from "../lib/aiDraft.js";
 import type * as lib_normalize from "../lib/normalize.js";
 import type * as lib_recipeInput from "../lib/recipeInput.js";
 import type * as pantry from "../pantry.js";
@@ -31,6 +33,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   adminUsers: typeof adminUsers;
+  aiDrafts: typeof aiDrafts;
   catalogAdmin: typeof catalogAdmin;
   categories: typeof categories;
   crons: typeof crons;
@@ -38,6 +41,7 @@ declare const fullApi: ApiFromModules<{
   images: typeof images;
   ingredients: typeof ingredients;
   "lib/access": typeof lib_access;
+  "lib/aiDraft": typeof lib_aiDraft;
   "lib/normalize": typeof lib_normalize;
   "lib/recipeInput": typeof lib_recipeInput;
   pantry: typeof pantry;
