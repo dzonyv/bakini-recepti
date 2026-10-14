@@ -36,7 +36,15 @@ vi.mock("convex/react", () => ({
     mutations[getFunctionName(reference as never)] ?? (() => Promise.resolve("user-id")),
 }))
 
-vi.mock("@clerk/react", () => ({ UserButton: () => <span>korisnički meni</span> }))
+const clerk = { openUserProfile: vi.fn(), signOut: vi.fn(() => Promise.resolve()) }
+
+const clerkUser: { user: { hasImage: boolean; imageUrl: string } | null } = { user: null }
+
+vi.mock("@clerk/react", () => ({
+  UserButton: () => <span>korisnički meni</span>,
+  useClerk: () => clerk,
+  useUser: () => clerkUser,
+}))
 
 // jsdom has no canvas: tests choose what photo preparation returns.
 vi.mock("./lib/prepareImage", () => ({
@@ -774,6 +782,63 @@ describe("AI draft and dictation", () => {
     )
 
     expect(screen.getByLabelText("Opis")).toHaveValue("Porodični recept. Kuva se dugo na tihoj vatri.")
+  })
+})
+
+describe("account menu", () => {
+  beforeEach(() => {
+    results["users:me"] = { displayName: "Nikola Vlačić", email: "nikola@example.test", status: "ACTIVE", role: "ADMIN" }
+    results["adminUsers:list"] = { activeAdmins: 1, maxActiveAdmins: 2, pending: 2, users: [] }
+    clerkUser.user = null
+  })
+
+  it("shows the greeting and initials in the app's colors instead of Clerk's avatar", () => {
+    render(<SignedInApp />)
+
+    expect(screen.getByText("Zdravo, Nikola Vlačić")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Moj nalog: Nikola Vlačić" })).toHaveTextContent("NV")
+    expect(screen.queryByText("korisnički meni")).not.toBeInTheDocument()
+  })
+
+  it("uses the member's own photo when there is one", () => {
+    clerkUser.user = { hasImage: true, imageUrl: "https://img.example.test/me.jpg" }
+
+    const { container } = render(<SignedInApp />)
+
+    expect(container.querySelector(".account-avatar img")).toHaveAttribute("src", "https://img.example.test/me.jpg")
+  })
+
+  it("opens account settings, administration and sign-out from the menu", async () => {
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Moj nalog: Nikola Vlačić" }))
+    expect(screen.getByRole("menu")).toHaveTextContent("nikola@example.test")
+
+    await user.click(screen.getByRole("menuitem", { name: "Ime, slika i lozinka" }))
+    expect(clerk.openUserProfile).toHaveBeenCalled()
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Moj nalog: Nikola Vlačić" }))
+    await user.click(screen.getByRole("menuitem", { name: /Administracija/ }))
+    expect(await screen.findByRole("heading", { name: "Administracija" })).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Moj nalog: Nikola Vlačić" }))
+    await user.click(screen.getByRole("menuitem", { name: "Odjavi se" }))
+    expect(clerk.signOut).toHaveBeenCalled()
+  })
+
+  it("closes with Escape and hides administration from members", async () => {
+    results["users:me"] = { displayName: "Mira", email: "mira@example.test", status: "ACTIVE", role: "USER" }
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Moj nalog: Mira" }))
+    expect(screen.getByRole("button", { name: "Moj nalog: Mira" })).toHaveTextContent("M")
+    expect(screen.queryByRole("menuitem", { name: /Administracija/ })).not.toBeInTheDocument()
+
+    await user.keyboard("{Escape}")
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument()
   })
 })
 

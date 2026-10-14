@@ -12,6 +12,7 @@ import { lazy, Suspense, useEffect, useState, type ReactNode } from "react"
 
 import { api } from "../convex/_generated/api"
 import Icon from "./components/Icon"
+import AccountMenu from "./components/AccountMenu"
 import AppSkeleton, { ScreenLoading } from "./components/LoadingSkeleton"
 import QueryBoundary from "./components/QueryBoundary"
 import RecipeDetail from "./components/RecipeDetail"
@@ -173,8 +174,13 @@ export function SignedInApp() {
           <Icon name="leaf" size={25} />
           <span>BakiniRecepti</span>
         </button>
-        <span className="greeting">Zdravo, {me.displayName}</span>
-        <UserButton />
+        <AccountMenu
+          name={me.displayName}
+          email={me.email}
+          isAdmin={me.role === "ADMIN"}
+          pending={pending ?? 0}
+          onAdmin={() => setScreen({ kind: "admin" })}
+        />
       </header>
       <nav className="app-nav" aria-label="Glavna navigacija">
         <button
