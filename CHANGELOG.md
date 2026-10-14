@@ -8,6 +8,10 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
+- Favoriti u Clerk + Convex verziji: srce na kartici i u detalju recepta, poseban ekran „Omiljeni”, favoriti su privatni za svakog člana i nestaju sa obrisanim receptom.
+- Filteri po težini i vremenu pripreme (od–do) i sortiranje po vremenu dodavanja, vremenu pripreme i nazivu.
+- Trenutni ekran je deo adrese (`#/omiljeni`, `#/recept/<id>`…): refresh ostaje na istom ekranu, link vodi direktno na recept, a dugme „nazad” u browser-u radi; posle prijave otvara se traženi ekran.
+
 - Unos, izmena i brisanje recepata u Clerk + Convex verziji: izbor sastojaka iz kataloga sa pretragom bez dijakritika, decimalni zarez u količinama, pomeranje sastojaka i koraka, potvrda brisanja i zaštita od istovremenih izmena (poruka i učitavanje najnovije verzije). Menja i briše samo autor.
 
 ### Removed

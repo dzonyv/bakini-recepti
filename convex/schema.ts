@@ -57,5 +57,15 @@ export default defineSchema({
     version: v.number(),
   })
     .index("by_category", ["categoryId"])
-    .index("by_owner", ["ownerId"]),
+    .index("by_owner", ["ownerId"])
+    .index("by_prep_time", ["prepTimeMinutes"])
+    .index("by_category_prep_time", ["categoryId", "prepTimeMinutes"]),
+
+  // One row per member and favorite recipe; favorites are private to each member.
+  favorites: defineTable({
+    userId: v.id("users"),
+    recipeId: v.id("recipes"),
+  })
+    .index("by_user_recipe", ["userId", "recipeId"])
+    .index("by_recipe", ["recipeId"]),
 })

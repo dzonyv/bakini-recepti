@@ -1,16 +1,28 @@
 import { v } from "convex/values"
 
 import type { Doc, Id } from "./_generated/dataModel"
-import { mutation, query } from "./_generated/server"
+import { mutation, query, type QueryCtx } from "./_generated/server"
 import { fail, requireUser } from "./lib/access"
 import { normalize } from "./lib/normalize"
 import { cleanRecipeInput, recipeInput } from "./lib/recipeInput"
+import { difficulty } from "./schema"
 
 const DEFAULT_LIMIT = 24
 const MAX_LIMIT = 100
 const MAX_QUERY_LENGTH = 100
+const MAX_PREP_TIME = 10080
+// Sorting by title happens in memory; the family collection stays far below this bound.
+const TITLE_SORT_SCAN = 2000
 
-function summary(recipe: Doc<"recipes">, category: Doc<"categories"> | undefined) {
+export const sortOrder = v.union(
+  v.literal("newest"),
+  v.literal("oldest"),
+  v.literal("quickest"),
+  v.literal("slowest"),
+  v.literal("title"),
+)
+
+function summary(recipe: Doc<"recipes">, category: Doc<"categories"> | undefined, isFavorite: boolean) {
   return {
     id: recipe._id,
     title: recipe.title,
@@ -20,42 +32,83 @@ function summary(recipe: Doc<"recipes">, category: Doc<"categories"> | undefined
     difficulty: recipe.difficulty,
     imageUrl: recipe.imageUrl,
     createdAt: recipe._creationTime,
+    isFavorite,
   }
 }
 
+async function favoriteIds(ctx: QueryCtx, userId: Id<"users">) {
+  const favorites = await ctx.db
+    .query("favorites")
+    .withIndex("by_user_recipe", (q) => q.eq("userId", userId))
+    .collect()
+  return new Set(favorites.map((favorite) => favorite.recipeId))
+}
+
+function prepTime(value: number | undefined, field: string) {
+  if (value !== undefined && (!Number.isInteger(value) || value < 1 || value > MAX_PREP_TIME))
+    fail("VALIDATION_FAILED", `${field} mora biti ceo broj od 1 do ${MAX_PREP_TIME}.`)
+  return value
+}
+
 /**
- * Newest recipes first, optionally narrowed to one category and a text query that matches the
- * title, category or any ingredient, ignoring case and diacritics. Reading stops as soon as one
- * more match than requested is found, so `hasMore` is cheap; the family catalog is small enough
- * that matching in the function beats a separately maintained search index.
+ * Recipes for the shared family collection, filtered by text (title, category or ingredient,
+ * ignoring case and diacritics), category, difficulty, preparation time and the caller's
+ * favorites. Time-based sorts read through indexes and stop as soon as one more match than
+ * requested is found, so `hasMore` is cheap; the title sort works in memory over a bounded scan.
  */
 export const list = query({
   args: {
     q: v.optional(v.string()),
     categorySlug: v.optional(v.string()),
+    difficulty: v.optional(difficulty),
+    minPrepTime: v.optional(v.number()),
+    maxPrepTime: v.optional(v.number()),
+    favoritesOnly: v.optional(v.boolean()),
+    sort: v.optional(sortOrder),
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    await requireUser(ctx)
+    const user = await requireUser(ctx)
     const limit = args.limit ?? DEFAULT_LIMIT
     if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT)
       fail("VALIDATION_FAILED", `Broj recepata mora biti između 1 i ${MAX_LIMIT}.`)
     const text = normalize(args.q ?? "")
     if (text.length > MAX_QUERY_LENGTH) fail("VALIDATION_FAILED", "Pretraga je predugačka.")
+    const minPrepTime = prepTime(args.minPrepTime, "Najkraće vreme")
+    const maxPrepTime = prepTime(args.maxPrepTime, "Najduže vreme")
+    if (minPrepTime !== undefined && maxPrepTime !== undefined && minPrepTime > maxPrepTime)
+      fail("VALIDATION_FAILED", "Najkraće vreme ne može biti veće od najdužeg.")
+    const sort = args.sort ?? "newest"
 
     const categories = new Map<Id<"categories">, Doc<"categories">>()
     for (const category of await ctx.db.query("categories").collect()) categories.set(category._id, category)
+    const favorites = await favoriteIds(ctx, user._id)
+    if (args.favoritesOnly && favorites.size === 0) return { items: [], hasMore: false }
 
-    let source
+    let categoryId: Id<"categories"> | undefined
     if (args.categorySlug) {
       const category = await ctx.db
         .query("categories")
         .withIndex("by_slug", (q) => q.eq("slug", args.categorySlug!))
         .unique()
       if (!category || !category.active) return { items: [], hasMore: false }
-      source = ctx.db.query("recipes").withIndex("by_category", (q) => q.eq("categoryId", category._id)).order("desc")
+      categoryId = category._id
+    }
+
+    const recipes = ctx.db.query("recipes")
+    let source
+    if (sort === "quickest" || sort === "slowest") {
+      const order = sort === "quickest" ? "asc" : "desc"
+      source = categoryId
+        ? recipes
+            .withIndex("by_category_prep_time", (q) => q.eq("categoryId", categoryId!))
+            .order(order)
+        : recipes.withIndex("by_prep_time").order(order)
     } else {
-      source = ctx.db.query("recipes").order("desc")
+      const order = sort === "oldest" ? "asc" : "desc"
+      source = categoryId
+        ? recipes.withIndex("by_category", (q) => q.eq("categoryId", categoryId!)).order(order)
+        : recipes.order(order)
     }
 
     const ingredientNames = new Map<Id<"ingredients">, string>()
@@ -64,19 +117,29 @@ export const list = query({
         ingredientNames.set(ingredient._id, ingredient.normalizedName.replace(/-/g, " "))
     }
     const matches = (recipe: Doc<"recipes">) =>
-      !text ||
-      normalize(recipe.title).includes(text) ||
-      normalize(categories.get(recipe.categoryId)?.name ?? "").includes(text) ||
-      recipe.ingredients.some((line) => (ingredientNames.get(line.ingredientId) ?? "").includes(text))
+      (!args.difficulty || recipe.difficulty === args.difficulty) &&
+      (minPrepTime === undefined || recipe.prepTimeMinutes >= minPrepTime) &&
+      (maxPrepTime === undefined || recipe.prepTimeMinutes <= maxPrepTime) &&
+      (!args.favoritesOnly || favorites.has(recipe._id)) &&
+      (!text ||
+        normalize(recipe.title).includes(text) ||
+        normalize(categories.get(recipe.categoryId)?.name ?? "").includes(text) ||
+        recipe.ingredients.some((line) => (ingredientNames.get(line.ingredientId) ?? "").includes(text)))
 
     const found: Doc<"recipes">[] = []
+    // A title sort needs every match before ordering; other sorts stop after one extra match.
+    const stopAt = sort === "title" ? TITLE_SORT_SCAN : limit + 1
     for await (const recipe of source) {
       if (!matches(recipe)) continue
       found.push(recipe)
-      if (found.length > limit) break
+      if (found.length >= stopAt) break
     }
+    if (sort === "title") found.sort((left, right) => left.title.localeCompare(right.title, "sr-Latn"))
+
     return {
-      items: found.slice(0, limit).map((recipe) => summary(recipe, categories.get(recipe.categoryId))),
+      items: found
+        .slice(0, limit)
+        .map((recipe) => summary(recipe, categories.get(recipe.categoryId), favorites.has(recipe._id))),
       hasMore: found.length > limit,
     }
   },
@@ -91,7 +154,14 @@ export const get = query({
     const recipe = id && (await ctx.db.get(id))
     if (!recipe) fail("NOT_FOUND", "Recept ne postoji.")
 
-    const [category, owner] = await Promise.all([ctx.db.get(recipe.categoryId), ctx.db.get(recipe.ownerId)])
+    const [category, owner, favorite] = await Promise.all([
+      ctx.db.get(recipe.categoryId),
+      ctx.db.get(recipe.ownerId),
+      ctx.db
+        .query("favorites")
+        .withIndex("by_user_recipe", (q) => q.eq("userId", user._id).eq("recipeId", recipe._id))
+        .unique(),
+    ])
     const ingredients = await Promise.all(
       recipe.ingredients.map(async (line, index) => {
         const ingredient = await ctx.db.get(line.ingredientId)
@@ -106,7 +176,7 @@ export const get = query({
       }),
     )
     return {
-      ...summary(recipe, category ?? undefined),
+      ...summary(recipe, category ?? undefined, favorite !== null),
       description: recipe.description,
       ownerName: owner?.displayName ?? null,
       canEdit: recipe.ownerId === user._id,
@@ -151,6 +221,12 @@ export const remove = mutation({
     const user = await requireUser(ctx)
     const current = await ctx.db.get(args.id)
     if (!current || current.ownerId !== user._id) fail("NOT_FOUND", "Recept ne postoji.")
+    // Favorites of every member point at this recipe; remove them with it.
+    const favorites = await ctx.db
+      .query("favorites")
+      .withIndex("by_recipe", (q) => q.eq("recipeId", args.id))
+      .collect()
+    for (const favorite of favorites) await ctx.db.delete(favorite._id)
     await ctx.db.delete(args.id)
   },
 })

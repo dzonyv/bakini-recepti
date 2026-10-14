@@ -23,11 +23,27 @@ export default function RecipeDetail({
 
   const remove = useMutation(api.recipes.remove)
 
+  const setFavorite = useMutation(api.favorites.set)
+
   const [confirming, setConfirming] = useState(false)
 
   const [busy, setBusy] = useState(false)
 
   const [error, setError] = useState("")
+
+  async function toggleFavorite(favorite: boolean) {
+    setBusy(true)
+
+    setError("")
+
+    try {
+      await setFavorite({ recipeId: id as Id<"recipes">, favorite })
+    } catch (failure) {
+      setError(convexErrorMessage(failure))
+    } finally {
+      setBusy(false)
+    }
+  }
 
   async function confirmDelete() {
     setBusy(true)
@@ -72,20 +88,31 @@ export default function RecipeDetail({
           {recipe.description && (
             <p className="pre-wrap">{recipe.description}</p>
           )}
-          {recipe.canEdit && (
-            <div className="actions">
-              <button type="button" disabled={busy} onClick={onEdit}>
-                Izmeni recept
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => setConfirming(true)}
-              >
-                Obriši recept
-              </button>
-            </div>
-          )}
+          <div className="actions">
+            <button
+              type="button"
+              disabled={busy}
+              aria-pressed={recipe.isFavorite}
+              onClick={() => void toggleFavorite(!recipe.isFavorite)}
+            >
+              <Icon name="heart" size={19} filled={recipe.isFavorite} />
+              {recipe.isFavorite ? "Ukloni iz omiljenih" : "Dodaj u omiljene"}
+            </button>
+            {recipe.canEdit && (
+              <>
+                <button type="button" disabled={busy} onClick={onEdit}>
+                  Izmeni recept
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setConfirming(true)}
+                >
+                  Obriši recept
+                </button>
+              </>
+            )}
+          </div>
           {confirming && (
             <div
               className="notice confirm-dialog"

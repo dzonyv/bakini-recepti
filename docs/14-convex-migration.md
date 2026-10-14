@@ -1,7 +1,7 @@
 # Clerk + Convex: arhitektura, postavljanje i faze
 
-Status: implementirani su prijava, lista i prikaz recepta (vertikalni presek) i **unos,
-izmena i brisanje recepata**. Ostale celine su predlog i još nisu implementirane. Odluka je zabeležena u
+Status: implementirani su prijava, lista i prikaz recepta (vertikalni presek), unos, izmena
+i brisanje recepata i **favoriti sa filterima i sortiranjem**. Ostale celine su predlog i još nisu implementirane. Odluka je zabeležena u
 [ADR 0015](adr/0015-clerk-convex-migration.md). Prethodna Spring Boot verzija je u grani
 `spring-boot` (tag `spring-boot-v1`); ekrani koji tek treba da se prenesu (forma, ostava,
 admin, AI) mogu se pogledati tamo, npr. `git show spring-boot:src/components/RecipeForm.tsx`.
@@ -24,6 +24,14 @@ admin, AI) mogu se pogledati tamo, npr. `git show spring-boot:src/components/Rec
   verzija umesto tihog prepisivanja. Validacija (dužine, opsezi, količine sa najviše tri
   decimale, aktivna kategorija) je u `convex/lib/recipeInput.ts`, sa istim granicama kao Spring
   verzija; forma prihvata i decimalni zarez (`0,5`).
+- Favoriti su privatni za svakog člana (`favorites` tabela) i brišu se zajedno sa receptom.
+  Lista filtrira po kategoriji, težini, vremenu pripreme (od–do) i favoritima i sortira po
+  vremenu dodavanja, vremenu pripreme (preko indeksa) ili nazivu (abecedno, u memoriji, do 2000
+  recepata).
+- Ekran je u hash delu adrese (`#/`, `#/omiljeni`, `#/novi-recept`, `#/recept/<id>`,
+  `#/recept/<id>/izmena`; `src/lib/route.ts`), pa refresh i linkovi otvaraju isti ekran bez
+  podešavanja servera. Clerk-ova forma za prijavu koristi isti hash za svoje korake, zato se
+  traženi ekran pamti pre prijave i otvara posle nje.
 - Pretraga ignoriše velika/mala slova i dijakritike (`čorba` = `corba`, `đ` = `dj`) i traži po
   nazivu, kategoriji i sastojcima.
 
@@ -85,7 +93,6 @@ Nalozi i ključevi su tvoji; ništa od ovoga ne ide u git (`.env.local` je ignor
 
 | Faza | Procena |
 |---|---|
-| Favoriti, filteri po težini i vremenu, sortiranje | 1–2 dana |
 | Katalog i admin katalog | 1 dan |
 | Admin korisnici: odobravanje, uloge, ban u UI | 1,5–2 dana |
 | Slike u Convex storage-u (uključujući demo slike) | 1 dan |

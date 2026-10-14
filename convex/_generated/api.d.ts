@@ -9,6 +9,7 @@
  */
 
 import type * as categories from "../categories.js";
+import type * as favorites from "../favorites.js";
 import type * as ingredients from "../ingredients.js";
 import type * as lib_access from "../lib/access.js";
 import type * as lib_normalize from "../lib/normalize.js";
@@ -25,6 +26,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   categories: typeof categories;
+  favorites: typeof favorites;
   ingredients: typeof ingredients;
   "lib/access": typeof lib_access;
   "lib/normalize": typeof lib_normalize;

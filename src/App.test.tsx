@@ -12,9 +12,13 @@ const results: Record<string, unknown> = {}
 
 const mutations: Record<string, ReturnType<typeof vi.fn>> = {}
 
+// Last arguments each query was called with, to check what filters reach the server.
+const queryArgs: Record<string, unknown> = {}
+
 vi.mock("convex/react", () => ({
   useQuery: (reference: unknown, args?: { id?: string }) => {
     const name = getFunctionName(reference as never)
+    queryArgs[name] = args
     const value = results[name === "recipes:get" ? `recipes:get:${args?.id}` : name]
     if (value instanceof Error) throw value
     return value
@@ -34,11 +38,13 @@ const summary = {
   difficulty: "EASY",
   imageUrl: null,
   createdAt: 1,
+  isFavorite: false,
 }
 
 beforeEach(() => {
   for (const key of Object.keys(results)) delete results[key]
   for (const key of Object.keys(mutations)) delete mutations[key]
+  for (const key of Object.keys(queryArgs)) delete queryArgs[key]
   results["categories:list"] = [summary.category]
   results["recipes:list"] = { items: [summary], hasMore: false }
 })
@@ -210,6 +216,125 @@ describe("recipe editing", () => {
 
     expect(screen.queryByRole("button", { name: "Izmeni recept" })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Obriši recept" })).not.toBeInTheDocument()
+  })
+})
+
+describe("favorites and filters", () => {
+  beforeEach(() => {
+    results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }
+  })
+
+  it("toggles a favorite from the recipe card", async () => {
+    const setFavorite = vi.fn(() => Promise.resolve(true))
+    mutations["favorites:set"] = setFavorite
+
+    render(<SignedInApp />)
+    await userEvent.click(screen.getByRole("button", { name: "Dodaj u omiljene: Prebranac iz rerne" }))
+
+    expect(setFavorite).toHaveBeenCalledWith({ recipeId: "r1", favorite: true })
+  })
+
+  it("sends difficulty, time range and sort to the server and ignores a reversed range", async () => {
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.selectOptions(screen.getByLabelText("Težina"), "MEDIUM")
+    await user.type(screen.getByLabelText("Od minuta"), "60")
+    await user.type(screen.getByLabelText("Do minuta"), "120")
+    await user.selectOptions(screen.getByLabelText("Redosled"), "title")
+
+    expect(queryArgs["recipes:list"]).toMatchObject({
+      difficulty: "MEDIUM",
+      minPrepTime: 60,
+      maxPrepTime: 120,
+      sort: "title",
+      limit: 24,
+    })
+
+    await user.clear(screen.getByLabelText("Do minuta"))
+    await user.type(screen.getByLabelText("Do minuta"), "30")
+
+    expect(screen.getByText(/se vreme ne filtrira/)).toBeInTheDocument()
+    expect(queryArgs["recipes:list"]).toMatchObject({ minPrepTime: undefined, maxPrepTime: undefined })
+  })
+
+  it("shows favorites on their own screen and returns there from a recipe", async () => {
+    results["recipes:get:r1"] = {
+      ...summary,
+      isFavorite: true,
+      description: null,
+      ownerName: "Bakina kuhinja",
+      canEdit: false,
+      version: 0,
+      ingredients: [],
+      steps: [],
+    }
+    const setFavorite = vi.fn(() => Promise.resolve(false))
+    mutations["favorites:set"] = setFavorite
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Omiljeni" }))
+    expect(screen.getByRole("heading", { name: "Omiljeni recepti" })).toBeInTheDocument()
+    expect(queryArgs["recipes:list"]).toMatchObject({ favoritesOnly: true })
+
+    await user.click(screen.getByRole("button", { name: "Prebranac iz rerne" }))
+    await user.click(screen.getByRole("button", { name: "Ukloni iz omiljenih" }))
+    expect(setFavorite).toHaveBeenCalledWith({ recipeId: "r1", favorite: false })
+
+    await user.click(screen.getByRole("button", { name: "Nazad" }))
+    expect(screen.getByRole("heading", { name: "Omiljeni recepti" })).toBeInTheDocument()
+  })
+
+  it("explains an empty favorites list", async () => {
+    results["recipes:list"] = { items: [], hasMore: false }
+
+    render(<SignedInApp />)
+    await userEvent.click(screen.getByRole("button", { name: "Omiljeni" }))
+
+    expect(screen.getByText("Još nema omiljenih")).toBeInTheDocument()
+  })
+})
+
+describe("screen in the URL", () => {
+  beforeEach(() => {
+    results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }
+    results["recipes:get:r1"] = {
+      ...summary,
+      description: null,
+      ownerName: "Bakina kuhinja",
+      canEdit: false,
+      version: 0,
+      ingredients: [],
+      steps: [],
+    }
+  })
+
+  it("reopens the same screen after a refresh", () => {
+    window.history.replaceState(null, "", "/#/omiljeni")
+
+    render(<SignedInApp />)
+
+    expect(screen.getByRole("heading", { name: "Omiljeni recepti" })).toBeInTheDocument()
+  })
+
+  it("opens a recipe link directly", () => {
+    window.history.replaceState(null, "", "/#/recept/r1")
+
+    render(<SignedInApp />)
+
+    expect(screen.getByRole("heading", { name: "Prebranac iz rerne" })).toBeInTheDocument()
+  })
+
+  it("writes navigation to the URL and follows the browser back button", async () => {
+    render(<SignedInApp />)
+    await userEvent.click(screen.getByRole("button", { name: "Prebranac iz rerne" }))
+    expect(window.location.hash).toBe("#/recept/r1")
+
+    window.history.replaceState(null, "", "/#/")
+    window.dispatchEvent(new PopStateEvent("popstate"))
+
+    expect(await screen.findByRole("heading", { name: /Vaši recepti/ })).toBeInTheDocument()
   })
 })
 
