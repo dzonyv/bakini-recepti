@@ -27,6 +27,15 @@ This is the canonical project structure. Start with task-relevant files below. O
 - `vite.config.ts` - Vite configuration with React, Tailwind CSS v4, and Figma Make plugins plus the `@` alias for `src`
 - `.mise.toml` - Toolchain versions for Node.js and pnpm
 
+## Clerk + Convex migration (in progress)
+
+The app is moving from the Spring Boot backend to Clerk (auth) + Convex (database and
+server functions), see `docs/14-convex-migration.md` and ADR 0015. `convex/` holds the schema
+and functions (tests: `convex/*.test.ts` via `convex-test`); `src/convex/` holds the Convex
+frontend, enabled when `VITE_CONVEX_URL` and `VITE_CLERK_PUBLISHABLE_KEY` are set. Commit
+`convex/_generated/`. Every family-data function must call `requireUser` from
+`convex/lib/access.ts`. Until the migration finishes, keep the Spring Boot version working.
+
 ## Dependencies
 
 - Runtime: React 19 and React DOM 19

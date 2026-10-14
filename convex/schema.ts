@@ -1,0 +1,61 @@
+import { defineSchema, defineTable } from "convex/server"
+import { v } from "convex/values"
+
+export const role = v.union(v.literal("USER"), v.literal("ADMIN"))
+
+// PENDING accounts wait for an administrator; DISABLED accounts are banned or system-owned.
+export const status = v.union(v.literal("ACTIVE"), v.literal("PENDING"), v.literal("DISABLED"))
+
+export const difficulty = v.union(v.literal("EASY"), v.literal("MEDIUM"), v.literal("HARD"))
+
+export const recipeIngredient = v.object({
+  ingredientId: v.id("ingredients"),
+  quantity: v.union(v.number(), v.null()),
+  unit: v.union(v.string(), v.null()),
+  note: v.union(v.string(), v.null()),
+})
+
+export default defineSchema({
+  users: defineTable({
+    // Clerk identity of the account; system accounts (seed data) use a "seed:" prefix.
+    tokenIdentifier: v.string(),
+    email: v.string(),
+    displayName: v.string(),
+    role,
+    status,
+  })
+    .index("by_token", ["tokenIdentifier"])
+    .index("by_role_status", ["role", "status"]),
+
+  categories: defineTable({
+    name: v.string(),
+    slug: v.string(),
+    displayOrder: v.number(),
+    active: v.boolean(),
+  })
+    .index("by_slug", ["slug"])
+    .index("by_display_order", ["displayOrder"]),
+
+  ingredients: defineTable({
+    name: v.string(),
+    normalizedName: v.string(),
+  }).index("by_normalized_name", ["normalizedName"]),
+
+  // Steps and ingredient lines live inside the recipe document: they are always read and
+  // replaced together, so one document keeps edits atomic without join tables.
+  recipes: defineTable({
+    ownerId: v.id("users"),
+    categoryId: v.id("categories"),
+    title: v.string(),
+    description: v.union(v.string(), v.null()),
+    prepTimeMinutes: v.number(),
+    servings: v.number(),
+    difficulty,
+    imageUrl: v.union(v.string(), v.null()),
+    ingredients: v.array(recipeIngredient),
+    steps: v.array(v.string()),
+    version: v.number(),
+  })
+    .index("by_category", ["categoryId"])
+    .index("by_owner", ["ownerId"]),
+})

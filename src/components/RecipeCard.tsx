@@ -21,13 +21,21 @@ export default function RecipeCard({
 
   busy,
 }: {
-  recipe: RecipeSummary
+  // Structural, so the Convex data layer (string ids, no favorites yet) can reuse the card.
+  recipe: Pick<
+    RecipeSummary,
+    "title" | "imageUrl" | "prepTimeMinutes" | "servings" | "difficulty"
+  > & {
+    category: { name: string } | null
+
+    isFavorite?: boolean
+  }
 
   onOpen: () => void
 
-  onFavorite: () => void
+  onFavorite?: () => void
 
-  busy: boolean
+  busy?: boolean
 }) {
   return (
     <article className="recipe-card">
@@ -38,21 +46,26 @@ export default function RecipeCard({
           className="recipe-image"
           decorative
         />
-        <span className="category-badge">{recipe.category.name}</span>
-        <button
-          className="heart"
-          disabled={busy}
-          onClick={onFavorite}
-          aria-label={`${
-            recipe.isFavorite ? "Ukloni iz omiljenih" : "Dodaj u omiljene"
-          }: ${recipe.title}`}
-          aria-pressed={recipe.isFavorite}
-        >
-          <Icon name="heart" size={21} filled={recipe.isFavorite} />
-        </button>
+        {recipe.category && (
+          <span className="category-badge">{recipe.category.name}</span>
+        )}
+        {onFavorite && (
+          <button
+            type="button"
+            className="heart"
+            disabled={busy}
+            onClick={onFavorite}
+            aria-label={`${
+              recipe.isFavorite ? "Ukloni iz omiljenih" : "Dodaj u omiljene"
+            }: ${recipe.title}`}
+            aria-pressed={!!recipe.isFavorite}
+          >
+            <Icon name="heart" size={21} filled={!!recipe.isFavorite} />
+          </button>
+        )}
       </div>
       <div className="card-content">
-        <button className="recipe-title" onClick={onOpen}>
+        <button type="button" className="recipe-title" onClick={onOpen}>
           {recipe.title}
         </button>
         <div className="recipe-meta">

@@ -22,6 +22,12 @@ Početna analiza opisuje istorijsko stanje prototipa, a ne trenutnu implementaci
 redosled buduće implementacije nalazi se u
 [`docs/11-implementation-plan.md`](docs/11-implementation-plan.md).
 
+## Clerk + Convex verzija (u izradi)
+
+Aplikacija prelazi na Clerk (nalozi) i Convex (baza i serverske funkcije) radi hostinga bez
+servera. Vertikalni presek (prijava, lista i prikaz recepta) je spreman; postavljanje i
+preostale faze su opisani u [`docs/14-convex-migration.md`](docs/14-convex-migration.md).
+
 ## Slike i AI konfiguracija
 
 Upload zahteva privatni S3 kompatibilni bucket. Primer promenljivih (vrednosti su placeholder-i):

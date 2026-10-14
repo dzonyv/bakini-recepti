@@ -1,0 +1,91 @@
+# Prelazak na Clerk + Convex
+
+Status: **vertikalni presek implementiran** (prijava, lista i prikaz recepta). Ostale celine
+su predlog i još nisu implementirane. Odluka je zabeležena u
+[ADR 0015](adr/0015-clerk-convex-migration.md).
+
+## Kako radi
+
+- `convex/` sadrži šemu i serverske funkcije (TypeScript). Convex ih hostuje; poseban backend
+  server ne postoji.
+- Clerk vodi naloge, prijavu, verifikaciju email-a i reset lozinke. Convex proverava Clerk
+  token u svakoj funkciji (`ctx.auth.getUserIdentity()`).
+- Aplikacioni nalog (`users` tabela) nastaje pri prvoj prijavi sa statusom `PENDING`. Recepte
+  vidi tek nalog koji administrator odobri (`ACTIVE`). Nalog čija je **verifikovana** adresa
+  jednaka `ADMIN_EMAIL` automatski postaje aktivan administrator (najviše dva aktivna).
+- Frontend bira verziju pri pokretanju: ako su postavljeni `VITE_CONVEX_URL` i
+  `VITE_CLERK_PUBLISHABLE_KEY`, učitava se Convex verzija (`src/convex/`), inače postojeća
+  aplikacija sa Spring Boot backend-om. Svaka verzija se učitava zasebno, pa Java build ne nosi
+  Clerk i Convex kod.
+- Clerk-ov srpski prevod (`sr-RS`) meša ćirilicu i latinicu; aplikacija ga preslovljava u
+  latinicu (`src/convex/latin.ts`).
+- Pretraga ignoriše velika/mala slova i dijakritike (`čorba` = `corba`, `đ` = `dj`) i traži po
+  nazivu, kategoriji i sastojcima.
+
+## Postavljanje (jednom, lokalno)
+
+Nalozi i ključevi su tvoji; ništa od ovoga ne ide u git (`.env.local` je ignorisan).
+
+1. **Convex projekat.** U root folderu pokreni `pnpm convex:dev` (isto što i `npx convex dev`).
+   Prvi put otvara browser za prijavu, pravi projekat i upisuje `CONVEX_DEPLOYMENT` i
+   `VITE_CONVEX_URL` u `.env.local`. Ostavi ga da radi: prati promene u `convex/` i osvežava
+   `convex/_generated/` (ako se tu nešto promeni, to treba commit-ovati).
+2. **Clerk aplikacija.** Na clerk.com napravi aplikaciju sa prijavom preko email-a i lozinke.
+   - U Clerk dashboard-u uključi Convex integraciju (Integrations → Convex). Ona prikazuje
+     *Frontend API URL*.
+   - Za porodičnu upotrebu uključi registraciju samo uz poziv (u podešavanjima ograničenja
+     registracije; naziv opcije u dashboard-u može biti „Restricted” ili „Require invitations”).
+   - *Publishable key* upiši u `.env.local` kao `VITE_CLERK_PUBLISHABLE_KEY=pk_test_...`.
+   - Clerk-ov session token podrazumevano ne sadrži email ni ime, a Convex ih čita iz tokena.
+     U **Sessions → Customize session token** dodaj (bez toga niko ne postaje administrator):
+
+     ```json
+     {
+       "email": "{{user.primary_email_address}}",
+       "email_verified": "{{user.email_verified}}",
+       "name": "{{user.full_name}}"
+     }
+     ```
+3. **Convex promenljive** (vrednosti stoje samo na Convex deployment-u):
+
+   ```bash
+   npx convex env set CLERK_JWT_ISSUER_DOMAIN https://<tvoj-frontend-api>.clerk.accounts.dev
+   ```
+
+   ```bash
+   npx convex env set ADMIN_EMAIL tvoja-adresa@example.com
+   ```
+
+4. **Početni podaci:** `pnpm convex:seed` (6 kategorija, 32 sastojka, 3 demo recepta; može se
+   pokretati više puta).
+5. **Pokretanje:** uz `pnpm convex:dev` u drugom terminalu pokreni `pnpm dev` i prijavi se
+   adresom iz `ADMIN_EMAIL`.
+6. **Članovi porodice:** pozovi ih iz Clerk dashboard-a; posle prve prijave odobri nalog:
+
+   ```bash
+   npx convex run users:approveByEmail "{\"email\":\"clan@example.com\"}"
+   ```
+
+   (Admin ekran za odobravanje je sledeća faza.)
+
+## Testovi
+
+- `pnpm test` pokreće dva Vitest projekta: `web` (jsdom) i `convex` (`convex-test`, u memoriji,
+  bez Convex naloga).
+- `pnpm typecheck` proverava frontend i `convex/` (zaseban `convex/tsconfig.json`).
+- `convex/_generated/` je commit-ovan (Convex preporuka), pa testovi i typecheck rade i bez
+  povezanog projekta.
+
+## Preostale faze (predlog, nije implementirano)
+
+| Faza | Procena |
+|---|---|
+| Recepti: kreiranje, izmena, brisanje, validacija, verzija | 2–3 dana |
+| Favoriti, filteri po težini i vremenu, sortiranje | 1–2 dana |
+| Katalog i admin katalog | 1 dan |
+| Admin korisnici: odobravanje, uloge, ban u UI | 1,5–2 dana |
+| Slike u Convex storage-u (uključujući demo slike) | 1 dan |
+| Ostava i predlozi | 0,5–1 dan |
+| AI nacrt (Convex action, kvote u bazi) | 1–1,5 dan |
+| Produkcija: Convex prod, Clerk prod sa domenom, Vercel, backup izvoz | 1–2 dana |
+| Uklanjanje Spring Boot backend-a i ažuriranje `AGENTS.md`/CI | 1 dan |

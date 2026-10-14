@@ -48,6 +48,7 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
+- Vertikalni presek Clerk + Convex verzije (docs/14-convex-migration.md, ADR 0015): prijava preko Clerk-a sa srpskim prevodom u latinici, nalozi koji čekaju odobrenje administratora, lista recepata sa pretragom bez dijakritika i filterom po kategoriji, prikaz recepta. Uključuje se postavljanjem `VITE_CONVEX_URL` i `VITE_CLERK_PUBLISHABLE_KEY`; bez njih radi postojeća verzija.
 - Dodata početna administracija korisnika: bezbedan environment bootstrap prvog administratora, limit od dva aktivna administratora, međusobnu zaštitu admin naloga, pregled korisnika, dodela `USER`/`ADMIN` uloga i ban/reaktivacija regularnih naloga kroz zaštićeni API i UI.
 
 
