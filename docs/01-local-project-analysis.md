@@ -1,5 +1,9 @@
 # 01 — Analiza lokalnog projekta
 
+> **Istorijski dokument iz Spring Boot faze.** Važeći stek je Clerk + Convex
+> ([ADR 0015](adr/0015-clerk-convex-migration.md), [`14-convex-migration.md`](14-convex-migration.md)).
+> Spring Boot verzija je sačuvana u grani `spring-boot` i tagu `spring-boot-v1`.
+
 ## Obim i metod
 
 Analiza je sprovedena read-only pregledom projekta u `D:\ReceptiApp` pre bilo

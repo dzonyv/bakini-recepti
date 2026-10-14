@@ -6,6 +6,10 @@ Semantic Versioning nakon prvog release-a.
 
 ## [Unreleased]
 
+### Removed
+
+- Spring Boot backend, PostgreSQL/Flyway migracije, S3 konfiguracija, stari API klijent i Playwright e2e testovi uklonjeni su sa `main` grane; sačuvani su u grani `spring-boot` i tagu `spring-boot-v1`. Aplikacija na `main` radi isključivo sa Clerk-om i Convex-om.
+
 ### Security
 
 - Backend više nema podrazumevani profil ni ugrađen JWT secret: razvojni ključ postoji samo u `local` profilu (`mvnw spring-boot:run` ga i dalje bira automatski), pa pakovana aplikacija bez eksplicitnog profila ne startuje.
@@ -48,7 +52,7 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
-- Vertikalni presek Clerk + Convex verzije (docs/14-convex-migration.md, ADR 0015): prijava preko Clerk-a sa srpskim prevodom u latinici, nalozi koji čekaju odobrenje administratora, lista recepata sa pretragom bez dijakritika i filterom po kategoriji, prikaz recepta. Uključuje se postavljanjem `VITE_CONVEX_URL` i `VITE_CLERK_PUBLISHABLE_KEY`; bez njih radi postojeća verzija.
+- Vertikalni presek Clerk + Convex verzije (docs/14-convex-migration.md, ADR 0015): prijava preko Clerk-a sa srpskim prevodom u latinici, nalozi koji čekaju odobrenje administratora, lista recepata sa pretragom bez dijakritika i filterom po kategoriji, prikaz recepta. Podešava se preko `VITE_CONVEX_URL` i `VITE_CLERK_PUBLISHABLE_KEY` (docs/14-convex-migration.md).
 - Dodata početna administracija korisnika: bezbedan environment bootstrap prvog administratora, limit od dva aktivna administratora, međusobnu zaštitu admin naloga, pregled korisnika, dodela `USER`/`ADMIN` uloga i ban/reaktivacija regularnih naloga kroz zaštićeni API i UI.
 
 

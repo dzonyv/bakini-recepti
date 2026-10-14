@@ -1,8 +1,10 @@
-# Prelazak na Clerk + Convex
+# Clerk + Convex: arhitektura, postavljanje i faze
 
 Status: **vertikalni presek implementiran** (prijava, lista i prikaz recepta). Ostale celine
 su predlog i još nisu implementirane. Odluka je zabeležena u
-[ADR 0015](adr/0015-clerk-convex-migration.md).
+[ADR 0015](adr/0015-clerk-convex-migration.md). Prethodna Spring Boot verzija je u grani
+`spring-boot` (tag `spring-boot-v1`); ekrani koji tek treba da se prenesu (forma, ostava,
+admin, AI) mogu se pogledati tamo, npr. `git show spring-boot:src/components/RecipeForm.tsx`.
 
 ## Kako radi
 
@@ -13,12 +15,10 @@ su predlog i još nisu implementirane. Odluka je zabeležena u
 - Aplikacioni nalog (`users` tabela) nastaje pri prvoj prijavi sa statusom `PENDING`. Recepte
   vidi tek nalog koji administrator odobri (`ACTIVE`). Nalog čija je **verifikovana** adresa
   jednaka `ADMIN_EMAIL` automatski postaje aktivan administrator (najviše dva aktivna).
-- Frontend bira verziju pri pokretanju: ako su postavljeni `VITE_CONVEX_URL` i
-  `VITE_CLERK_PUBLISHABLE_KEY`, učitava se Convex verzija (`src/convex/`), inače postojeća
-  aplikacija sa Spring Boot backend-om. Svaka verzija se učitava zasebno, pa Java build ne nosi
-  Clerk i Convex kod.
+- Frontend (`src/`) traži `VITE_CONVEX_URL` i `VITE_CLERK_PUBLISHABLE_KEY`; bez njih prikazuje
+  poruku o nedostajućoj konfiguraciji.
 - Clerk-ov srpski prevod (`sr-RS`) meša ćirilicu i latinicu; aplikacija ga preslovljava u
-  latinicu (`src/convex/latin.ts`).
+  latinicu (`src/lib/latin.ts`).
 - Pretraga ignoriše velika/mala slova i dijakritike (`čorba` = `corba`, `đ` = `dj`) i traži po
   nazivu, kategoriji i sastojcima.
 
@@ -88,4 +88,6 @@ Nalozi i ključevi su tvoji; ništa od ovoga ne ide u git (`.env.local` je ignor
 | Ostava i predlozi | 0,5–1 dan |
 | AI nacrt (Convex action, kvote u bazi) | 1–1,5 dan |
 | Produkcija: Convex prod, Clerk prod sa domenom, Vercel, backup izvoz | 1–2 dana |
-| Uklanjanje Spring Boot backend-a i ažuriranje `AGENTS.md`/CI | 1 dan |
+
+Uklanjanje Spring Boot backend-a sa `main` grane i prelazak `AGENTS.md`, CI-ja i dokumentacije
+na Clerk + Convex je završeno.

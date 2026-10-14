@@ -2,14 +2,15 @@
 
 ## Pre početka
 
-1. Pročitati `README.md`, relevantne dokumente iz `docs/` i `AGENTS.md`.
+1. Pročitati `README.md`, `docs/14-convex-migration.md` i `AGENTS.md`.
 2. Proveriti da nema tajni u lokalnim `.env` fajlovima.
-3. Koristiti verzije alata iz `.mise.toml` kada je moguće.
+3. Koristiti verzije alata iz `.mise.toml` (Node 22, pnpm 11.19.0), iste kao u CI-ju.
 4. Otvoriti ili povezati GitHub issue za promenu koja nije trivijalna.
 
 ## Branch strategija
 
-- `main` je stabilna i zaštićena grana.
+- `main` je stabilna i zaštićena grana (Clerk + Convex verzija).
+- `spring-boot` čuva prethodnu Spring Boot verziju; ne razvija se dalje.
 - Funkcionalnosti: `feature/<kratak-opis>`.
 - Ispravke: `fix/<kratak-opis>`.
 - Dokumentacija: `docs/<kratak-opis>`.
@@ -22,17 +23,17 @@ Grane treba da budu kratkog veka i redovno usklađene sa `main`.
 Koristiti Conventional Commits:
 
 ```text
-feat(recipe): add recipe creation endpoint
-fix(search): handle blank ingredient query
-test(recipe): cover duplicate title validation
-docs(api): clarify pagination contract
-chore(ci): cache Maven dependencies
+feat(recipe): add recipe creation
+fix(search): ignore blank queries
+test(recipe): cover pending account access
+docs(convex): describe setup steps
+chore(ci): cache pnpm store
 ```
 
 Jedan commit treba da predstavlja jednu logičku promenu. Ne uključivati build
 artefakte, lokalne baze, IDE metadata ili tajne.
 
-## Frontend workflow
+## Workflow
 
 ```bash
 pnpm install --frozen-lockfile
@@ -42,30 +43,18 @@ pnpm test
 pnpm build
 ```
 
-CI pokreće typecheck, Vitest testove i build. Posle `pnpm format` proveriti da
-typecheck i dalje prolazi: trenutna `oxfmt` verzija ume da ukloni `;` iz inline
-tipova objekata (npr. `{ id: number; name: string }`), pa takve tipove pisati u
-više redova.
+CI pokreće audit zavisnosti, typecheck, testove i build. Posle `pnpm format` proveriti da
+typecheck i dalje prolazi: trenutna `oxfmt` verzija ume da ukloni `;` iz inline tipova
+objekata (npr. `{ id: number; name: string }`), pa takve tipove pisati u više redova.
 
-## Backend workflow
+## Convex pravila
 
-Integracioni testovi koriste PostgreSQL Testcontainers, pa Docker mora biti pokrenut:
-
-```bash
-cd backend
-./mvnw verify
-```
-
-Na Windows-u koristiti `mvnw.cmd verify`.
-
-Backend pravila:
-
-- REST entiteti se ne izlažu direktno; koristiti DTO i mapper sloj.
-- Poslovna pravila testirati u service layer-u.
-- API testirati preko MockMvc-a.
-- PostgreSQL ponašanje i migracije testirati Testcontainers-om.
-- Ne koristiti H2 kao jedini dokaz kompatibilnosti.
-- Svaka schema promena dobija novu Flyway migraciju.
+- Svaka funkcija sa porodičnim podacima počinje sa `requireUser` (`convex/lib/access.ts`).
+- Argumenti se proveravaju `v` validatorima, a poslovna ograničenja u handler-u.
+- Administrativne i održavačke funkcije su `internal*` i ne pozivaju se iz browser-a.
+- Svaka funkcija ima `convex-test` testove za uspeh, validaciju i kontrolu pristupa.
+- Posle promene šeme ili funkcija pokrenuti `pnpm convex:dev`, da se osveži
+  `convex/_generated/`, i commit-ovati te izmene.
 
 ## Pull Request
 
@@ -74,7 +63,7 @@ Pull Request mora:
 - imati jasan cilj i povezani issue kada postoji;
 - biti dovoljno mali za pouzdan review;
 - navesti testove i ručnu verifikaciju;
-- ažurirati API, database i korisničku dokumentaciju kada je relevantno;
+- ažurirati dokumentaciju i CHANGELOG kada je relevantno;
 - proći sve required CI checks;
 - ne sadržati tajne ili neočekivane generisane fajlove;
 - dobiti najmanje jedno odobrenje pre merge-a.
@@ -83,6 +72,5 @@ Preferiran je squash merge, pri čemu finalna poruka prati Conventional Commits.
 
 ## Definition of Done
 
-Promena je završena kada su implementacija, relevantni testovi, migracije,
-OpenAPI contract, dokumentacija i CI usklađeni, a svi poznati rizici ili namerna
-odlaganja eksplicitno zabeleženi.
+Promena je završena kada su implementacija, relevantni testovi, dokumentacija i CI
+usklađeni, a svi poznati rizici ili namerna odlaganja eksplicitno zabeleženi.

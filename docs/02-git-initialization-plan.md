@@ -1,5 +1,9 @@
 # 02 — Plan Git inicijalizacije
 
+> **Istorijski dokument iz Spring Boot faze.** Važeći stek je Clerk + Convex
+> ([ADR 0015](adr/0015-clerk-convex-migration.md), [`14-convex-migration.md`](14-convex-migration.md)).
+> Spring Boot verzija je sačuvana u grani `spring-boot` i tagu `spring-boot-v1`.
+
 ## Odluka
 
 Potrebno je izvršiti `git init`, jer `.git` trenutno ne postoji. Ovaj dokument

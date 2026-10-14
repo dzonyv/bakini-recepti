@@ -17,10 +17,11 @@ Closes #
 
 ## Provera
 
-- [ ] Frontend `pnpm build`
-- [ ] Backend `mvnw verify` (ako backend postoji i promenjen je)
+- [ ] `pnpm typecheck`
+- [ ] `pnpm test` (frontend i Convex funkcije)
+- [ ] `pnpm build`
+- [ ] `convex/_generated/` je osvežen (`pnpm convex:dev`) ako su se menjale funkcije ili šema
 - [ ] Relevantni ručni scenario
-- [ ] PostgreSQL/Testcontainers provera za persistence promene
 
 Komande i rezultati:
 
@@ -28,19 +29,19 @@ Komande i rezultati:
 
 ```
 
-## Contract i dokumentacija
+## Šema i dokumentacija
 
-- [ ] OpenAPI/API dokumentacija je usklađena ili nije primenljivo
-- [ ] Database dizajn i migracije su usklađeni ili nije primenljivo
+- [ ] Promena šeme je kompatibilna sa postojećim dokumentima ili ima plan migracije
+- [ ] `docs/14-convex-migration.md` / ADR su usklađeni ili nije primenljivo
 - [ ] CHANGELOG je ažuriran ili nije primenljivo
 
 ## Rizici
 
-<!-- Compatibility, security, migration ili deployment rizici. -->
+<!-- Kompatibilnost, bezbednost, migracija podataka ili deployment rizici. -->
 
 ## Checklist
 
 - [ ] Nema tajni, lokalnih `.env` fajlova ni build artefakata
-- [ ] Promena je dovoljno mala za review
+- [ ] Svaka funkcija sa porodičnim podacima koristi `requireUser`
 - [ ] Dodati su relevantni pozitivni i negativni testovi
 - [ ] Definition of Done je ispunjen

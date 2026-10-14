@@ -18,8 +18,8 @@ ovu veličinu sa velikom rezervom.
 - Convex preuzima bazu, serverske funkcije, skladište fajlova i zakazane poslove.
 - Vercel služi statički React build.
 - Prelazak ide u fazama, počev od vertikalnog preseka (prijava, lista i prikaz recepta).
-  Do završetka postojeća Spring Boot verzija ostaje u repozitorijumu i radi kada Convex
-  promenljive nisu postavljene.
+- Spring Boot verzija se ne razvija dalje: sačuvana je u grani `spring-boot` i tagu
+  `spring-boot-v1`, a `main` sadrži samo Clerk + Convex verziju.
 - Pristup podacima imaju samo odobreni nalozi: nov nalog je `PENDING`, administrator ga
   aktivira. Bootstrap administratora se oslanja na Clerk-ovu verifikaciju email adrese
   (`ADMIN_EMAIL`), čime nestaje rizik iz ADR 0014 da neko prvi registruje tuđu adresu.
@@ -38,4 +38,5 @@ ovu veličinu sa velikom rezervom.
 - Clerk produkcija traži sopstveni domen.
 - Obrada slika (EXIF, ponovno kodiranje) seli se u browser; server proverava tip i veličinu.
 - Stranice prelaze sa brojeva strana na „Učitaj još”.
-- `AGENTS.md`, CI i dokumentacija Spring Boot steka menjaju se kada se prelazak završi.
+- `AGENTS.md`, CI i dokumentacija na `main` opisuju Clerk + Convex; dokumenti iz Spring Boot
+  faze su označeni kao istorijski, a ADR-ovi 0001–0014 važe samo za granu `spring-boot`.

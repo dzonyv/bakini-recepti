@@ -1,5 +1,9 @@
 # 10 — GitHub workflow
 
+> **Istorijski dokument iz Spring Boot faze.** Važeći stek je Clerk + Convex
+> ([ADR 0015](adr/0015-clerk-convex-migration.md), [`14-convex-migration.md`](14-convex-migration.md)).
+> Spring Boot verzija je sačuvana u grani `spring-boot` i tagu `spring-boot-v1`.
+
 ## Repository i glavna grana
 
 Preporučeni repository: `bakini-recepti`.

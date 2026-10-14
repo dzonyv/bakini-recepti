@@ -2,11 +2,11 @@
 
 React + Vite + Tailwind CSS project running inside Figma Make.
 
-This repository is the planned **BakiniRecepti** application. The existing
-frontend remains in the repository root because the Figma Make and Vite setup
-depends on that layout. The Java/Spring Boot backend lives in `backend/` and
-contains authentication, shared recipes, favorites, catalogs, administration,
-AI drafts, pantry, and image metadata.
+**BakiniRecepti** is a family recipe app. Clerk handles accounts and sign-in; Convex holds the
+database, server functions and file storage; the static frontend is built with Vite. The
+frontend stays in the repository root because the Figma Make and Vite setup depends on that
+layout. The earlier Spring Boot version is preserved in the `spring-boot` branch and the
+`spring-boot-v1` tag; do not reintroduce it on `main`.
 
 ## Development Server
 
@@ -14,34 +14,37 @@ A Vite development server is **already running** on `$PORT` (default 8443). You 
 
 - Preview URL: The user can access the running app through the preview panel
 - Hot reload: Changes to source files are reflected immediately
+- Convex functions need `pnpm convex:dev` running (local or cloud deployment); it writes
+  `VITE_CONVEX_URL` to `.env.local`. Without Convex and Clerk settings the app shows a
+  configuration message.
 
 ## Project Structure
 
 This is the canonical project structure. Start with task-relevant files below. Only follow imports or inspect other files when required, when a documented path is missing, or when the repository contradicts this guide.
 
 - `src/main.tsx` - React entrypoint; imports `src/index.css` and mounts `src/App.tsx` into the `#root` element
-- `src/App.tsx` - Primary application component and the usual starting point for UI work
+- `src/App.tsx` - Clerk and Convex providers, sign-in, account status and screen switching
+- `src/components/` - UI components (recipe list, detail, card, image, error boundaries)
+- `src/lib/` - Browser helpers (Convex error messages, Serbian Latin Clerk localization, image shrinking)
 - `src/index.css` - Global CSS entrypoint and Tailwind CSS v4 import
+- `convex/schema.ts` - Convex tables, validators and indexes
+- `convex/*.ts` - Convex queries, mutations and seed data; `convex/lib/` holds shared server helpers
+- `convex/_generated/` - Generated Convex bindings; commit them, never edit by hand
 - `index.html` - Vite HTML shell containing the `#root` element and loading `src/main.tsx`
-- `package.json` - Project dependencies and the Vite build, development, preview, and formatting scripts
+- `package.json` - Dependencies and the Vite, Vitest, typecheck and Convex scripts
 - `vite.config.ts` - Vite configuration with React, Tailwind CSS v4, and Figma Make plugins plus the `@` alias for `src`
+- `vitest.config.ts` - Two test projects: `web` (jsdom) and `convex` (convex-test on edge-runtime)
 - `.mise.toml` - Toolchain versions for Node.js and pnpm
-
-## Clerk + Convex migration (in progress)
-
-The app is moving from the Spring Boot backend to Clerk (auth) + Convex (database and
-server functions), see `docs/14-convex-migration.md` and ADR 0015. `convex/` holds the schema
-and functions (tests: `convex/*.test.ts` via `convex-test`); `src/convex/` holds the Convex
-frontend, enabled when `VITE_CONVEX_URL` and `VITE_CLERK_PUBLISHABLE_KEY` are set. Commit
-`convex/_generated/`. Every family-data function must call `requireUser` from
-`convex/lib/access.ts`. Until the migration finishes, keep the Spring Boot version working.
+- `docs/14-convex-migration.md` - Architecture, setup steps and remaining migration phases
 
 ## Dependencies
 
-- Runtime: React 19 and React DOM 19
+- Runtime: React 19, React DOM 19, `convex`, `@clerk/react`, `@clerk/localizations`
 - Styling: Tailwind CSS v4 with the `@tailwindcss/vite` plugin
 - Build tooling: Vite 8, TypeScript 5.7, and `@vitejs/plugin-react`
+- Tests: Vitest, Testing Library, `convex-test`, `@edge-runtime/vm`
 - Formatting: oxfmt
+- Toolchain: Node 22 and pnpm 11.19.0 (`.mise.toml`); CI uses the same versions
 
 ## Styling
 
@@ -54,111 +57,90 @@ This project uses **Tailwind CSS v4** through the `@tailwindcss/vite` plugin con
 - Use double quotes for strings containing apostrophes (`"We're here to help"`), or escape them in single-quoted strings. An unescaped apostrophe in a single-quoted string breaks the build.
 - Ensure JSX tags are closed and braces are balanced.
 - Export components as default exports.
-
-## Planned Backend Stack
-
-- Java 21 LTS
-- Spring Boot, Spring Web, Spring Data JPA, Bean Validation
-- PostgreSQL and Flyway
-- Maven with Maven Wrapper
-- JUnit 5, Mockito, MockMvc, and Testcontainers
-- springdoc-openapi for generated API documentation
-
-The backend is a modular monolith organized by business capability, including
-`recipe`, `ingredient`, `category`, `user`, `auth`, `admin`, `ai`, `pantry`,
-`image`, and `common`.
+- Write object types on multiple lines: the current oxfmt removes `;` from single-line object
+  types such as `{ id: number; name: string }` and breaks the build.
+- UI text is Serbian in Latin script.
 
 ## Commands
 
-Frontend commands from the repository root:
+From the repository root:
 
 - Install: `pnpm install --frozen-lockfile`
-- Develop: `pnpm dev`
+- Develop: `pnpm dev` (frontend) and `pnpm convex:dev` (Convex functions)
+- Seed data: `pnpm convex:seed`
+- Typecheck: `pnpm typecheck` (frontend and `convex/`)
+- Test: `pnpm test`
 - Build: `pnpm build`
 - Format: `pnpm format`
 
-Backend commands, run from `backend/`:
-
-- Run: `cd backend && ./mvnw spring-boot:run`
-- Test: `cd backend && ./mvnw verify`
-- Unit tests only: `cd backend && ./mvnw test`
-
-On Windows, use `mvnw.cmd` instead of `./mvnw`.
-
 ## Coding Conventions
 
-- Keep frontend TypeScript strict and avoid `any` unless an integration
-  boundary requires it and the reason is documented.
-- In Java, use constructor injection, immutable DTOs where practical, and
-  package-private implementation details when public visibility is not needed.
-- Controllers validate and translate HTTP concerns; business rules belong in
-  services; repositories only handle persistence.
-- Never expose JPA entities directly from controllers. Use request/response
-  DTOs and explicit mappers.
-- Use `/api/v1` for public REST endpoints and RFC 9457-compatible Problem
-  Details for errors.
-- Keep transactions in the service layer. Read-only queries should use
-  `@Transactional(readOnly = true)` when appropriate.
+- Keep TypeScript strict and avoid `any` unless an integration boundary requires it and the
+  reason is documented.
+- Every Convex function that reads or writes family data starts with `requireUser` from
+  `convex/lib/access.ts`; only `ACTIVE` accounts get data. Enforce ownership in the function,
+  never in the UI alone.
+- Validate every public function's arguments with `v` validators and check business limits
+  (lengths, ranges) in the handler; report failures with `fail(code, message)` so the UI can
+  show the Serbian message.
+- Use `internalMutation`/`internalQuery` for administration or maintenance functions that the
+  browser must not call.
+- Keep queries bounded: use indexes, stop iterating once enough rows are found, and avoid
+  `collect()` on tables that grow with usage unless the size is known to stay small.
+- Normalize search text with `convex/lib/normalize.ts` (case- and diacritic-insensitive).
 
-## Database Migration Rules
+## Schema Rules
 
-- Every schema change requires a new immutable Flyway migration under
-  `backend/src/main/resources/db/migration/`.
-- Never edit an already-shared migration; add the next version instead.
-- Include constraints and indexes in migrations, not only in JPA annotations.
-- Migrations must be verified against PostgreSQL through Testcontainers.
-- Do not use `ddl-auto=create` or `update` outside disposable experiments;
-  planned application profiles use `validate`.
+- `convex/schema.ts` is the source of truth; schema changes deploy with `npx convex dev` or
+  `npx convex deploy`.
+- Changes that existing documents would violate (new required field, narrowed type) need a
+  migration plan: add the field as optional, backfill with an internal mutation, then make it
+  required.
+- Keep `convex/seed.ts` idempotent.
 
 ## Test Rules
 
-- Service business rules require unit tests.
-- Controllers require MockMvc tests covering success, validation failures, and
-  representative error responses.
-- Persistence and migrations require PostgreSQL Testcontainers tests; H2 is not
-  sufficient as the only database proof.
-- Authentication and authorization changes require both positive and negative
-  security tests.
+- Convex functions require `convex-test` tests covering success, validation failures and
+  access control (anonymous, unknown, pending and other users).
+- UI behavior requires Vitest + Testing Library tests; Convex hooks are mocked by function name.
+- Authentication and authorization changes require both positive and negative tests.
+- Tests must pass on Node 22 (CI); do not build test `Response` objects from jsdom `Blob`s.
 - A task is not complete while relevant tests or builds fail.
 
 ## Documentation Rules
 
-- Update `docs/06-api-specification.md` and `docs/openapi.yaml` when the API
-  contract changes.
-- Update `docs/07-database-design.md` and add an ADR when a durable data-model or
-  architectural decision changes.
+- Update `docs/14-convex-migration.md` when architecture, setup or the remaining phases change.
+- Add an ADR under `docs/adr/` when a durable data-model or architectural decision changes.
 - Record user-visible changes in `CHANGELOG.md` under `Unreleased`.
 - Clearly label proposals that have not yet been implemented.
+- Documents marked as historical describe the Spring Boot phase; do not update them.
 
 ## Git Convention
 
-- Use Conventional Commits, for example `feat(recipe): add recipe creation API`
-  or `docs(architecture): record Flyway decision`.
+- Use Conventional Commits, for example `feat(recipe): add recipe creation`
+  or `docs(architecture): record storage decision`.
 - Work on short-lived `feature/*`, `fix/*`, or `docs/*` branches and merge by
   Pull Request into `main`.
 - Do not commit secrets, generated build output, local databases, or `.env`
-  files.
+  files (`.env.local` holds Convex and Clerk settings).
 - Do not run `git commit`, `git push`, rewrite history, or create remote
   repositories unless the user explicitly authorizes that action.
 
 ## Security
 
-- Read credentials only from environment variables or an approved secret
-  manager. Examples must contain placeholders, never usable secrets.
-- Validate input at the API boundary and enforce ownership in the service or
-  authorization layer.
-- Restrict CORS to configured origins; never combine wildcard origins with
-  credentialed requests.
-- Avoid logging passwords, tokens, full authorization headers, or sensitive
-  personal data.
+- Secrets live in Convex environment variables (`npx convex env set`) or Clerk; only the
+  Clerk publishable key and Convex URL reach the browser. Examples must contain placeholders.
+- New accounts are `PENDING` until an administrator approves them; the administrator
+  bootstrap trusts only Clerk-verified e-mail addresses (`ADMIN_EMAIL`).
+- Never trust client-supplied user ids; derive the user from `ctx.auth`.
+- Avoid logging tokens, e-mail addresses or other personal data in Convex functions.
 
 ## Definition of Verified Work
 
 Before declaring an implementation task complete:
 
 1. Confirm only intended files changed.
-2. Run the relevant formatter and frontend build.
-3. Run backend `mvnw verify` when the backend exists.
-4. Check migrations on PostgreSQL/Testcontainers when persistence changed.
-5. Confirm the OpenAPI contract and documentation match behavior.
-6. Report commands run, results, assumptions, and any unverified risks.
+2. Run `pnpm typecheck`, `pnpm test` and `pnpm build`.
+3. Keep `convex/_generated/` in sync (run `pnpm convex:dev` when functions or the schema change).
+4. Confirm documentation matches behavior.
+5. Report commands run, results, assumptions, and any unverified risks.
