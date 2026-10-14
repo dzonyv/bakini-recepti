@@ -6,6 +6,10 @@ Semantic Versioning nakon prvog release-a.
 
 ## [Unreleased]
 
+### Changed
+
+- Brže učitavanje: forma (sa AI pomoćnikom i obradom fotografija), ostava i administracija učitavaju se tek kada se otvore, a React, Clerk i Convex su u zasebnim fajlovima koje browser pamti između novih verzija aplikacije. Umesto jednog fajla od 500 KB, aplikacija se učitava kao 22 KB sopstvenog koda i tri fajla biblioteka; ukupna veličina biblioteka je ista, ali se preuzimaju paralelno i keširaju.
+
 ### Added
 
 - AI nacrt recepta u Clerk + Convex verziji: diktiranje ili kucanje celog recepta, od kog besplatni OpenRouter model pravi nacrt za proveru u formi (samo sastojci i kategorije iz kataloga, upozorenja za ono što treba dopuniti), uz kvote po članu i dnevno; diktiranje opisa i koraka. Tekst koji nije recept ne stiže do modela. Kategorija se prepoznaje i kada model vrati njen naziv ili blizak oblik („Desert” → Deserti).

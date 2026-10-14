@@ -8,21 +8,26 @@ import {
   useQuery,
 } from "convex/react"
 import { ConvexProviderWithClerk } from "convex/react-clerk"
-import { useEffect, useState, type ReactNode } from "react"
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react"
 
 import { api } from "../convex/_generated/api"
 import Icon from "./components/Icon"
-import AdminCatalog from "./components/AdminCatalog"
-import AdminUsers from "./components/AdminUsers"
-import AppSkeleton from "./components/LoadingSkeleton"
+import AppSkeleton, { ScreenLoading } from "./components/LoadingSkeleton"
 import QueryBoundary from "./components/QueryBoundary"
-import Pantry from "./components/Pantry"
 import RecipeDetail from "./components/RecipeDetail"
-import RecipeForm, { type RecipeDetailData } from "./components/RecipeForm"
+import type { RecipeDetailData } from "./components/RecipeForm"
 import RecipeList from "./components/RecipeList"
 import { convexErrorMessage } from "./lib/errors"
 import { srLatin } from "./lib/latin"
 import { rememberRequestedScreen, useScreen } from "./lib/route"
+
+// Screens most visits never open load on demand: the form (with the AI assistant and photo
+// processing), the pantry and the administration.
+const RecipeForm = lazy(() => import("./components/RecipeForm"))
+
+const Pantry = lazy(() => import("./components/Pantry"))
+
+const AdminScreen = lazy(() => import("./components/AdminScreen"))
 
 /** Clerk handles accounts; Convex holds the family data and server functions. */
 export default function App({
@@ -222,6 +227,7 @@ export function SignedInApp() {
       </nav>
       <main className="app-content">
         <QueryBoundary resetKey={screen.kind + ("id" in screen ? screen.id : "")}>
+          <Suspense fallback={<ScreenLoading />}>
           {(screen.kind === "list" || screen.kind === "favorites") && (
             <RecipeList
               key={screen.kind}
@@ -249,11 +255,7 @@ export function SignedInApp() {
           )}
           {screen.kind === "admin" &&
             (me.role === "ADMIN" ? (
-              <section>
-                <h1>Administracija</h1>
-                <AdminUsers />
-                <AdminCatalog />
-              </section>
+              <AdminScreen />
             ) : (
               <p role="alert" className="notice error">
                 Ova stranica je dostupna samo administratoru.
@@ -273,6 +275,7 @@ export function SignedInApp() {
               }
             />
           )}
+          </Suspense>
         </QueryBoundary>
       </main>
     </div>
