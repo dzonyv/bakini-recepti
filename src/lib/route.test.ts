@@ -10,6 +10,7 @@ describe("route", () => {
       { kind: "list" },
       { kind: "favorites" },
       { kind: "new" },
+      { kind: "admin" },
       { kind: "detail", id: "abc123" },
       { kind: "edit", id: "abc123" },
     ]

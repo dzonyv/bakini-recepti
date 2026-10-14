@@ -10,3 +10,10 @@ export function normalize(value: string): string {
     .replace(/\s+/g, " ")
     .trim()
 }
+
+/** URL- and key-safe form of a name: "Supe i corbe" -> "supe-i-corbe". */
+export function slugify(value: string): string {
+  return normalize(value)
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+}

@@ -349,6 +349,102 @@ describe("loading", () => {
   })
 })
 
+describe("administration", () => {
+  const users = {
+    activeAdmins: 1,
+    maxActiveAdmins: 2,
+    pending: 1,
+    users: [
+      { id: "u2", email: "zoran@example.test", displayName: "Zoran", role: "USER", status: "PENDING", isSelf: false },
+      { id: "u1", email: "ana@example.test", displayName: "Ana", role: "ADMIN", status: "ACTIVE", isSelf: true },
+      { id: "u3", email: "mira@example.test", displayName: "Mira", role: "USER", status: "ACTIVE", isSelf: false },
+    ],
+  }
+
+  beforeEach(() => {
+    results["users:me"] = { displayName: "Ana", status: "ACTIVE", role: "ADMIN" }
+    results["adminUsers:list"] = users
+    results["catalogAdmin:categories"] = [
+      { id: "c1", name: "Glavno jelo", slug: "glavno-jelo", active: true, displayOrder: 10 },
+    ]
+    results["ingredients:list"] = [{ id: "i1", name: "Pasulj" }]
+  })
+
+  it("shows the Admin item with pending approvals only to administrators", () => {
+    const { unmount } = render(<SignedInApp />)
+    expect(screen.getByRole("button", { name: /Admin/ })).toHaveTextContent("1")
+    unmount()
+
+    results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }
+    render(<SignedInApp />)
+    expect(screen.queryByRole("button", { name: /Admin/ })).not.toBeInTheDocument()
+  })
+
+  it("approves a pending account and protects the admin's own account", async () => {
+    const setStatus = vi.fn(() => Promise.resolve("ACTIVE"))
+    mutations["adminUsers:setStatus"] = setStatus
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: /Admin/ }))
+    await user.click(screen.getByRole("button", { name: "Odobri nalog: Zoran" }))
+
+    expect(setStatus).toHaveBeenCalledWith({ userId: "u2", status: "ACTIVE" })
+    expect(screen.getByText("Vaš nalog")).toBeInTheDocument()
+  })
+
+  it("asks before promoting or banning a member", async () => {
+    const promote = vi.fn(() => Promise.resolve("ADMIN"))
+    const setStatus = vi.fn(() => Promise.resolve("DISABLED"))
+    mutations["adminUsers:promote"] = promote
+    mutations["adminUsers:setStatus"] = setStatus
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValue(true)
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: /Admin/ }))
+    await user.click(screen.getByRole("button", { name: "Postavi za administratora: Mira" }))
+    expect(promote).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole("button", { name: "Postavi za administratora: Mira" }))
+    await user.click(screen.getByRole("button", { name: "Onemogući nalog: Mira" }))
+
+    expect(confirm).toHaveBeenCalledTimes(3)
+    expect(promote).toHaveBeenCalledWith({ userId: "u3" })
+    expect(setStatus).toHaveBeenCalledWith({ userId: "u3", status: "DISABLED" })
+  })
+
+  it("adds categories and shows catalog conflicts in Serbian", async () => {
+    const createCategory = vi.fn(() => Promise.resolve("c9"))
+    const deleteIngredient = vi.fn(() =>
+      Promise.reject(new ConvexError({ code: "CONFLICT", message: "Sastojak se koristi u receptu „Prebranac”." })),
+    )
+    mutations["catalogAdmin:createCategory"] = createCategory
+    mutations["catalogAdmin:deleteIngredient"] = deleteIngredient
+    vi.spyOn(window, "confirm").mockReturnValue(true)
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: /Admin/ }))
+    await user.type(screen.getByLabelText("Nova kategorija"), "Zimnica")
+    await user.click(screen.getByRole("button", { name: "Dodaj kategoriju" }))
+    await user.click(screen.getByRole("button", { name: "Obriši Pasulj" }))
+
+    expect(createCategory).toHaveBeenCalledWith({ name: "Zimnica" })
+    expect(screen.getByLabelText("Nova kategorija")).toHaveValue("")
+    expect(await screen.findByText("Sastojak se koristi u receptu „Prebranac”.")).toBeInTheDocument()
+  })
+
+  it("refuses the admin page to regular members", () => {
+    results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }
+    window.history.replaceState(null, "", "/#/admin")
+
+    render(<SignedInApp />)
+
+    expect(screen.getByRole("alert")).toHaveTextContent("samo administratoru")
+  })
+})
+
 describe("Serbian Latin localization", () => {
   it("transliterates Cyrillic, including two-letter sounds", () => {
     expect(toLatin("Копирај љубав, њива, џем")).toBe("Kopiraj ljubav, njiva, džem")

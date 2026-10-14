@@ -12,6 +12,8 @@ import { useEffect, useState, type ReactNode } from "react"
 
 import { api } from "../convex/_generated/api"
 import Icon from "./components/Icon"
+import AdminCatalog from "./components/AdminCatalog"
+import AdminUsers from "./components/AdminUsers"
 import AppSkeleton from "./components/LoadingSkeleton"
 import QueryBoundary from "./components/QueryBoundary"
 import RecipeDetail from "./components/RecipeDetail"
@@ -112,6 +114,12 @@ export function SignedInApp() {
 
   const [screen, setScreen] = useScreen()
 
+  // Admins see how many accounts wait for approval; others never run the admin query.
+  const pending = useQuery(
+    api.adminUsers.list,
+    me?.role === "ADMIN" && me.status === "ACTIVE" ? { status: "PENDING" } : "skip",
+  )?.pending
+
   // The list a recipe was opened from, so "Nazad" returns there.
   const [back, setBack] = useState<"list" | "favorites">("list")
 
@@ -187,6 +195,21 @@ export function SignedInApp() {
           <Icon name="plus" size={20} />
           Dodaj recept
         </button>
+        {me.role === "ADMIN" && (
+          <button
+            type="button"
+            aria-current={screen.kind === "admin" ? "page" : undefined}
+            onClick={() => setScreen({ kind: "admin" })}
+          >
+            <Icon name="shield" size={20} />
+            Admin
+            {!!pending && (
+              <span className="nav-badge" aria-label={`${pending} naloga čeka odobrenje`}>
+                {pending}
+              </span>
+            )}
+          </button>
+        )}
       </nav>
       <main className="app-content">
         <QueryBoundary resetKey={screen.kind + ("id" in screen ? screen.id : "")}>
@@ -207,6 +230,18 @@ export function SignedInApp() {
               onEdit={() => setScreen({ kind: "edit", id: screen.id })}
             />
           )}
+          {screen.kind === "admin" &&
+            (me.role === "ADMIN" ? (
+              <section>
+                <h1>Administracija</h1>
+                <AdminUsers />
+                <AdminCatalog />
+              </section>
+            ) : (
+              <p role="alert" className="notice error">
+                Ova stranica je dostupna samo administratoru.
+              </p>
+            ))}
           {screen.kind === "new" && (
             <RecipeForm
               onSaved={(id) => setScreen({ kind: "detail", id }, { replace: true })}

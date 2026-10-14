@@ -245,3 +245,10 @@ input, select, textarea { max-width: 100%; min-width: 0; }
 @keyframes skeleton-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .skeleton, .skeleton-fade { animation: none; } }
 @media (max-width: 640px) { .skeleton-pill { flex: 1; width: auto; } }
+
+/* Administration */
+.nav-badge { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #e88d67; color: white; font-size: 12px; font-weight: 800; display: inline-grid; place-items: center; }
+.admin-catalog { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; }
+.admin-catalog-row { padding: 14px; border: 1px solid #e5e0d8; border-radius: 12px; display: grid; gap: 8px; }
+.admin-catalog-row .actions { margin-top: 4px; }
+section.panel + section.panel { margin-top: 24px; }
