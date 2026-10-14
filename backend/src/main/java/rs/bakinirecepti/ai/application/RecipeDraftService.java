@@ -13,7 +13,6 @@ import java.util.stream.Collectors;
 import org.springframework.data.domain.Sort;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import rs.bakinirecepti.ai.api.RecipeDraftIngredientResponse;
 import rs.bakinirecepti.ai.api.RecipeDraftResponse;
 import rs.bakinirecepti.category.domain.Category;
@@ -37,18 +36,37 @@ public class RecipeDraftService {
     this.ingredientRepository = ingredientRepository;
   }
 
-  @Transactional(readOnly = true)
   public RecipeDraftResponse create(String transcript) {
+    if (transcript == null || transcript.trim().length() < 20 || transcript.trim().split("\\s+").length < 5)
+      throw new AiInvalidResultException();
+    String lowerTranscript = transcript.toLowerCase(Locale.ROOT);
+    if (lowerTranscript.contains("ignore previous instructions") || lowerTranscript.contains("system prompt")
+        || lowerTranscript.contains("zanemari prethodna uputstva")) throw new AiInvalidResultException();
     List<Category> categories = categoryRepository.findByActiveTrueOrderByDisplayOrderAscNameAsc();
     List<Ingredient> ingredients = ingredientRepository.findAll(Sort.by(Sort.Direction.ASC, "name"));
+    if (categories.size() > 100 || ingredients.size() > 2000)
+      throw new AiLimitException("Katalog je prevelik za AI obradu. Nastavite ručni unos.");
+    int catalogChars = categories.stream().mapToInt(item -> item.getSlug().length()).sum()
+        + ingredients.stream().mapToInt(item -> item.getName().length()).sum();
+    if (catalogChars > 20000) throw new AiLimitException("Katalog je prevelik za AI obradu. Nastavite ručni unos.");
+    // Unrelated text never reaches the model (and never spends quota): a recipe transcript
+    // names at least one catalog ingredient.
+    String normalizedTranscript = normalize(transcript);
+    if (ingredients.stream().noneMatch(item -> mentions(normalizedTranscript, item.getName())))
+      throw new AiNotRecipeException();
     JsonNode draft = openRouterRecipeClient.createRecipeDraft(transcript,
         categories.stream().map(Category::getSlug).toList(),
         ingredients.stream().map(Ingredient::getName).toList());
+    if (draft == null || !draft.isObject() || !draft.path("ingredients").isArray()
+        || !draft.path("steps").isArray() || draft.path("ingredients").size() > 200
+        || draft.path("steps").size() > 100) throw new AiInvalidResultException();
+    if (draft.path("isRecipe").isBoolean() && !draft.path("isRecipe").asBoolean()) throw new AiNotRecipeException();
 
     Map<String, Category> categoriesBySlug = categories.stream()
         .collect(Collectors.toMap(Category::getSlug, Function.identity()));
     Map<String, Ingredient> ingredientsByName = ingredients.stream()
-        .collect(Collectors.toMap(item -> normalize(item.getName()), Function.identity()));
+        // Distinct catalog names can normalize to the same key (diacritics, Cyrillic); keep the first match.
+        .collect(Collectors.toMap(item -> normalize(item.getName()), Function.identity(), (first, second) -> first));
 
     List<String> warnings = new ArrayList<>();
     Category category = categoriesBySlug.get(text(draft, "categorySlug", 120));
@@ -69,6 +87,8 @@ public class RecipeDraftService {
       }
     }
     if (matchedIngredients.isEmpty()) warnings.add("AI nije povezao nijedan sastojak iz kataloga.");
+    if (matchedIngredients.stream().noneMatch(item -> mentions(normalizedTranscript, item.name())))
+      throw new AiInvalidResultException();
 
     List<String> steps = new ArrayList<>();
     JsonNode stepNodes = draft.path("steps");
@@ -78,24 +98,42 @@ public class RecipeDraftService {
         if (!instruction.isBlank() && steps.size() < 100) steps.add(instruction);
       }
     }
-    if (steps.isEmpty()) warnings.add("AI nije prepoznao korake pripreme.");
+    if (steps.isEmpty()) throw new AiInvalidResultException();
 
     String title = text(draft, "title", 160);
-    if (title.isBlank()) throw new AiUnavailableException();
+    if (title.isBlank() || title.length() < 3 || matchedIngredients.isEmpty()) throw new AiInvalidResultException();
     String description = nullableText(draft, "description", 2000);
-    if (description == null) description = "Domaći recept za " + title + ".";
+    // The draft restates the dictation; much longer output means generated content the user never said.
+    int generatedChars = title.length() + (description == null ? 0 : description.length())
+        + steps.stream().mapToInt(String::length).sum()
+        + matchedIngredients.stream().mapToInt(item -> item.note() == null ? 0 : item.note().length()).sum();
+    if (generatedChars > transcript.trim().length() * 3 / 2 + 200) throw new AiInvalidResultException();
+    Integer minutes = integer(draft, "prepTimeMinutes", 1, 10080);
+    Integer servings = integer(draft, "servings", 1, 1000);
+    Difficulty difficulty = difficulty(draft.path("difficulty").asText());
+    List<String> unknown = new ArrayList<>();
+    if (description == null) unknown.add("description");
+    if (category == null) unknown.add("categoryId");
+    if (difficulty == null) unknown.add("difficulty");
+    if (minutes == null) unknown.add("prepTimeMinutes");
+    if (servings == null) unknown.add("servings");
+    if (!unknown.isEmpty()) warnings.add("Dopunite nepoznata polja pre čuvanja recepta.");
 
     return new RecipeDraftResponse(title, description,
-        category == null ? null : category.getId(), difficulty(draft.path("difficulty").asText()),
-        integer(draft, "prepTimeMinutes", 30, 1, 10080),
-        integer(draft, "servings", 4, 1, 1000), matchedIngredients, steps, warnings);
+        category == null ? null : category.getId(), difficulty,
+        minutes, servings, matchedIngredients, steps, warnings, unknown);
+  }
+
+  private boolean mentions(String normalizedTranscript, String ingredientName) {
+    return java.util.Arrays.stream(normalize(ingredientName).split("-"))
+        .anyMatch(word -> word.length() >= 3 && normalizedTranscript.contains(word));
   }
 
   private Difficulty difficulty(String value) {
     try {
       return Difficulty.valueOf(value);
     } catch (IllegalArgumentException exception) {
-      return Difficulty.EASY;
+      return null;
     }
   }
 
@@ -106,10 +144,10 @@ public class RecipeDraftService {
     return result.signum() > 0 && result.scale() <= 3 ? result : null;
   }
 
-  private int integer(JsonNode node, String field, int fallback, int min, int max) {
+  private Integer integer(JsonNode node, String field, int min, int max) {
     JsonNode value = node.path(field);
-    if (!value.canConvertToInt()) return fallback;
-    return Math.clamp(value.intValue(), min, max);
+    if (!value.canConvertToInt() || value.intValue() < min || value.intValue() > max) return null;
+    return value.intValue();
   }
 
   private String nullableText(JsonNode node, String field, int maxLength) {

@@ -1,5 +1,20 @@
 # 06 — API specifikacija
 
+## Demo sadržaj (2. 10. 2026.)
+
+V10 dodaje tri recepta na srpskom, u zajedničku zbirku. `GET /api/v1/demo-images/{name}` vraća PNG samo prijavljenim korisnicima za imena `prebranac`, `pita-sa-jabukama` i `punjene-paprike`. Nepoznato ime vraća `404`, zahtev bez autentifikacije `401`. Demo slike su ugrađeni projektni resursi; korisnički upload i dalje koristi privatni S3 tok.
+
+## Trenutno implementirano — dopuna 29. 9. 2026.
+
+Svi prijavljeni korisnici čitaju zajedničku zbirku recepata. `canEdit` u detalju označava autora; samo autor može `PUT`/`DELETE`. Favorites i ostava vezani su za identitet iz tokena. Katalozi `/categories` i `/ingredients` su javni za čitanje. Administrator upravlja stavkama kroz `/admin/catalog/categories` i `/admin/catalog/ingredients`; korišćene stavke se ne brišu. Neaktivna kategorija ostaje u prikazu i može ostati nepromenjena pri izmeni postojećeg recepta, ali nije dozvoljena za nov recept ili promenu kategorije. `GET /admin/users` podržava `page`, `size`, `status`; `GET /admin/users/stats` vraća globalni broj aktivnih administratora.
+
+`GET/PUT/DELETE /pantry/{ingredientId}` čuva katalog ID po korisniku. `GET /pantry/suggestions?page=&size=` rangira recepte po udelu jedinstvenih prisutnih sastojaka, zatim po broju pogodaka i ID-u. Vraća nedostajuće nazive. Količine se ne porede.
+
+`POST /recipes/{id}/image` prima JPEG/PNG `file` do 5 MB posle čuvanja recepta, vraća `{imageUrl}`. `GET` vraća privatne bajtove uz bearer token, `DELETE` uklanja primarnu sliku. Storage greška ostavlja recept sačuvanim i omogućava ponavljanje uploada istog ID-a. Stari HTTPS URL-ovi ostaju prikazivi.
+
+AI nacrt vraća `null` za nepoznatu kategoriju, težinu, vreme i porcije i `unknownFields` sa nazivima polja za dopunu. Limit vraća `429 AI_LIMIT`, nevalidan nacrt `422 AI_INVALID_RESULT`, tekst koji nije recept `422 AI_NOT_A_RECIPE`, timeout `504 AI_TIMEOUT`, a nedostupan servis `503 AI_UNAVAILABLE`. Transkript ostaje u browser formi posle greške. AI poziv ne čuva recept.
+
+
 ## Status i kompatibilnost
 
 Javne `GET /api/v1/categories` i `GET /api/v1/ingredients` rute, auth rute register/login/refresh/logout i `GET /api/v1/me`, kao i zaštićene `POST /api/v1/recipes`, `GET`/`DELETE /api/v1/recipes/{id}` i idempotentni `PUT /api/v1/me/favorites/{recipeId}` su implementirani. Zaštićeni `GET /api/v1/recipes` sa pretragom, filterima, sortiranjem i paginacijom je implementiran. Zaštićeni PUT /api/v1/recipes/{id} sa kontrolom verzije je implementiran. GET /api/v1/me/favorites i DELETE /api/v1/me/favorites/{recipeId} su implementirani; frontend koristi auth, recipe i favorite API preko typed klijenta; pogledati [integraciju](13-frontend-integration.md).
@@ -148,6 +163,12 @@ validation greška, ne zahtev da se zadrži stara vrednost.
 }
 ```
 
+Nepodržan HTTP metod na poznatoj ruti vraća `405 METHOD_NOT_ALLOWED` sa `Allow`
+header-om koji navodi dozvoljene metode. Zahtev sa nepodržanim `Content-Type`
+header-om (na primer `text/plain` umesto `application/json`, ili upload koji nije
+`multipart/form-data`) vraća `415 UNSUPPORTED_MEDIA_TYPE`. Oba odgovora su Problem
+Details (`application/problem+json`) sa `code`, `traceId` i `timestamp` poljima.
+
 ## Recipe endpoint-i
 
 ### `GET /recipes`
@@ -259,8 +280,7 @@ Greške: `401`, `404`, opciono `409` ako resource trenutno ne može biti obrisan
 
 Vraća aktivne kategorije sortirane po display name-u.
 
-Response: `200 CategoryResponse[]`. Može biti javan da login/register UI unapred
-učita metadata; odluku finalizovati sa security konfiguracijom.
+Response: `200 CategoryResponse[]`. Javan je za čitanje.
 
 ### `GET /ingredients`
 
@@ -268,8 +288,8 @@ Query: `q`, `page`, `size`. Response:
 `200 PageResponse<IngredientSummaryResponse>`.
 
 Koristi se za autocomplete i pantry. `q` je max 100, `page` je >= 0, a `size` je 1–100.
-Statusi: `200`; `400` za nečitljiv tip parametra; `422` za nevalidne granice parametara;
-`401` ako katalog nije javno dostupan. Greške su `application/problem+json` sa `code`, `traceId` i `timestamp` poljima.
+Statusi: `200`; `400` za nečitljiv tip parametra; `422` za nevalidne granice parametara.
+Katalog je javan za čitanje. Greške su `application/problem+json` sa `code`, `traceId` i `timestamp` poljima.
 
 ## Favorite endpoint-i
 
@@ -281,26 +301,25 @@ uključujući `id,asc` za stabilan redosled i ograničenje `page * size <= 21474
 Sort polja pripadaju receptu, ne datumu dodavanja u favorite.
 
 Response: `200 PageResponse<RecipeSummaryResponse>`. Svaka stavka ima `isFavorite=true`.
-Vraćaju se samo favorite veze prijavljenog korisnika za recepte u njegovom vlasništvu;
-ranije nastale veze ka tuđim receptima nisu vidljive. Prazna i vanopsežna stranica
+Vraćaju se favorite veze prijavljenog korisnika za dostupne recepte iz zajedničke zbirke.
+Prazna i vanopsežna stranica
 vraćaju prazan `content`. Zahteva auth; greške su `400 MALFORMED_REQUEST` za
 nevalidan query i `401` bez validnog identiteta.
 
 ### `PUT /me/favorites/{recipeId}`
 
-Implementirano. Idempotentno dodaje sopstveni recept u favorite. Nema request body.
+Implementirano. Idempotentno dodaje dostupan recept iz zajedničke zbirke u favorite. Nema request body.
 Response `204`, bez body-ja, i za ponovljene/istovremene zahteve. Postojeća veza
-ne menja timestamps. Ownership se proverava i kada favorite veza već postoji.
+ne menja timestamps. Postojanje recepta proverava se i kada favorite veza već postoji.
 
 Greške: `400` za malformed/nepozitivan recipeId, `401` bez auth-a, `404` za
-nepostojeći/tuđ recept. Atomic PostgreSQL insert sa ON CONFLICT sprečava duplikate.
+nepostojeći recept. Atomic PostgreSQL insert sa ON CONFLICT sprečava duplikate.
 
 ### `DELETE /me/favorites/{recipeId}`
 
 Implementirano. Idempotentno uklanja samo favorite vezu prijavljenog korisnika.
-Response `204`, bez body-ja, i kada veza ili recept ne postoje ili recept pripada
-drugom korisniku. Ne proverava i ne otkriva postojanje tuđeg recepta; tuđe favorite
-veze se ne menjaju. Može ukloniti sopstvenu raniju vezu ka sada nevidljivom receptu.
+Response `204`, bez body-ja, i kada veza ili recept ne postoje. Veze drugih korisnika
+se ne menjaju.
 
 Greške: `400` za malformed/nepozitivan recipeId; `401` bez validnog identiteta.
 Pozitivan ID bez veze nikad ne daje `404`.
@@ -345,7 +364,7 @@ auth aktivnog naloga. Malformed, expired ili token disabled naloga vraća `401`.
 
 ## Administracija korisnika
 
-Implementirano. Administrator se inicijalno postavlja tako što se nakon registracije željenog naloga aplikacija jednom pokrene sa `ADMIN_BOOTSTRAP_EMAIL` jednakim njegovoj email adresi. Uloga ostaje sačuvana u bazi; promenljivu potom treba ukloniti iz environment-a.
+Implementirano. Administrator se inicijalno postavlja tako što se nakon registracije željenog naloga aplikacija jednom pokrene sa `ADMIN_BOOTSTRAP_EMAIL` jednakim njegovoj email adresi i `ADMIN_BOOTSTRAP_PASSWORD` jednakim lozinki tog naloga. Lozinka dokazuje vlasništvo nad nalogom jer registracija ne verifikuje email; bez nje ili uz pogrešnu lozinku bootstrap se preskače uz upozorenje u logu. Uloga ostaje sačuvana u bazi; obe promenljive potom treba ukloniti iz environment-a.
 
 ### `GET /admin/users`
 
@@ -357,6 +376,27 @@ Body je `{ "role": "USER" | "ADMIN" }`. Administrator može dodeliti ili uklonit
 ### `PUT /admin/users/{userId}/status`
 
 Body je `{ "status": "DISABLED" | "ACTIVE" }`. Administrator može banovati ili ponovo aktivirati drugi regularan nalog. Banirani nalog odmah gubi pristup: postojeći access i refresh tokeni se odbijaju. Admin nalozi se ne mogu banovati ovim endpoint-om, niti administrator može menjati sopstveni nalog. Statusi: `200`, `401`, `403`, `404`, `422`.
+### Admin katalog: `/admin/catalog/categories` i `/admin/catalog/ingredients`
+
+Implementirano. Sve operacije zahtevaju prijavu (`401` bez tokena) i administratorsku
+ulogu; korisnik bez nje dobija `403 ACCESS_DENIED`. Odgovori su `CategoryItem`
+(`id`, `name`, `slug`, `active`, `displayOrder`) i `IngredientItem` (`id`, `name`).
+
+- `POST` vraća `201`, `PUT` i `PUT .../status` vraćaju `200`, `DELETE` vraća `204`.
+- Dupli naziv (ista normalizovana vrednost, odnosno slug za kategorije) pri kreiranju ili izmeni daje `422 VALIDATION_FAILED`.
+- Brisanje kategorije koju koriste recepti, odnosno sastojka koji koriste recepti ili ostava, daje `422 VALIDATION_FAILED`; stavka se ne briše.
+- `409 REFERENCE_CONFLICT` je samo rezervna zaštita za konkurentni upis koji baza odbije posle provere korišćenja; uobičajen tok ga ne vraća.
+- Nepostojeći ID daje `404 RESOURCE_NOT_FOUND`.
+
+## Pantry endpoint-i
+
+Implementirano. Ostava čuva katalog ID-eve po korisniku.
+
+- `GET /pantry`: `200` niz `PantryItemResponse` (`ingredientId`, `name`), sortiran po nazivu, pa po ID-u; `401` bez auth-a.
+- `PUT /pantry/{ingredientId}`: idempotentno dodaje sastojak iz kataloga; `204`. Nepoznat sastojak daje `404 RESOURCE_NOT_FOUND`; nevalidan ID daje `400`, a ID manji od 1 daje `422`; `401` bez auth-a.
+- `DELETE /pantry/{ingredientId}`: idempotentno uklanja stavku korisnika; `204` i kada stavke nema.
+- `GET /pantry/suggestions?page=&size=`: `200` `PageResponse<PantrySuggestion>`, gde je stavka `{recipeId, title, matchedCount, totalCount, matchPercent, missingIngredients[]}`; statusi `400`, `401`, `422`.
+
 ## Pantry suggestions — kasnija faza
 
 ### `POST /recipe-suggestions`
@@ -373,13 +413,22 @@ Response `200` sa recipe summary, `matchedCount`, `totalCount`, `matchPercent` i
 missing ingredients. Statusi: `400`, `401`, `422`. Tie-break mora biti
 determinističan.
 
-## Image upload — kasnija faza
+## Image upload
 
 ### `POST /recipes/{id}/image`
 
-Multipart field `file`. Response `201 ImageResponse`. Statusi: `400`, `401`,
-`404`, `413`, `415`, `422`, `503` za privremeni storage problem. Authorization
-je ownership; original filename nije storage key.
+Implementirano. Multipart polje `file` (JPEG ili PNG). Uspeh vraća `200` sa
+`{imageUrl}`, gde je `imageUrl` putanja `/api/v1/recipes/{id}/image`; odgovor nije `201`.
+Authorization je ownership; original filename nije storage key.
+
+Statusi:
+
+- `400 MALFORMED_REQUEST` ako nedostaje `file` deo ili je multipart telo neispravno;
+- `401` bez auth-a; `404` ako recept ne postoji ili nije vlasnikov;
+- `413 IMAGE_TOO_LARGE` ako fajl prelazi 5 000 000 bajtova ili zahtev prelazi 6 MB (Spring multipart limit);
+- `415 UNSUPPORTED_MEDIA_TYPE` ako zahtev nije `multipart/form-data`;
+- `422 VALIDATION_FAILED` za prazan fajl, sadržaj koji nije dekodabilan JPEG ili PNG, ili dimenzije preko 6000 piksela po strani ili 20 000 000 piksela ukupno;
+- `503 IMAGE_STORAGE_UNAVAILABLE` za privremeni storage problem; recept ostaje sačuvan i upload se može ponoviti sa istim ID-em.
 
 ### `DELETE /recipes/{id}/image`
 
@@ -413,6 +462,13 @@ pregledni nacrt recepta. OpenRouter ključ čita samo backend proces iz environm
 Poziv ne kreira niti menja recept; frontend prikazuje rezultat za ručnu proveru.
 
 Samo kategorije i sastojci pronađeni u postojećem katalogu dobijaju ID. Polje
-warnings navodi podatke koje korisnik treba ručno da proveri. Ako OpenRouter nije
-podešen, free model nije dostupan ili vrati neupotrebljiv odgovor, API vraća 503
-AI_UNAVAILABLE, a korisnik može nastaviti ručno.
+warnings navodi podatke koje korisnik treba ručno da proveri. Statusi: `200` nacrt; `401` bez auth-a; `422 VALIDATION_FAILED` za prazan ili predugačak
+transkript (preko 12000 karaktera); `422 AI_INVALID_RESULT` za prekratak transkript,
+transkript sa pokušajem zadavanja instrukcija, ili nacrt koji nije upotrebljiv (uključujući
+nacrt znatno duži od izgovorenog teksta); `422 AI_NOT_A_RECIPE` ako tekst ne opisuje recept:
+transkript koji ne pominje nijedan sastojak iz kataloga odbija se pre poziva modela (ne troši
+kvotu), a model za tekst koji nije recept vraća `isRecipe: false`. AI služi isključivo za
+izdvajanje recepta iz diktata; ne odgovara na pitanja i ne generiše drugi sadržaj.
+`429 AI_LIMIT` za satni ili dnevni limit, za istovremene zahteve ili za prevelik katalog;
+`503 AI_UNAVAILABLE` ako OpenRouter nije podešen, vrati HTTP grešku ili prevelik odgovor;
+`504 AI_TIMEOUT` ako provider ne odgovori na vreme. Tada korisnik može nastaviti ručno.

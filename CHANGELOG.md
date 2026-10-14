@@ -6,6 +6,46 @@ Semantic Versioning nakon prvog release-a.
 
 ## [Unreleased]
 
+### Security
+
+- Backend više nema podrazumevani profil ni ugrađen JWT secret: razvojni ključ postoji samo u `local` profilu (`mvnw spring-boot:run` ga i dalje bira automatski), pa pakovana aplikacija bez eksplicitnog profila ne startuje.
+- Bootstrap administratora zahteva i `ADMIN_BOOTSTRAP_PASSWORD` koja mora odgovarati lozinki naloga, pa nalog koji je neko drugi registrovao na tu email adresu ne može postati administrator.
+- `prod` profil poverava `X-Forwarded-*` zaglavljima samo internih proxy adresa, pa auth rate limit računa stvarnu IP adresu klijenta iza reverse proxy-ja.
+- Token za slike šalje se samo na tačne putanje slika recepta i demo slika.
+
+### Fixed
+
+- Izmena recepta koji ima uploadovanu ili demo sliku više ne pada na validaciji; demo slika se može ukloniti ili zameniti.
+- Uploadovane i demo slike se prikazuju: frontend ih više ne učitava bez tokena pre autentifikovanog preuzimanja.
+- `null` stavke u listama koraka/sastojaka, nepodržan HTTP metod, content type i nedostajući multipart deo vraćaju 422/405/415/400 umesto 500.
+- Kreiranje recepta odbija količine koje bi baza zaokružila ili koje ne staju u `NUMERIC(10,3)`, isto kao izmena.
+- Brisanje sastojka koji je u nečijoj ostavi vraća jasnu poruku; AI nacrt ne pada kada se nazivi iz kataloga normalizuju u isti ključ.
+- Upload slike proverava vlasništvo pre dekodiranja; preuzimanje slike ne drži konekciju baze tokom poziva storage-a; neuspešno čišćenje slika se loguje.
+- Započet novi recept se čuva u sesiji browsera i vraća posle isteka sesije; ekran za prijavu obaveštava da je sesija istekla.
+- AI predlog traži potvrdu pre nego što zameni već unet sadržaj forme.
+- Slika se proverava (JPEG/PNG, do 5 000 000 bajtova) pri izboru, pre čuvanja recepta; svaki prevelik upload dosledno vraća 413.
+- Ponovni pokušaj posle neuspelog uploada slike čuva i kasnije izmene forme umesto da ih tiho odbaci.
+- Lista i detalj recepta ostaju prikazani tokom osvežavanja (npr. promene omiljenog), bez treperenja i ponovnog učitavanja slika.
+- Ukupan broj predloga iz ostave broji samo recepte koji se mogu prikazati.
+- V11 dodaje indekse za `recipe(category_id)` i `recipe_image_object(recipe_id)`.
+- Fotografije sa telefona se prikazuju uspravno: server primenjuje EXIF orijentaciju pri obradi JPEG slike.
+- Velike fotografije (preko 5 MB) se automatski smanjuju u browseru pre uploada umesto da budu odbijene.
+- Neočekivana greška u prikazu pokazuje poruku sa dugmetom za osvežavanje umesto prazne stranice.
+- Istekle i davno opozvane auth sesije se brišu jednom dnevno (`auth.session-cleanup-cron`).
+- Demo slike se keširaju u browseru, pa se ne preuzimaju ponovo pri svakom prikazu liste.
+- AI pomoćnik radi isključivo sa receptima: tekst bez ijednog sastojka iz kataloga odbija se pre poziva modela, model za tekst koji nije recept vraća `isRecipe: false` (`422 AI_NOT_A_RECIPE`), a nacrt znatno duži od izgovorenog teksta se odbacuje.
+
+### Documentation
+
+- OpenAPI i API specifikacija usklađeni sa implementacijom za AI (429/504), upload slike (`{imageUrl}`, 400/413/415/422), admin katalog (403/422 i šeme odgovora) i ostavu (404 i šeme); dokumentovani globalni 405/415 odgovori.
+- `07-database-design.md` opisuje stvarne tabele `auth_session`, `pantry_item`, `recipe_image_object` i redosled migracija V1–V11.
+
+- Dodata tri demo recepta na srpskom sa generisanim slikama dostupnim prijavljenim korisnicima; poboljšane poruke za mrežne/server greške i limit obnavljanja sesije na telefonu.
+- Dodata administracija kategorija i sastojaka, paginirani pregled korisnika sa filterom i pouzdanim brojem aktivnih administratora.
+- Dodata trajna ostava po korisniku i predlozi iz zajedničkih recepata po jedinstvenim sastojcima.
+- Dodat upload JPEG/PNG slika u privatni S3 kompatibilni storage sa sanitizacijom i trajnim cleanup zadacima; sačuvan prikaz starih HTTPS slika.
+- AI nacrti označavaju nepoznata polja, uz server limit poziva, timeout i ograničenje odgovora.
+
 ### Added
 
 - Dodata početna administracija korisnika: bezbedan environment bootstrap prvog administratora, limit od dva aktivna administratora, međusobnu zaštitu admin naloga, pregled korisnika, dodela `USER`/`ADMIN` uloga i ban/reaktivacija regularnih naloga kroz zaštićeni API i UI.

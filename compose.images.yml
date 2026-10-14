@@ -1,0 +1,7 @@
+services:
+  images:
+    image: adobe/s3mock:5.2.2
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: recipes
+    ports:
+      - "9090:9090"

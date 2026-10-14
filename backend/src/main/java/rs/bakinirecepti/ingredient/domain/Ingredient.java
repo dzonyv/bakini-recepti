@@ -31,6 +31,10 @@ public class Ingredient extends BaseEntity {
   public String getName() {
     return name;
   }
+  public void rename(String name, String normalizedName) {
+    this.name = name;
+    this.normalizedName = normalizedName;
+  }
 
   public String getNormalizedName() {
     return normalizedName;

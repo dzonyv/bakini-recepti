@@ -30,7 +30,7 @@ class AdminUserServiceTest {
     AppUser administrator = user(1L, Role.ADMIN, UserStatus.ACTIVE);
     when(users.findById(1L)).thenReturn(Optional.of(administrator));
     when(users.findById(3L)).thenReturn(Optional.of(user(3L, Role.USER, UserStatus.ACTIVE)));
-    when(users.findByRoleAndStatusForUpdate(Role.ADMIN, UserStatus.ACTIVE)).thenReturn(List.of(administrator, user(2L, Role.ADMIN, UserStatus.ACTIVE)));
+    when(users.countByRoleAndStatus(Role.ADMIN, UserStatus.ACTIVE)).thenReturn(2L);
     assertThatThrownBy(() -> service.changeRole(1L, 3L, Role.ADMIN)).isInstanceOf(IllegalArgumentException.class);
   }
 

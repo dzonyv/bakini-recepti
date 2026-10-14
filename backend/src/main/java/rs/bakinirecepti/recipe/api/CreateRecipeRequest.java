@@ -19,7 +19,7 @@ public record CreateRecipeRequest(
     @Min(1) @Max(1000) int servings,
     @NotNull Difficulty difficulty,
     @Size(max = 2048) @Pattern(regexp = "https://.*", message = "must be an HTTPS URL") String imageUrl,
-    @NotEmpty @Size(max = 200) List<@Valid RecipeIngredientRequest> ingredients,
-    @NotEmpty @Size(max = 100) List<@Valid RecipeStepRequest> steps
+    @NotEmpty @Size(max = 200) List<@NotNull @Valid RecipeIngredientRequest> ingredients,
+    @NotEmpty @Size(max = 100) List<@NotNull @Valid RecipeStepRequest> steps
 ) {
 }

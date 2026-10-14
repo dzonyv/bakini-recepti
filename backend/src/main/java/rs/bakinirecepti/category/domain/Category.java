@@ -39,6 +39,12 @@ public class Category extends BaseEntity {
   public void deactivate() {
     active = false;
   }
+  public void activate() { active = true; }
+  public void rename(String name, String slug, int displayOrder) {
+    this.name = name;
+    this.slug = slug;
+    this.displayOrder = displayOrder;
+  }
 
   public String getName() {
     return name;

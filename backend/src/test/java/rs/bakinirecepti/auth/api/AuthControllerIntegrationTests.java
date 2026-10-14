@@ -69,6 +69,36 @@ class AuthControllerIntegrationTests {
   @Autowired
   private AppUserRepository users;
 
+  @Autowired
+  private org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+  @Autowired
+  private rs.bakinirecepti.auth.application.AuthService authService;
+
+  @Test
+  void purgesExpiredAndLongRevokedSessionsButKeepsUsableOnes() {
+    Long userId = jdbc.queryForObject("""
+        INSERT INTO app_user(email, normalized_email, display_name, password_hash, role, status)
+        VALUES ('purge@example.test', 'purge@example.test', 'Purge', 'hash', 'USER', 'ACTIVE') RETURNING id
+        """, Long.class);
+    session(userId, "a", "now() + interval '10 days'", "NULL"); // usable
+    session(userId, "b", "now() - interval '1 hour'", "NULL"); // expired
+    session(userId, "c", "now() + interval '10 days'", "now() - interval '2 days'"); // revoked long ago
+    session(userId, "d", "now() + interval '10 days'", "now() - interval '1 hour'"); // revoked recently
+
+    assertThat(authService.purgeUnusableSessions()).isGreaterThanOrEqualTo(2);
+
+    assertThat(jdbc.queryForList("SELECT token_hash FROM auth_session WHERE user_id = ?", String.class, userId))
+        .containsExactlyInAnyOrder("a".repeat(64), "d".repeat(64));
+  }
+
+  private void session(Long userId, String hashChar, String expiresAt, String revokedAt) {
+    // Fixed SQL fragments from this test only; the values are not user input.
+    jdbc.update("INSERT INTO auth_session(id, user_id, token_hash, created_at, expires_at, revoked_at) "
+        + "VALUES (gen_random_uuid(), ?, ?, now() - interval '40 days', " + expiresAt + ", " + revokedAt + ")",
+        userId, hashChar.repeat(64));
+  }
+
   @Test
   void registersAuthenticatesRefreshesAndLogsOut() throws Exception {
     var register = mockMvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)

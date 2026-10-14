@@ -26,7 +26,13 @@ export default function useResource<T>(
   useEffect(() => {
     const controller = new AbortController()
 
-    setState({ path, revision, loading: true })
+    // Same path (reload or revision bump): keep showing the previous data while revalidating, so lists do not unmount, flicker and refetch every image on a favorite toggle.
+
+    setState((previous) =>
+      previous.path === path
+        ? { path, revision, data: previous.data, loading: true }
+        : { path, revision, loading: true },
+    )
 
     api
 
@@ -45,7 +51,7 @@ export default function useResource<T>(
     return () => controller.abort()
   }, [path, revision, authenticated, retry])
 
-  // Do not display data for a previous page/filter during the next render.
+  // Do not display data for a previous page/filter during the next render; data for the same path stays visible while it is revalidated.
 
   const current: {
     data?: T
@@ -54,9 +60,11 @@ export default function useResource<T>(
 
     loading: boolean
   } =
-    state.path === path && state.revision === revision
-      ? state
-      : { loading: true }
+    state.path !== path
+      ? { loading: true }
+      : state.revision === revision
+        ? state
+        : { data: state.data, loading: true }
 
   return { ...current, reload: () => setRetry((value) => value + 1) }
 }

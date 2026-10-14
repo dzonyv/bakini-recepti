@@ -4,6 +4,8 @@
 
 Proposed; image upload nije deo prve backend iteracije.
 
+Istorijska napomena (29. 9. 2026): predlog je realizovan i preciziran u ADR 0013; izvorna analiza ispod ostaje sačuvana.
+
 ## Kontekst
 
 Frontend trenutno koristi remote Unsplash URL-ove i forma za dodavanje nema file

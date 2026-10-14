@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { api } from "../api/client"
 
@@ -37,6 +37,15 @@ export default function RecipeDetail({
 
   const [confirmDelete, setConfirmDelete] = useState(false)
 
+  const dialog = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    if (confirmDelete && dialog.current && !dialog.current.open) {
+      if (dialog.current.showModal) dialog.current.showModal()
+      else dialog.current.setAttribute("open", "")
+    }
+  }, [confirmDelete])
+
   const [error, setError] = useState<unknown>()
 
   async function mutate(remove: boolean) {
@@ -70,7 +79,9 @@ export default function RecipeDetail({
         <Icon name="arrowLeft" size={18} />
         Nazad
       </button>
-      {result.loading && <p role="status">Učitavanje recepta…</p>}
+      {result.loading && !result.data && (
+        <p role="status">Učitavanje recepta…</p>
+      )}
       {result.error !== undefined && (
         <Feedback error={result.error} retry={result.reload} />
       )}
@@ -100,15 +111,24 @@ export default function RecipeDetail({
               <Icon name="heart" size={19} filled={recipe.isFavorite} />
               {recipe.isFavorite ? "Ukloni iz omiljenih" : "Dodaj u omiljene"}
             </button>
-            <button disabled={busy} onClick={() => onEdit(recipe)}>
-              Izmeni recept
-            </button>
-            <button disabled={busy} onClick={() => setConfirmDelete(true)}>
-              Obriši recept
-            </button>
+            {recipe.canEdit && (
+              <button disabled={busy} onClick={() => onEdit(recipe)}>
+                Izmeni recept
+              </button>
+            )}
+            {recipe.canEdit && (
+              <button disabled={busy} onClick={() => setConfirmDelete(true)}>
+                Obriši recept
+              </button>
+            )}
           </div>
           {confirmDelete && (
-            <div className="notice" role="group" aria-label="Potvrda brisanja">
+            <dialog
+              ref={dialog}
+              className="confirm-dialog panel"
+              aria-label="Potvrda brisanja"
+              onClose={() => setConfirmDelete(false)}
+            >
               <p>Trajno obrisati recept „{recipe.title}“?</p>
               <button
                 className="danger"
@@ -117,10 +137,10 @@ export default function RecipeDetail({
               >
                 Da, obriši
               </button>
-              <button disabled={busy} onClick={() => setConfirmDelete(false)}>
+              <button disabled={busy} onClick={() => dialog.current?.close()}>
                 Odustani
               </button>
-            </div>
+            </dialog>
           )}
           <h2>Sastojci</h2>
           <ul className="ingredients">

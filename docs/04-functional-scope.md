@@ -1,5 +1,9 @@
 # 04 — Funkcionalni scope
 
+> Istorijska analiza početnog prototipa. Opisi stanja frontenda i planirani
+> nivo scope-a ispod nisu opis današnje implementacije; za stvarno ponašanje
+> pogledati kod, README i uvod u `06-api-specification.md`.
+
 ## Polazne činjenice
 
 Frontend trenutno koristi isključivo podatke u memoriji i nema stvarne API

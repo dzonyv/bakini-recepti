@@ -1,13 +1,14 @@
 # BakiniRecepti Backend
 
-Spring Boot modularni monolith sadrži environment profile, Actuator health, sedam
-Flyway migracija, JPA modele i repozitorijume, javne catalog endpoint-e, JWT auth
-sa rotating refresh sesijama, recipe create/owned detail/delete i add-favorite.
+Spring Boot modularni monolith sadrži environment profile, Actuator health, jedanaest
+Flyway migracija, JPA modele i repozitorijume, javne kataloge, JWT auth,
+zajedničke recepte, favorite, administraciju, ostavu i slike.
 Postoje unit/MockMvc/PostgreSQL Testcontainers i OpenAPI provere.
 
 Recipe list/search/filter/sort/pagination je implementiran. Recipe update sa kontrolom verzije je implementiran; favorites list/remove su implementirani.
 [API specifikacija](../docs/06-api-specification.md) opisuje status ruta.
 Frontend je povezan sa auth, recipe i favorite API-jem. V7 dodaje početni katalog od 32 sastojka bez prepisivanja postojećih stavki.
+V10 dodaje tri srpska demo recepta sa privatno dostupnim ugrađenim PNG slikama. Demo autor je onemogućen nalog, pa korisnici mogu da čitaju i favorite-uju recepte, ali ne mogu da ih menjaju.
 Lokalna integracija koristi Vite proxy; pogledati [uputstvo](../docs/13-frontend-integration.md).
 
 ## Tehnologije
@@ -26,8 +27,11 @@ instanci tokom `mvnw verify`.
 
 ## Profili i environment promenljive
 
-- `local` je podrazumevani profil. Povezuje se na lokalni PostgreSQL iz
-  `docker-compose.yml` i ima samo razvojne fallback vrednosti.
+- `local` je razvojni profil. Povezuje se na lokalni PostgreSQL iz
+  `docker-compose.yml` i ima samo razvojne fallback vrednosti, uključujući javni
+  razvojni JWT ključ. Aplikacija nema podrazumevani profil: `mvnw spring-boot:run`
+  automatski bira `local`, a pakovani jar ili pokretanje iz IDE-a zahteva
+  `SPRING_PROFILES_ACTIVE` (bez njega aplikacija ne startuje).
 - `test` isključuje datasource auto-konfiguraciju za testove bez baze. Postojeći
   PostgreSQL integration testovi koriste sopstvenu datasource konfiguraciju.
 - `prod` zahteva `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` i
@@ -50,6 +54,17 @@ Zatim iz `backend/` na Windows-u:
 ```powershell
 ./mvnw.cmd spring-boot:run
 ```
+
+Pakovani jar ili pokretanje iz IDE-a mora eksplicitno navesti profil, na primer
+`SPRING_PROFILES_ACTIVE=local` ili `--spring.profiles.active=local`. `mvnw spring-boot:run`
+uvek bira `local` (i ima prednost nad `SPRING_PROFILES_ACTIVE`); drugi profil se
+zadaje sa `-Dspring-boot.run.profiles=<profil>`.
+
+Prvi administrator: registrovati nalog kroz aplikaciju, zatim backend pokrenuti sa
+`ADMIN_BOOTSTRAP_EMAIL` i `ADMIN_BOOTSTRAP_PASSWORD` (lozinka tog naloga). Bootstrap
+se izvršava pri svakom startu dok su promenljive postavljene, pa ih ukloniti čim
+nalog dobije ulogu `ADMIN`. Upload slika zahteva `IMAGE_S3_*` promenljive u
+backend procesu (vidi root README).
 
 Test i build:
 

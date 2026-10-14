@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest"
 
-import { ApiClient, ApiError } from "./client"
+import {
+  ApiClient,
+  ApiError,
+  errorMessage,
+  isProtectedImageUrl,
+} from "./client"
 
 const user = {
   id: 1,
@@ -138,7 +143,41 @@ describe("API session boundary", () => {
 
     expect(client.snapshot()).toBeNull()
 
+    expect(client.sessionExpired()).toBe(true)
+
     expect(fetcher).toHaveBeenCalledTimes(3)
+  })
+
+  it("does not report an expired session for startup without a cookie or an explicit logout", async () => {
+    const startup = new ApiClient(
+      "",
+
+      vi.fn<typeof fetch>().mockResolvedValue(json({}, 401)),
+    )
+
+    expect(await startup.restore()).toBeNull()
+
+    expect(startup.sessionExpired()).toBe(false)
+
+    const fetcher = vi
+
+      .fn<typeof fetch>()
+
+      .mockResolvedValueOnce(json(auth()))
+
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+
+    const client = new ApiClient("/api/v1", fetcher)
+
+    await client.authenticate("login", {
+      email: user.email,
+
+      password: "test-only-password",
+    })
+
+    await client.logout()
+
+    expect(client.sessionExpired()).toBe(false)
   })
 
   it("distinguishes a missing refresh cookie from an unavailable backend during startup", async () => {
@@ -297,5 +336,91 @@ describe("API session boundary", () => {
     ).rejects.toMatchObject({ status: 0 })
 
     expect(fetcher).toHaveBeenCalledTimes(2)
+  })
+
+  it("shows sign-in when startup refresh is limited", async () => {
+    const client = new ApiClient(
+      "/api/v1",
+
+      vi.fn<typeof fetch>().mockResolvedValue(json({}, 429)),
+    )
+
+    await expect(client.restore()).resolves.toBeNull()
+
+    expect(
+      errorMessage(new ApiError(429, "RATE_LIMITED", "Too many requests")),
+    ).toContain("Previše zahteva")
+
+    expect(
+      errorMessage(new ApiError(422, "AI_NOT_A_RECIPE", "Not a recipe")),
+    ).toContain("ne opisuje recept")
+  })
+
+  it("fetches bundled demo images with the signed-in token", async () => {
+    const fetcher = vi
+
+      .fn<typeof fetch>()
+
+      .mockResolvedValueOnce(json(auth()))
+
+      .mockResolvedValueOnce(
+        new Response("png", { headers: { "Content-Type": "image/png" } }),
+      )
+
+    const client = new ApiClient("/api/v1", fetcher)
+
+    await client.authenticate("login", {
+      email: user.email,
+
+      password: "test-only-password",
+    })
+
+    await expect(
+      client.imageBlob("/api/v1/demo-images/prebranac"),
+
+      // Node's fetch returns its own Blob class, not jsdom's, so compare by shape.
+    ).resolves.toMatchObject({ size: 3, type: "image/png" })
+
+    expect(
+      new Headers(fetcher.mock.calls[1][1]?.headers).get("Authorization"),
+    ).toBe("Bearer first")
+  })
+
+  it("sends the token only to exact protected image paths", async () => {
+    expect(isProtectedImageUrl("/api/v1/recipes/12/image")).toBe(true)
+
+    expect(isProtectedImageUrl("/api/v1/demo-images/prebranac")).toBe(true)
+
+    expect(isProtectedImageUrl("/api/v1/recipes/../admin/users")).toBe(false)
+
+    expect(isProtectedImageUrl("https://example.test/a.jpg")).toBe(false)
+
+    const fetcher = vi.fn<typeof fetch>()
+
+    const client = new ApiClient("/api/v1", fetcher)
+
+    await expect(
+      client.imageBlob("/api/v1/recipes/../admin/users"),
+    ).rejects.toMatchObject({ code: "INVALID_IMAGE_URL" })
+
+    expect(fetcher).not.toHaveBeenCalled()
+  })
+
+  it("loads protected images through the configured API base", async () => {
+    const fetcher = vi
+
+      .fn<typeof fetch>()
+
+      .mockResolvedValue(
+        new Response("png", { headers: { "Content-Type": "image/png" } }),
+      )
+
+    const client = new ApiClient("https://api.example.test/api/v1", fetcher)
+
+    await client.imageBlob("/api/v1/recipes/5/image")
+
+    expect(fetcher.mock.calls[0][0]).toBe(
+      "https://api.example.test/api/v1/recipes/5/image",
+    )
   })
 })

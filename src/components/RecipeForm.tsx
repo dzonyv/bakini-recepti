@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 
 import { api, ApiError } from "../api/client"
 
@@ -20,57 +20,225 @@ import VoiceInputButton from "./VoiceInputButton"
 
 import RecipeVoiceAssistant from "./RecipeVoiceAssistant"
 
+import { shrinkImage } from "../lib/shrinkImage"
+
+// Mirrors the backend limit in RecipeImageController/ImageValidator.
+
+const MAX_IMAGE_BYTES = 5_000_000
+
+const TOO_LARGE = "Fajl je prevelik. Izaberite sliku do 5 MB."
+
+// Returns an uploadable file, shrinking large photos first, or an error message.
+async function prepareImage(file: File): Promise<File | string> {
+  if (file.type !== "image/jpeg" && file.type !== "image/png")
+    return "Izaberite JPEG ili PNG sliku."
+
+  if (file.size <= MAX_IMAGE_BYTES) return file
+
+  try {
+    return await shrinkImage(file, MAX_IMAGE_BYTES)
+  } catch {
+    return TOO_LARGE
+  }
+}
+
+type Step = {
+  key: number
+
+  instruction: string
+}
+
+const NEW_RECIPE_DRAFT_KEY = "bakini-recepti:new-recipe-draft"
+
+type NewRecipeDraft = {
+  // A draft is restored only for the account that wrote it (same browser tab).
+  userId: number
+
+  form: {
+    title: string
+
+    description: string
+
+    categoryId: string
+
+    prepTimeMinutes: string
+
+    servings: string
+
+    difficulty: Difficulty
+  }
+
+  rows: Row[]
+
+  steps: Step[]
+}
+
+// Unsaved new recipe text survives an expired session (the signed-in tree unmounts on sign-out). Only recipe content is stored, never tokens; the image file cannot be kept.
+
+function loadNewRecipeDraft(): NewRecipeDraft | undefined {
+  try {
+    const raw = sessionStorage.getItem(NEW_RECIPE_DRAFT_KEY)
+
+    if (!raw) return undefined
+
+    const draft = JSON.parse(raw) as Partial<NewRecipeDraft>
+
+    if (
+      draft.userId !== (api.snapshot()?.id ?? -1) ||
+      !draft.form ||
+      typeof draft.form.title !== "string" ||
+      !Array.isArray(draft.rows) ||
+      !Array.isArray(draft.steps) ||
+      draft.steps.length === 0 ||
+      !draft.rows.every(
+        (row) => typeof row?.name === "string" && typeof row.note === "string",
+      ) ||
+      !draft.steps.every((step) => typeof step?.instruction === "string")
+    )
+      return undefined
+
+    return draft as NewRecipeDraft
+  } catch {
+    return undefined
+  }
+}
+
+export function clearNewRecipeDraft() {
+  try {
+    sessionStorage.removeItem(NEW_RECIPE_DRAFT_KEY)
+  } catch {
+    // Storage can be unavailable (private mode); the draft is only a convenience.
+  }
+}
+
 type Row = {
   key: number
+
   ingredientId: number
+
   name: string
+
   quantity: string
+
   unit: string
+
   note: string
 }
 
 export default function RecipeForm({
   initial,
+
   onSaved,
+
   onCancel,
 }: {
   initial?: RecipeDetail
+
   onSaved: (recipe: RecipeDetail) => void
+
   onCancel: () => void
 }) {
   const categories = useResource<Category[]>("/categories", 0, false)
 
-  const [form, setForm] = useState({
-    title: initial?.title || "",
-    description: initial?.description || "",
-    categoryId: String(initial?.category.id || ""),
-    prepTimeMinutes: String(initial?.prepTimeMinutes || 30),
-    servings: String(initial?.servings || 4),
-    difficulty: initial?.difficulty || "EASY" as Difficulty,
-    imageUrl: initial?.imageUrl || "",
-  })
+  const [restored] = useState(() =>
+    initial ? undefined : loadNewRecipeDraft(),
+  )
+
+  const [form, setForm] = useState(
+    restored?.form ?? {
+      title: initial?.title || "",
+
+      description: initial?.description || "",
+
+      categoryId: String(initial?.category.id || ""),
+
+      prepTimeMinutes: String(initial?.prepTimeMinutes || 30),
+
+      servings: String(initial?.servings || 4),
+
+      difficulty: initial?.difficulty || "EASY" as Difficulty,
+    },
+  )
+
+  const [imageFile, setImageFile] = useState<File>()
+
+  const [preparingImage, setPreparingImage] = useState(false)
+
+  const [imagePreview, setImagePreview] = useState<string>()
+
+  const [removeImage, setRemoveImage] = useState(false)
+
+  const [savedRecipe, setSavedRecipe] = useState<RecipeDetail>()
+
+  useEffect(() => {
+    if (!imageFile) {
+      setImagePreview(undefined)
+
+      return
+    }
+
+    const url = URL.createObjectURL(imageFile)
+
+    setImagePreview(url)
+
+    return () => URL.revokeObjectURL(url)
+  }, [imageFile])
 
   const [rows, setRows] = useState<Row[]>(
-    initial?.ingredients.map((item, key) => ({
-      key,
-      ingredientId: item.ingredientId,
-      name: item.name,
-      quantity: item.quantity === null ? "" : String(item.quantity),
-      unit: item.unit || "",
-      note: item.note || "",
-    })) || [],
+    restored?.rows ??
+      (initial?.ingredients.map((item, key) => ({
+        key,
+
+        ingredientId: item.ingredientId,
+
+        name: item.name,
+
+        quantity: item.quantity === null ? "" : String(item.quantity),
+
+        unit: item.unit || "",
+
+        note: item.note || "",
+      })) ||
+        []),
   )
 
-  const nextKey = useRef(rows.length)
+  const nextKey = useRef(
+    Math.max(rows.length, ...rows.map((row) => row.key + 1)),
+  )
 
   const [steps, setSteps] = useState(
-    initial?.steps.map((item, key) => ({
-      key,
-      instruction: item.instruction,
-    })) || [{ key: 0, instruction: "" }],
+    restored?.steps ??
+      (initial?.steps.map((item, key) => ({
+        key,
+
+        instruction: item.instruction,
+      })) || [{ key: 0, instruction: "" }]),
   )
 
-  const nextStep = useRef(steps.length)
+  const nextStep = useRef(
+    Math.max(steps.length, ...steps.map((step) => step.key + 1)),
+  )
+
+  useEffect(() => {
+    if (initial || savedRecipe) return
+
+    try {
+      if (hasEnteredContent())
+        sessionStorage.setItem(
+          NEW_RECIPE_DRAFT_KEY,
+
+          JSON.stringify({
+            userId: api.snapshot()?.id ?? -1,
+            form,
+            rows,
+            steps,
+          } satisfies NewRecipeDraft),
+        )
+      else sessionStorage.removeItem(NEW_RECIPE_DRAFT_KEY)
+    } catch {
+      // Storage can be unavailable; the form keeps working without a saved draft.
+    }
+  }, [form, rows, steps, initial, savedRecipe])
 
   const [query, setQuery] = useState("")
 
@@ -80,7 +248,9 @@ export default function RecipeForm({
 
   const ingredients = useResource<Page<Ingredient>>(
     `/ingredients?${new URLSearchParams({ q: search, page: String(page), size: "20" })}`,
+
     0,
+
     false,
   )
 
@@ -90,6 +260,8 @@ export default function RecipeForm({
 
   const [validation, setValidation] = useState("")
 
+  const [draftWarnings, setDraftWarnings] = useState<string[]>([])
+
   const [conflict, setConflict] = useState(false)
 
   const [latest, setLatest] = useState<RecipeDetail>()
@@ -98,43 +270,82 @@ export default function RecipeForm({
     setForm((old) => ({ ...old, [key]: value }))
   }
 
+  function hasEnteredContent() {
+    return (
+      form.title.trim() !== "" ||
+      form.description.trim() !== "" ||
+      rows.some((row) => row.name.trim() !== "" || row.note.trim() !== "") ||
+      steps.some((step) => step.instruction.trim() !== "")
+    )
+  }
+
   function applyDraft(draft: RecipeDraft) {
+    if (
+      hasEnteredContent() &&
+      !window.confirm(
+        "AI predlog će zameniti naziv, opis, sastojke i korake koje ste već uneli. Nastaviti?",
+      )
+    )
+      return
+
     setForm({
       title: draft.title,
+
       description: draft.description || "",
+
       categoryId: draft.categoryId === null ? "" : String(draft.categoryId),
-      prepTimeMinutes: String(draft.prepTimeMinutes),
-      servings: String(draft.servings),
-      difficulty: draft.difficulty,
-      imageUrl: "",
+
+      prepTimeMinutes:
+        draft.prepTimeMinutes === null ? "" : String(draft.prepTimeMinutes),
+
+      servings: draft.servings === null ? "" : String(draft.servings),
+
+      difficulty: draft.difficulty || "" as Difficulty,
     })
+
     setRows(
       draft.ingredients.map((ingredient, key) => ({
         key,
+
         ingredientId: ingredient.ingredientId,
+
         name: ingredient.name,
-        quantity: ingredient.quantity === null ? "" : String(ingredient.quantity),
+
+        quantity:
+          ingredient.quantity === null ? "" : String(ingredient.quantity),
+
         unit: ingredient.unit || "",
+
         note: ingredient.note || "",
       })),
     )
+
     nextKey.current = draft.ingredients.length
+
     setSteps(
       draft.steps.length
         ? draft.steps.map((instruction, key) => ({ key, instruction }))
         : [{ key: 0, instruction: "" }],
     )
+
     nextStep.current = Math.max(1, draft.steps.length)
+
     setValidation("")
+
+    setDraftWarnings(draft.warnings)
+
     setError(undefined)
   }
+
   function appendTranscript(value: string, transcript: string) {
     return value.trim() ? value.trimEnd() + " " + transcript : transcript
   }
 
   function rowField(
     key: number,
+
     field: "quantity" | "unit" | "note",
+
     value: string,
   ) {
     setRows((old) =>
@@ -144,55 +355,119 @@ export default function RecipeForm({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy || conflict) return
+
+    if (busy || conflict || preparingImage) return
 
     setValidation("")
+
     setError(undefined)
 
     if (
       !form.title.trim() ||
+      !form.categoryId ||
+      !form.difficulty ||
+      !form.prepTimeMinutes ||
+      !form.servings ||
       rows.length === 0 ||
       steps.some((step) => !step.instruction.trim())
     ) {
       setValidation(
         "Unesite naziv, najmanje jedan sastojak i tekst svakog koraka.",
       )
+
       return
     }
 
     const input: RecipeInput = {
       title: form.title.trim(),
+
       description: form.description.trim() || null,
+
       categoryId: Number(form.categoryId),
+
       prepTimeMinutes: Number(form.prepTimeMinutes),
+
       servings: Number(form.servings),
+
       difficulty: form.difficulty,
-      imageUrl: form.imageUrl.trim() || null,
+
+      imageUrl: initial?.imageUrl || null,
+
       ingredients: rows.map((row, index) => ({
         ingredientId: row.ingredientId,
+
         quantity: row.quantity === "" ? null : Number(row.quantity),
+
         unit: row.unit.trim() || null,
+
         note: row.note.trim() || null,
+
         position: index + 1,
       })),
+
       steps: steps.map((step, index) => ({
         instruction: step.instruction.trim(),
+
         position: index + 1,
       })),
+
       ...(initial ? { version: initial.version } : {}),
     }
 
     setBusy(true)
 
     try {
-      onSaved(
-        await api.request<RecipeDetail>(
+      let recipe = savedRecipe
+
+      if (!recipe) {
+        recipe = await api.request<RecipeDetail>(
           initial ? `/recipes/${initial.id}` : "/recipes",
+
           { method: initial ? "PUT" : "POST", body: JSON.stringify(input) },
-        ),
-      )
+        )
+      } else {
+        // The recipe was saved but a later step failed: keep later form edits instead of
+        // silently reusing the first save. Image steps change the version, so read it first.
+        const current = await api.request<RecipeDetail>(`/recipes/${recipe.id}`)
+
+        recipe = await api.request<RecipeDetail>(`/recipes/${recipe.id}`, {
+          method: "PUT",
+
+          body: JSON.stringify({ ...input, version: current.version }),
+        })
+      }
+
+      setSavedRecipe(recipe)
+
+      if (!initial) clearNewRecipeDraft()
+
+      if (imageFile) {
+        const data = new FormData()
+
+        data.append("file", imageFile)
+
+        await api.request(`/recipes/${recipe.id}/image`, {
+          method: "POST",
+
+          body: data,
+        })
+
+        // Done: a retry must not upload the same image again.
+        setImageFile(undefined)
+
+        recipe = await api.request<RecipeDetail>(`/recipes/${recipe.id}`)
+      } else if (removeImage) {
+        await api.request(`/recipes/${recipe.id}/image`, { method: "DELETE" })
+
+        setRemoveImage(false)
+
+        recipe = await api.request<RecipeDetail>(`/recipes/${recipe.id}`)
+      }
+
+      onSaved(recipe)
     } catch (failure) {
       setError(failure)
+
       if (failure instanceof ApiError && failure.status === 409)
         setConflict(true)
     } finally {
@@ -253,6 +528,7 @@ export default function RecipeForm({
             onTranscript={(transcript) =>
               field(
                 "description",
+
                 appendTranscript(form.description, transcript),
               )
             }
@@ -270,6 +546,15 @@ export default function RecipeForm({
                 onChange={(e) => field("categoryId", e.target.value)}
               >
                 <option value="">Izaberite kategoriju</option>
+                {initial &&
+                  categories.data &&
+                  !categories.data.some(
+                    (item) => item.id === initial.category.id,
+                  ) && (
+                    <option value={initial.category.id}>
+                      {initial.category.name} (neaktivna, može ostati)
+                    </option>
+                  )}
                 {categories.data?.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -280,9 +565,11 @@ export default function RecipeForm({
             <label>
               Težina
               <select
+                required
                 value={form.difficulty}
                 onChange={(e) => field("difficulty", e.target.value)}
               >
+                <option value="">Izaberite težinu</option>
                 <option value="EASY">Lako</option>
                 <option value="MEDIUM">Srednje</option>
                 <option value="HARD">Teško</option>
@@ -312,16 +599,67 @@ export default function RecipeForm({
             </label>
           </div>
           <label>
-            Slika (HTTPS adresa, opciono)
+            Slika recepta (JPEG ili PNG; velike fotografije se automatski
+            smanjuju)
             <input
-              type="url"
-              pattern="https://.*"
-              maxLength={2048}
-              value={form.imageUrl}
-              onChange={(e) => field("imageUrl", e.target.value)}
-              placeholder="https://…"
+              type="file"
+              accept="image/jpeg,image/png"
+              disabled={preparingImage}
+              onChange={async (event) => {
+                const input = event.target
+
+                const file = input.files?.[0]
+
+                if (!file) return
+
+                setPreparingImage(true)
+
+                const prepared = await prepareImage(file)
+
+                setPreparingImage(false)
+
+                if (typeof prepared === "string") {
+                  // Reject before any request, so a recipe is never saved with a failing upload.
+
+                  input.value = ""
+
+                  setImageFile(undefined)
+
+                  setValidation(prepared)
+
+                  return
+                }
+
+                setValidation("")
+
+                setImageFile(prepared)
+
+                setRemoveImage(false)
+              }}
             />
           </label>
+          {preparingImage && <p role="status">Priprema slike…</p>}
+          {imagePreview && (
+            <img
+              className="detail-image"
+              src={imagePreview}
+              alt="Pregled izabrane slike"
+            />
+          )}
+          {!imagePreview && initial?.imageUrl && !removeImage && (
+            <div>
+              <p>Postojeća slika je sačuvana.</p>
+              <button type="button" onClick={() => setRemoveImage(true)}>
+                Ukloni sliku posle čuvanja
+              </button>
+            </div>
+          )}
+          {savedRecipe && (
+            <p role="status">
+              Recept je sačuvan. Ako slika nije poslata, pokušajte ponovo bez
+              dupliranja recepta ili nastavite bez slike.
+            </p>
+          )}
           <h2>Sastojci</h2>
           <p className="muted">
             Izaberite sastojke iz kataloga i unesite količine. Redosled u listi
@@ -337,7 +675,9 @@ export default function RecipeForm({
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault()
+
                     setSearch(query.trim())
+
                     setPage(0)
                   }
                 }}
@@ -347,6 +687,7 @@ export default function RecipeForm({
               type="button"
               onClick={() => {
                 setSearch(query.trim())
+
                 setPage(0)
               }}
             >
@@ -371,12 +712,18 @@ export default function RecipeForm({
                     onClick={() =>
                       setRows((old) => [
                         ...old,
+
                         {
                           key: nextKey.current++,
+
                           ingredientId: item.id,
+
                           name: item.name,
+
                           quantity: "",
+
                           unit: "",
+
                           note: "",
                         },
                       ])
@@ -486,8 +833,10 @@ export default function RecipeForm({
                       item.key === step.key
                         ? {
                             ...item,
+
                             instruction: appendTranscript(
                               item.instruction,
+
                               transcript,
                             ),
                           }
@@ -513,6 +862,7 @@ export default function RecipeForm({
             onClick={() =>
               setSteps((old) => [
                 ...old,
+
                 { key: nextStep.current++, instruction: "" },
               ])
             }
@@ -520,6 +870,16 @@ export default function RecipeForm({
             + Dodaj korak
           </button>
           {validation && <p role="alert">{validation}</p>}
+          {draftWarnings.length > 0 && (
+            <div className="notice" role="status">
+              <strong>Proverite AI predlog:</strong>
+              <ul>
+                {draftWarnings.map((warning, index) => (
+                  <li key={index}>{warning}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           {error !== undefined && <Feedback error={error} />}
           {conflict && (
             <div className="notice">
@@ -534,6 +894,11 @@ export default function RecipeForm({
             </div>
           )}
           <div className="actions">
+            {savedRecipe && (
+              <button type="button" onClick={() => onSaved(savedRecipe)}>
+                Nastavi bez slike
+              </button>
+            )}
             <button
               type="submit"
               className="primary"

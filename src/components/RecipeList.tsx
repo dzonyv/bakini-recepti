@@ -115,7 +115,7 @@ export default function RecipeList({
           ? "Omiljeni recepti"
           : home
             ? "Najnoviji recepti"
-            : "Moji recepti"}
+            : "Svi recepti"}
       </h1>
       <form
         className="panel filters"
@@ -214,7 +214,9 @@ export default function RecipeList({
         </label>
       </form>
       {error !== undefined && <Feedback error={error} />}
-      {result.loading && <p role="status">Učitavanje recepata…</p>}
+      {result.loading && !result.data && (
+        <p role="status">Učitavanje recepata…</p>
+      )}
       {result.error !== undefined && (
         <Feedback error={result.error} retry={result.reload} />
       )}

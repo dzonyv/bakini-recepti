@@ -11,3 +11,7 @@ spring:
 logging:
   level:
     org.springframework.jdbc: INFO
+
+auth:
+  # Development-only key; never use the local profile outside a developer machine.
+  jwt-secret: "${AUTH_JWT_SECRET:MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=}"

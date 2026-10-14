@@ -3,13 +3,12 @@ spring:
     name: bakini-recepti-backend
   main:
     banner-mode: "off"
-  profiles:
-    default: local
   jpa:
     open-in-view: false
 
 server:
   shutdown: graceful
+  forward-headers-strategy: "${SERVER_FORWARD_HEADERS_STRATEGY:none}"
 
 management:
   endpoint:
@@ -26,7 +25,7 @@ springdoc:
     operations-sorter: alpha
     tags-sorter: alpha
 auth:
-  jwt-secret: "${AUTH_JWT_SECRET:MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=}"
+  jwt-secret: "${AUTH_JWT_SECRET:}"
   access-token-seconds: 900
   refresh-token-seconds: 2592000
   refresh-cookie-secure: false
@@ -41,6 +40,25 @@ ai:
     api-key: "${OPENROUTER_API_KEY:}"
     model: "${OPENROUTER_MODEL:openrouter/free}"
     base-url: "${OPENROUTER_BASE_URL:https://openrouter.ai/api/v1}"
+    max-output-tokens: "${AI_MAX_OUTPUT_TOKENS:1200}"
+    connect-timeout-seconds: "${AI_CONNECT_TIMEOUT_SECONDS:5}"
+    read-timeout-seconds: "${AI_READ_TIMEOUT_SECONDS:20}"
+    max-response-bytes: "${AI_MAX_RESPONSE_BYTES:128000}"
+  limits:
+    per-user-per-hour: "${AI_PER_USER_PER_HOUR:5}"
+    global-per-day: "${AI_GLOBAL_PER_DAY:100}"
+    concurrent: "${AI_CONCURRENT:2}"
 
 admin:
   bootstrap-email: "${ADMIN_BOOTSTRAP_EMAIL:}"
+  bootstrap-password: "${ADMIN_BOOTSTRAP_PASSWORD:}"
+image:
+  s3:
+    endpoint: "${IMAGE_S3_ENDPOINT:}"
+    bucket: "${IMAGE_S3_BUCKET:}"
+    access-key: "${IMAGE_S3_ACCESS_KEY:}"
+    secret-key: "${IMAGE_S3_SECRET_KEY:}"
+  cleanup-delay-ms: "${IMAGE_CLEANUP_DELAY_MS:60000}"
+# Same byte limit as ImageValidator, so every oversized upload consistently returns 413.
+spring.servlet.multipart.max-file-size: 5000000B
+spring.servlet.multipart.max-request-size: 6MB

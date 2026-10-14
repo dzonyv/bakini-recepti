@@ -1,5 +1,16 @@
 import type { AuthResponse, User } from "./types"
 
+// Exact shapes only: a prefix check would let "/api/v1/recipes/../x" send the bearer token elsewhere.
+
+const PROTECTED_IMAGE_URL =
+  /^\/api\/v1\/(recipes\/\d+\/image|demo-images\/[a-z0-9-]+)$/
+
+export function isProtectedImageUrl(
+  url: string | null | undefined,
+): url is string {
+  return !!url && PROTECTED_IMAGE_URL.test(url)
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -16,12 +27,39 @@ export class ApiError extends Error {
 
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError) {
+    if (error.code === "AI_LIMIT")
+      return "AI limit je dostignut. Nastavite ručni unos ili pokušajte kasnije."
+
+    if (error.code === "AI_TIMEOUT")
+      return "AI servis nije odgovorio na vreme. Transkript je ostao u formi."
+
+    if (error.code === "AI_UNAVAILABLE")
+      return "AI servis nije podešen ili trenutno nije dostupan. Nastavite ručno."
+
+    if (error.code === "AI_NOT_A_RECIPE")
+      return "Tekst ne opisuje recept. AI pomoćnik služi samo za unos recepata."
+
+    if (error.code === "AI_INVALID_RESULT")
+      return "AI nije sastavio pouzdan nacrt. Dopunite recept ručno."
+
+    if (error.code === "IMAGE_STORAGE_UNAVAILABLE")
+      return "Recept je sačuvan, ali slika nije poslata. Pokušajte ponovo."
+
+    if (error.status === 429)
+      return "Previše zahteva u kratkom periodu. Sačekajte nekoliko minuta pa pokušajte ponovo."
+
     if (error.status === 0)
       return "Server nije dostupan. Proverite vezu i pokušajte ponovo."
+
+    if (error.status >= 500)
+      return "Server trenutno ne odgovara ispravno. Pokušajte ponovo malo kasnije."
 
     if (error.status === 401) return "Prijavite se ponovo da biste nastavili."
 
     if (error.status === 404) return "Traženi podatak više nije dostupan."
+
+    if (error.status === 413)
+      return "Fajl je prevelik. Izaberite sliku do 5 MB."
 
     if (error.status === 409)
       return "Podaci su promenjeni. Učitajte poslednju verziju pre ponovnog čuvanja."
@@ -62,7 +100,25 @@ export class ApiClient {
     }
   }
 
+  private expired = false
+
+  /** True when a signed-in session ended without an explicit logout. */
+
+  sessionExpired = () => this.expired
+
+  private expire() {
+    this.expired = this.user !== null
+
+    this.token = null
+
+    this.epoch++
+
+    this.publish(null)
+  }
+
   private publish(user: User | null) {
+    if (user) this.expired = false
+
     this.user = user
 
     this.listeners.forEach((listener) => listener())
@@ -77,7 +133,8 @@ export class ApiClient {
   ): Promise<T> {
     const headers = new Headers(init.headers)
 
-    if (init.body) headers.set("Content-Type", "application/json")
+    if (init.body && !(init.body instanceof FormData))
+      headers.set("Content-Type", "application/json")
 
     if (token) headers.set("Authorization", `Bearer ${token}`)
 
@@ -193,11 +250,7 @@ export class ApiClient {
           error instanceof ApiError &&
           [400, 401].includes(error.status)
         ) {
-          this.token = null
-
-          this.epoch++
-
-          this.publish(null)
+          this.expire()
         }
 
         throw error
@@ -214,7 +267,7 @@ export class ApiClient {
     try {
       return await this.refresh()
     } catch (error) {
-      if (error instanceof ApiError && [400, 401].includes(error.status))
+      if (error instanceof ApiError && [400, 401, 429].includes(error.status))
         return null
 
       throw error
@@ -231,6 +284,8 @@ export class ApiClient {
     this.epoch++
 
     this.token = null
+
+    this.expired = false
 
     this.publish(null)
   }
@@ -277,11 +332,7 @@ export class ApiClient {
           retryError instanceof ApiError &&
           retryError.status === 401
         ) {
-          this.epoch++
-
-          this.token = null
-
-          this.publish(null)
+          this.expire()
         }
 
         throw retryError
@@ -292,6 +343,41 @@ export class ApiClient {
       throw new ApiError(401, "SESSION_CHANGED", "Session changed")
 
     return result
+  }
+
+  async imageBlob(url: string): Promise<Blob> {
+    if (!isProtectedImageUrl(url))
+      throw new ApiError(400, "INVALID_IMAGE_URL", "Invalid image URL")
+
+    // Resolve against the configured API base, like every other request.
+
+    const target = this.base + url.slice("/api/v1".length)
+
+    const send = () =>
+      this.transport(target, {
+        headers: this.token ? { Authorization: `Bearer ${this.token}` } : {},
+
+        credentials: "include",
+      })
+
+    let response = await send()
+
+    if (response.status === 401) {
+      await this.refresh()
+
+      response = await send()
+    }
+
+    if (!response.ok)
+      throw new ApiError(
+        response.status,
+
+        "IMAGE_UNAVAILABLE",
+
+        "Image unavailable",
+      )
+
+    return response.blob()
   }
 }
 

@@ -18,7 +18,9 @@ public record UpdateRecipeRequest(
     @Min(1) @Max(10080) int prepTimeMinutes,
     @Min(1) @Max(1000) int servings,
     @NotNull Difficulty difficulty,
-    @Size(max = 2048) @Pattern(regexp = "https://.*", message = "must be an HTTPS URL") String imageUrl,
+    // The current internal image path is echoed back on edit; the service checks it belongs to this recipe.
+    @Size(max = 2048) @Pattern(regexp = "https://.*|/api/v1/(recipes/\\d+/image|demo-images/[a-z0-9-]+)",
+        message = "must be an HTTPS URL or this recipe's current image") String imageUrl,
     @NotEmpty @Size(max = 200) List<@NotNull @Valid RecipeIngredientRequest> ingredients,
     @NotEmpty @Size(max = 100) List<@NotNull @Valid RecipeStepRequest> steps,
     @NotNull @Min(0) Long version

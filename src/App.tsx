@@ -12,9 +12,10 @@ import RecipeList from "./components/RecipeList"
 
 import RecipeDetail from "./components/RecipeDetail"
 
-import RecipeForm from "./components/RecipeForm"
+import RecipeForm, { clearNewRecipeDraft } from "./components/RecipeForm"
 
 import Pantry from "./components/Pantry"
+
 import AdminUsers from "./components/AdminUsers"
 
 import Icon from "./components/Icon"
@@ -81,8 +82,6 @@ function SignedIn() {
 
   const [editing, setEditing] = useState<Detail>()
 
-  const [pantryItems, setPantryItems] = useState<string[]>([])
-
   const [logoutError, setLogoutError] = useState<unknown>()
 
   const [loggingOut, setLoggingOut] = useState(false)
@@ -102,7 +101,9 @@ function SignedIn() {
 
     { screen: "favorites", label: "Omiljeni", icon: "heart" },
 
-    ...(user.role === "ADMIN" ? [{ screen: "admin" as Screen, label: "Admin", icon: "shield" as const }] : []),
+    ...(user.role === "ADMIN"
+      ? [{ screen: "admin" as Screen, label: "Admin", icon: "shield" as const }]
+      : []),
 
     { screen: "profile", label: "Profil", icon: "user" },
   ]
@@ -122,6 +123,8 @@ function SignedIn() {
 
     try {
       await api.logout()
+
+      clearNewRecipeDraft()
     } catch (error) {
       setLogoutError(error)
     } finally {
@@ -188,9 +191,7 @@ function SignedIn() {
             }}
           />
         )}
-        {screen === "pantry" && (
-          <Pantry items={pantryItems} setItems={setPantryItems} />
-        )}
+        {screen === "pantry" && <Pantry onOpen={open} />}
         {screen === "admin" && user.role === "ADMIN" && <AdminUsers />}
         {screen === "profile" && (
           <section>

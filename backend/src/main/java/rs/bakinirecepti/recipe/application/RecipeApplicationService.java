@@ -39,6 +39,8 @@ public class RecipeApplicationService {
 
   @Transactional
   public Recipe create(CreateRecipeCommand command) {
+    if (command.imageUrl() != null && command.imageUrl().startsWith("/api/v1/"))
+      throw new InvalidRecipeCommandException("imageUrl cannot reference an internal image on creation");
     validateCreateCommand(command);
 
     var owner = userRepository.findById(command.ownerId())
@@ -80,7 +82,8 @@ public class RecipeApplicationService {
       throw new InvalidRecipeCommandException("difficulty is required");
     }
     if (command.imageUrl() != null
-        && (command.imageUrl().length() > 2048 || !command.imageUrl().startsWith("https://"))) {
+        && (command.imageUrl().length() > 2048 || (!command.imageUrl().startsWith("https://")
+            && !command.imageUrl().matches("/api/v1/(recipes/[0-9]+/image|demo-images/[a-z0-9-]+)")))) {
       throw new InvalidRecipeCommandException("imageUrl must be an HTTPS URL no longer than 2048 characters");
     }
     if (command.steps() == null || command.steps().isEmpty()) {
@@ -109,6 +112,11 @@ public class RecipeApplicationService {
         throw new InvalidRecipeCommandException("each ingredient line contains invalid data");
       }
     });
+    if (command.ingredients().stream().anyMatch(line -> line.quantity() != null
+        && (line.quantity().compareTo(new BigDecimal("9999999.999")) > 0
+            || line.quantity().stripTrailingZeros().scale() > 3))) {
+      throw new InvalidRecipeCommandException("quantity must fit NUMERIC(10,3) without rounding");
+    }
     validateContinuousPositions(command.steps().stream().map(CreateRecipeCommand.RecipeStepCommand::position).toList(),
         "step");
     validateContinuousPositions(
@@ -150,18 +158,19 @@ public class RecipeApplicationService {
     }
     var content = command.content();
     Recipe recipe = getOwned(command.recipeId(), content.ownerId());
+    if (recipe.getImageUrl() != null && recipe.getImageUrl().startsWith("/api/v1/recipes/")
+        && !recipe.getImageUrl().equals(content.imageUrl()))
+      throw new InvalidRecipeCommandException("Use the image endpoint to change an uploaded image.");
+    if (content.imageUrl() != null && content.imageUrl().startsWith("/api/v1/")
+        && !content.imageUrl().equals(recipe.getImageUrl()))
+      throw new InvalidRecipeCommandException("imageUrl must belong to this recipe.");
     if (!command.version().equals(recipe.getVersion())) {
       throw new RecipeVersionConflictException();
     }
     validateCreateCommand(content);
-    if (content.ingredients().stream().anyMatch(line -> line.quantity() != null
-        && (line.quantity().compareTo(new BigDecimal("9999999.999")) > 0
-            || line.quantity().stripTrailingZeros().scale() > 3))) {
-      throw new InvalidRecipeCommandException("quantity must fit NUMERIC(10,3) without rounding");
-    }
     var category = categoryRepository.findById(content.categoryId())
         .orElseThrow(() -> new ResourceNotFoundException("category %d was not found".formatted(content.categoryId())));
-    if (!category.isActive()) {
+    if (!category.isActive() && !java.util.Objects.equals(content.categoryId(), recipe.getCategory().getId())) {
       throw new InactiveCategoryException(content.categoryId());
     }
     // Resolve every reference before changing the managed aggregate.
