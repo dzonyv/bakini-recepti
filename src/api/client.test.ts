@@ -151,6 +151,7 @@ describe("API session boundary", () => {
   it("does not report an expired session for startup without a cookie or an explicit logout", async () => {
     const startup = new ApiClient(
       "",
+
       vi.fn<typeof fetch>().mockResolvedValue(json({}, 401)),
     )
 
@@ -363,7 +364,7 @@ describe("API session boundary", () => {
       .mockResolvedValueOnce(json(auth()))
 
       .mockResolvedValueOnce(
-        new Response(new Blob(["png"], { type: "image/png" })),
+        new Response("png", { headers: { "Content-Type": "image/png" } }),
       )
 
     const client = new ApiClient("/api/v1", fetcher)
@@ -376,7 +377,9 @@ describe("API session boundary", () => {
 
     await expect(
       client.imageBlob("/api/v1/demo-images/prebranac"),
-    ).resolves.toBeInstanceOf(Blob)
+
+      // Node's fetch returns its own Blob class, not jsdom's, so compare by shape.
+    ).resolves.toMatchObject({ size: 3, type: "image/png" })
 
     expect(
       new Headers(fetcher.mock.calls[1][1]?.headers).get("Authorization"),
@@ -405,8 +408,12 @@ describe("API session boundary", () => {
 
   it("loads protected images through the configured API base", async () => {
     const fetcher = vi
+
       .fn<typeof fetch>()
-      .mockResolvedValue(new Response(new Blob(["png"], { type: "image/png" })))
+
+      .mockResolvedValue(
+        new Response("png", { headers: { "Content-Type": "image/png" } }),
+      )
 
     const client = new ApiClient("https://api.example.test/api/v1", fetcher)
 
