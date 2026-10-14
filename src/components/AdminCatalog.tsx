@@ -1,0 +1,268 @@
+import { useMutation, useQuery } from "convex/react"
+import { useState, type FormEvent } from "react"
+
+import { api } from "../../convex/_generated/api"
+import type { Id } from "../../convex/_generated/dataModel"
+import { normalize } from "../../convex/lib/normalize"
+import { convexErrorMessage } from "../lib/errors"
+
+type Category = {
+  id: Id<"categories">
+
+  name: string
+
+  active: boolean
+
+  displayOrder: number
+}
+
+function useAction() {
+  const [busy, setBusy] = useState(false)
+
+  const [error, setError] = useState("")
+
+  async function run(action: () => Promise<unknown>) {
+    setBusy(true)
+
+    setError("")
+
+    try {
+      await action()
+
+      return true
+    } catch (failure) {
+      setError(convexErrorMessage(failure))
+
+      return false
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return { busy, error, run }
+}
+
+function CategoryRow({ category }: { category: Category }) {
+  const update = useMutation(api.catalogAdmin.updateCategory)
+
+  const remove = useMutation(api.catalogAdmin.deleteCategory)
+
+  const [name, setName] = useState(category.name)
+
+  const [order, setOrder] = useState(String(category.displayOrder))
+
+  const { busy, error, run } = useAction()
+
+  const save = (active = category.active) =>
+    run(() => update({ id: category.id, name, displayOrder: Number(order), active }))
+
+  return (
+    <li className="admin-catalog-row">
+      <label>
+        Naziv kategorije {category.name}
+        <input value={name} maxLength={100} onChange={(event) => setName(event.target.value)} />
+      </label>
+      <label>
+        Redosled za {category.name}
+        <input
+          type="number"
+          inputMode="numeric"
+          min={0}
+          value={order}
+          onChange={(event) => setOrder(event.target.value)}
+        />
+      </label>
+      <div className="actions">
+        <button type="button" disabled={busy} onClick={() => void save()}>
+          Sačuvaj {category.name}
+        </button>
+        <button type="button" disabled={busy} onClick={() => void save(!category.active)}>
+          {category.active ? `Isključi ${category.name}` : `Uključi ${category.name}`}
+        </button>
+        <button
+          type="button"
+          className="danger"
+          disabled={busy}
+          onClick={() => {
+            if (window.confirm(`Obrisati kategoriju ${category.name}?`)) void run(() => remove({ id: category.id }))
+          }}
+        >
+          Obriši {category.name}
+        </button>
+      </div>
+      {!category.active && <p className="muted">Isključena: ne nudi se pri unosu i ne vidi se u filterima.</p>}
+      {error && (
+        <p role="alert" className="notice error">
+          {error}
+        </p>
+      )}
+    </li>
+  )
+}
+
+function Categories() {
+  const categories = useQuery(api.catalogAdmin.categories)
+
+  const create = useMutation(api.catalogAdmin.createCategory)
+
+  const [name, setName] = useState("")
+
+  const { busy, error, run } = useAction()
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    if (name.trim() && (await run(() => create({ name })))) setName("")
+  }
+
+  return (
+    <section className="panel" aria-labelledby="admin-categories-title">
+      <h2 id="admin-categories-title">Kategorije</h2>
+      <form className="search-row" onSubmit={submit}>
+        <label>
+          Nova kategorija
+          <input value={name} maxLength={100} onChange={(event) => setName(event.target.value)} />
+        </label>
+        <button type="submit" className="primary" disabled={busy}>
+          Dodaj kategoriju
+        </button>
+      </form>
+      {error && (
+        <p role="alert" className="notice error">
+          {error}
+        </p>
+      )}
+      {categories === undefined ? (
+        <p role="status">Učitavanje kategorija…</p>
+      ) : (
+        <ul className="admin-catalog">
+          {categories.map((category) => (
+            <CategoryRow
+              key={`${category.id}:${category.name}:${category.displayOrder}`}
+              category={category}
+            />
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+function IngredientRow({
+  id,
+  name: initialName,
+}: {
+  id: Id<"ingredients">
+
+  name: string
+}) {
+  const rename = useMutation(api.catalogAdmin.renameIngredient)
+
+  const remove = useMutation(api.catalogAdmin.deleteIngredient)
+
+  const [name, setName] = useState(initialName)
+
+  const { busy, error, run } = useAction()
+
+  return (
+    <li className="admin-catalog-row">
+      <label>
+        Naziv sastojka {initialName}
+        <input value={name} maxLength={100} onChange={(event) => setName(event.target.value)} />
+      </label>
+      <div className="actions">
+        <button
+          type="button"
+          disabled={busy || name.trim() === initialName}
+          onClick={() => void run(() => rename({ id, name }))}
+        >
+          Sačuvaj {initialName}
+        </button>
+        <button
+          type="button"
+          className="danger"
+          disabled={busy}
+          onClick={() => {
+            if (window.confirm(`Obrisati sastojak ${initialName}?`)) void run(() => remove({ id }))
+          }}
+        >
+          Obriši {initialName}
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="notice error">
+          {error}
+        </p>
+      )}
+    </li>
+  )
+}
+
+function Ingredients() {
+  const ingredients = useQuery(api.ingredients.list)
+
+  const create = useMutation(api.catalogAdmin.createIngredient)
+
+  const [name, setName] = useState("")
+
+  const [search, setSearch] = useState("")
+
+  const { busy, error, run } = useAction()
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    if (name.trim() && (await run(() => create({ name })))) setName("")
+  }
+
+  const key = normalize(search)
+
+  const shown = (ingredients ?? []).filter((item) => !key || normalize(item.name).includes(key))
+
+  return (
+    <section className="panel" aria-labelledby="admin-ingredients-title">
+      <h2 id="admin-ingredients-title">Sastojci</h2>
+      <form className="search-row" onSubmit={submit}>
+        <label>
+          Novi sastojak
+          <input value={name} maxLength={100} onChange={(event) => setName(event.target.value)} />
+        </label>
+        <button type="submit" className="primary" disabled={busy}>
+          Dodaj sastojak
+        </button>
+      </form>
+      {error && (
+        <p role="alert" className="notice error">
+          {error}
+        </p>
+      )}
+      <label>
+        Pretraga kataloga
+        <input value={search} maxLength={100} onChange={(event) => setSearch(event.target.value)} />
+      </label>
+      {ingredients === undefined ? (
+        <p role="status">Učitavanje sastojaka…</p>
+      ) : (
+        <>
+          <p className="muted">
+            Prikazano {shown.length} od {ingredients.length}
+          </p>
+          <ul className="admin-catalog">
+            {shown.map((item) => (
+              <IngredientRow key={`${item.id}:${item.name}`} id={item.id} name={item.name} />
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  )
+}
+
+export default function AdminCatalog() {
+  return (
+    <>
+      <Categories />
+      <Ingredients />
+    </>
+  )
+}

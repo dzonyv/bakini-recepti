@@ -8,6 +8,8 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
+- Administracija u Clerk + Convex verziji: ekran „Admin” (samo za administratore, sa brojem naloga koji čekaju) za odobravanje i odbijanje novih naloga, onemogućavanje i ponovno aktiviranje članova i postavljanje administratora (najviše dva), uz zaštitu sopstvenog i drugih admin naloga; uređivanje kategorija (naziv, redosled, isključivanje, brisanje nekorišćenih) i sastojaka (dodavanje, preimenovanje, brisanje nekorišćenih).
+
 - Učitavanje bez teksta koji treperi: početni ekran sa logom pre učitavanja JavaScript-a, zatim kostur aplikacije (zaglavlje, navigacija, sive kartice) dok se proveravaju sesija i nalog; na brzoj vezi se ne vidi ništa, a na sporoj se pojavljuje posle 0,4 s. Browser se unapred povezuje sa Clerk i Convex serverima.
 
 - Favoriti u Clerk + Convex verziji: srce na kartici i u detalju recepta, poseban ekran „Omiljeni”, favoriti su privatni za svakog člana i nestaju sa obrisanim receptom.

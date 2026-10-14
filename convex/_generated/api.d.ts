@@ -8,6 +8,8 @@
  * @module
  */
 
+import type * as adminUsers from "../adminUsers.js";
+import type * as catalogAdmin from "../catalogAdmin.js";
 import type * as categories from "../categories.js";
 import type * as favorites from "../favorites.js";
 import type * as ingredients from "../ingredients.js";
@@ -25,6 +27,8 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  adminUsers: typeof adminUsers;
+  catalogAdmin: typeof catalogAdmin;
   categories: typeof categories;
   favorites: typeof favorites;
   ingredients: typeof ingredients;

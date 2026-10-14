@@ -4,7 +4,7 @@ import type { Doc } from "../_generated/dataModel"
 import type { MutationCtx, QueryCtx } from "../_generated/server"
 
 export type ErrorCode = "UNAUTHENTICATED" | "NOT_REGISTERED" | "ACCOUNT_PENDING" | "ACCOUNT_DISABLED" | "NOT_FOUND"
-  | "VALIDATION_FAILED" | "VERSION_CONFLICT"
+  | "VALIDATION_FAILED" | "VERSION_CONFLICT" | "FORBIDDEN" | "CONFLICT"
 
 export function fail(code: ErrorCode, message: string): never {
   throw new ConvexError({ code, message })
@@ -21,5 +21,12 @@ export async function requireUser(ctx: QueryCtx | MutationCtx): Promise<Doc<"use
   if (!user) fail("NOT_REGISTERED", "Nalog još nije povezan sa aplikacijom.")
   if (user.status === "PENDING") fail("ACCOUNT_PENDING", "Nalog čeka odobrenje administratora.")
   if (user.status !== "ACTIVE") fail("ACCOUNT_DISABLED", "Nalog je onemogućen.")
+  return user
+}
+
+/** An approved administrator; everyone else gets FORBIDDEN. */
+export async function requireAdmin(ctx: QueryCtx | MutationCtx): Promise<Doc<"users">> {
+  const user = await requireUser(ctx)
+  if (user.role !== "ADMIN") fail("FORBIDDEN", "Ova radnja je dostupna samo administratoru.")
   return user
 }

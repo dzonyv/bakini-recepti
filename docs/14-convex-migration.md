@@ -1,10 +1,11 @@
 # Clerk + Convex: arhitektura, postavljanje i faze
 
 Status: implementirani su prijava, lista i prikaz recepta (vertikalni presek), unos, izmena
-i brisanje recepata i **favoriti sa filterima i sortiranjem**. Ostale celine su predlog i još nisu implementirane. Odluka je zabeležena u
+i brisanje recepata, favoriti sa filterima i sortiranjem i **administracija** (korisnici i
+katalog). Ostale celine su predlog i još nisu implementirane. Odluka je zabeležena u
 [ADR 0015](adr/0015-clerk-convex-migration.md). Prethodna Spring Boot verzija je u grani
-`spring-boot` (tag `spring-boot-v1`); ekrani koji tek treba da se prenesu (forma, ostava,
-admin, AI) mogu se pogledati tamo, npr. `git show spring-boot:src/components/RecipeForm.tsx`.
+`spring-boot` (tag `spring-boot-v1`); ekrani koji tek treba da se prenesu (slike, ostava,
+AI) mogu se pogledati tamo, npr. `git show spring-boot:src/components/RecipeForm.tsx`.
 
 ## Kako radi
 
@@ -28,6 +29,12 @@ admin, AI) mogu se pogledati tamo, npr. `git show spring-boot:src/components/Rec
   Lista filtrira po kategoriji, težini, vremenu pripreme (od–do) i favoritima i sortira po
   vremenu dodavanja, vremenu pripreme (preko indeksa) ili nazivu (abecedno, u memoriji, do 2000
   recepata).
+- Administracija (`convex/adminUsers.ts`, `convex/catalogAdmin.ts`, svaka funkcija počinje sa
+  `requireAdmin`): odobravanje i odbijanje naloga, onemogućavanje i ponovno aktiviranje,
+  postavljanje za administratora (najviše 2 aktivna); svoj nalog, nalozi drugih administratora
+  i sistemski nalog demo recepata se ne menjaju. Katalog: dodavanje, preimenovanje, redosled i
+  isključivanje kategorija; dodavanje i preimenovanje sastojaka; brisanje samo onoga što nijedan
+  recept ne koristi. Nazivi su jedinstveni bez obzira na velika slova i dijakritike.
 - Ekran je u hash delu adrese (`#/`, `#/omiljeni`, `#/novi-recept`, `#/recept/<id>`,
   `#/recept/<id>/izmena`; `src/lib/route.ts`), pa refresh i linkovi otvaraju isti ekran bez
   podešavanja servera. Clerk-ova forma za prijavu koristi isti hash za svoje korake, zato se
@@ -73,13 +80,13 @@ Nalozi i ključevi su tvoji; ništa od ovoga ne ide u git (`.env.local` je ignor
    pokretati više puta).
 5. **Pokretanje:** uz `pnpm convex:dev` u drugom terminalu pokreni `pnpm dev` i prijavi se
    adresom iz `ADMIN_EMAIL`.
-6. **Članovi porodice:** pozovi ih iz Clerk dashboard-a; posle prve prijave odobri nalog:
+6. **Članovi porodice:** pozovi ih iz Clerk dashboard-a; posle njihove prve prijave odobri nalog
+   na ekranu **Admin → Korisnici** (stavka „Admin” u navigaciji prikazuje broj naloga koji
+   čekaju). Iz komandne linije, npr. dok nijedan administrator ne može da se prijavi:
 
    ```bash
    npx convex run users:approveByEmail "{\"email\":\"clan@example.com\"}"
    ```
-
-   (Admin ekran za odobravanje je sledeća faza.)
 
 ## Testovi
 
@@ -93,8 +100,6 @@ Nalozi i ključevi su tvoji; ništa od ovoga ne ide u git (`.env.local` je ignor
 
 | Faza | Procena |
 |---|---|
-| Katalog i admin katalog | 1 dan |
-| Admin korisnici: odobravanje, uloge, ban u UI | 1,5–2 dana |
 | Slike u Convex storage-u (uključujući demo slike) | 1 dan |
 | Ostava i predlozi | 0,5–1 dan |
 | AI nacrt (Convex action, kvote u bazi) | 1–1,5 dan |
