@@ -8,6 +8,8 @@ Semantic Versioning nakon prvog release-a.
 
 ### Changed
 
+- Nalog u zaglavlju: pozdrav desno uz avatar, avatar sa inicijalima u bojama aplikacije (ili fotografijom člana) umesto Clerk-ove ljubičaste ikonice, i meni sa podešavanjima naloga, administracijom (uz broj naloga koji čekaju) i odjavom; na telefonu se pozdrav ne prikazuje.
+
 - Brže učitavanje: forma (sa AI pomoćnikom i obradom fotografija), ostava i administracija učitavaju se tek kada se otvore, a React, Clerk i Convex su u zasebnim fajlovima koje browser pamti između novih verzija aplikacije. Umesto jednog fajla od 500 KB, aplikacija se učitava kao 22 KB sopstvenog koda i tri fajla biblioteka; ukupna veličina biblioteka je ista, ali se preuzimaju paralelno i keširaju.
 
 ### Added
