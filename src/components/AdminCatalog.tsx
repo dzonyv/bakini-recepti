@@ -5,6 +5,7 @@ import { api } from "../../convex/_generated/api"
 import type { Id } from "../../convex/_generated/dataModel"
 import { normalize } from "../../convex/lib/normalize"
 import { convexErrorMessage } from "../lib/errors"
+import Icon from "./Icon"
 
 type Category = {
   id: Id<"categories">
@@ -53,8 +54,23 @@ function CategoryRow({ category }: { category: Category }) {
 
   const { busy, error, run } = useAction()
 
+  const [editing, setEditing] = useState(false)
+
   const save = (active = category.active) =>
     run(() => update({ id: category.id, name, displayOrder: Number(order), active }))
+
+  if (!editing)
+    return (
+      <li className={category.active ? "catalog-row" : "catalog-row is-off"}>
+        <span>
+          {category.name}
+          {!category.active && <span className="muted"> · isključena</span>}
+        </span>
+        <button type="button" className="round-button" aria-label={`Izmeni ${category.name}`} onClick={() => setEditing(true)}>
+          <Icon name="pencil" size={20} />
+        </button>
+      </li>
+    )
 
   return (
     <li className="admin-catalog-row">
@@ -88,6 +104,9 @@ function CategoryRow({ category }: { category: Category }) {
           }}
         >
           Obriši {category.name}
+        </button>
+        <button type="button" onClick={() => setEditing(false)}>
+          Zatvori
         </button>
       </div>
       {!category.active && <p className="muted">Isključena: ne nudi se pri unosu i ne vidi se u filterima.</p>}
@@ -164,6 +183,18 @@ function IngredientRow({
 
   const { busy, error, run } = useAction()
 
+  const [editing, setEditing] = useState(false)
+
+  if (!editing)
+    return (
+      <li className="catalog-row">
+        <span>{initialName}</span>
+        <button type="button" className="round-button" aria-label={`Izmeni ${initialName}`} onClick={() => setEditing(true)}>
+          <Icon name="pencil" size={20} />
+        </button>
+      </li>
+    )
+
   return (
     <li className="admin-catalog-row">
       <label>
@@ -187,6 +218,9 @@ function IngredientRow({
           }}
         >
           Obriši {initialName}
+        </button>
+        <button type="button" onClick={() => setEditing(false)}>
+          Zatvori
         </button>
       </div>
       {error && (
@@ -258,11 +292,7 @@ function Ingredients() {
   )
 }
 
-export default function AdminCatalog() {
-  return (
-    <>
-      <Categories />
-      <Ingredients />
-    </>
-  )
+/** One tab of the catalog: categories or ingredients, each row edited after the pencil. */
+export default function AdminCatalog({ part }: { part: "categories" | "ingredients" }) {
+  return part === "categories" ? <Categories /> : <Ingredients />
 }
