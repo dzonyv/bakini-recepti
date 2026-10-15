@@ -5,6 +5,7 @@ import { ConvexError } from "convex/values"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { SignedInApp } from "./App"
+import { formatQuantity } from "./components/RecipeDetail"
 import { greeting } from "./components/RecipeList"
 import { srLatin, toLatin } from "./lib/latin"
 
@@ -98,7 +99,9 @@ describe("family app", () => {
     await userEvent.click(screen.getByRole("button", { name: "Prebranac iz rerne" }))
 
     expect(screen.getByRole("heading", { name: "Prebranac iz rerne" })).toBeInTheDocument()
-    expect(screen.getByText("500 g Pasulj")).toBeInTheDocument()
+    const line = screen.getByText("Pasulj").closest("li")!
+    expect(line).toHaveTextContent("500 g")
+    expect(screen.getByText("150 min")).toBeInTheDocument()
     expect(screen.getByText("Skuvati pasulj.")).toBeInTheDocument()
   })
 
@@ -152,12 +155,18 @@ describe("recipe editing", () => {
     await user.click(screen.getByRole("button", { name: "Dodaj korak" }))
     await user.type(screen.getByLabelText("Korak 2"), "Skuvati.")
     await user.click(screen.getByRole("button", { name: "Pomeri korak 2 gore" }))
+    await user.click(screen.getByRole("button", { name: "Teško" }))
+    expect(screen.getByRole("button", { name: "Teško" })).toHaveAttribute("aria-pressed", "true")
+    await user.click(screen.getByRole("button", { name: "Jedna porcija više" }))
+    expect(screen.getByLabelText("Broj porcija")).toHaveValue(5)
     await user.click(screen.getByRole("button", { name: "Sačuvaj recept" }))
 
     expect(create).toHaveBeenCalledWith({
       recipe: expect.objectContaining({
         title: "Čorba",
         categoryId: "c1",
+        difficulty: "HARD",
+        servings: 5,
         ingredients: [{ ingredientId: "i2", quantity: 0.5, unit: null, note: null }],
         steps: ["Skuvati.", "Iseckati."],
       }),
@@ -453,6 +462,27 @@ describe("administration", () => {
     expect(screen.getByText("Vaš nalog")).toBeInTheDocument()
   })
 
+  it("shows pending accounts first and switches tabs with the arrow keys", async () => {
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await openAdmin(user)
+
+    const members = screen.getByRole("tab", { name: "Članovi, čeka odobrenje: 1" })
+    expect(members).toHaveAttribute("aria-selected", "true")
+    expect(within(screen.getByRole("region", { name: "Čeka odobrenje (1)" })).getByText("Zoran")).toBeInTheDocument()
+    expect(within(screen.getByRole("region", { name: "Članovi" })).queryByText("Zoran")).not.toBeInTheDocument()
+
+    members.focus()
+    await user.keyboard("{ArrowRight}")
+    expect(screen.getByRole("tab", { name: "Kategorije" })).toHaveFocus()
+    expect(screen.getByRole("heading", { name: "Kategorije" })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Obriši Glavno jelo" })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Izmeni Glavno jelo" }))
+    expect(screen.getByRole("button", { name: "Obriši Glavno jelo" })).toBeInTheDocument()
+  })
+
   it("asks before promoting or banning a member", async () => {
     const promote = vi.fn(() => Promise.resolve("ADMIN"))
     const setStatus = vi.fn(() => Promise.resolve("DISABLED"))
@@ -486,12 +516,16 @@ describe("administration", () => {
 
     render(<SignedInApp />)
     await openAdmin(user)
+    await user.click(screen.getByRole("tab", { name: "Kategorije" }))
     await user.type(screen.getByLabelText("Nova kategorija"), "Zimnica")
     await user.click(screen.getByRole("button", { name: "Dodaj kategoriju" }))
-    await user.click(screen.getByRole("button", { name: "Obriši Pasulj" }))
-
     expect(createCategory).toHaveBeenCalledWith({ name: "Zimnica" })
     expect(screen.getByLabelText("Nova kategorija")).toHaveValue("")
+
+    await user.click(screen.getByRole("tab", { name: "Sastojci" }))
+    await user.click(screen.getByRole("button", { name: "Izmeni Pasulj" }))
+    await user.click(screen.getByRole("button", { name: "Obriši Pasulj" }))
+
     expect(await screen.findByText("Sastojak se koristi u receptu „Prebranac”.")).toBeInTheDocument()
   })
 
@@ -895,6 +929,12 @@ describe("account screen and text size", () => {
 
   it("greets by time of day", () => {
     expect([greeting(8), greeting(13), greeting(21)]).toEqual(["Dobro jutro", "Dobar dan", "Dobro veče"])
+  })
+})
+
+describe("quantity format", () => {
+  it("uses the Serbian decimal comma", () => {
+    expect([formatQuantity(0.5), formatQuantity(500), formatQuantity(1.25)]).toEqual(["0,5", "500", "1,25"])
   })
 })
 
