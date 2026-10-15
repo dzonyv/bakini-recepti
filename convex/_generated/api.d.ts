@@ -19,6 +19,7 @@ import type * as ingredients from "../ingredients.js";
 import type * as lib_access from "../lib/access.js";
 import type * as lib_aiDraft from "../lib/aiDraft.js";
 import type * as lib_normalize from "../lib/normalize.js";
+import type * as lib_recipeImage from "../lib/recipeImage.js";
 import type * as lib_recipeInput from "../lib/recipeInput.js";
 import type * as pantry from "../pantry.js";
 import type * as recipes from "../recipes.js";
@@ -43,6 +44,7 @@ declare const fullApi: ApiFromModules<{
   "lib/access": typeof lib_access;
   "lib/aiDraft": typeof lib_aiDraft;
   "lib/normalize": typeof lib_normalize;
+  "lib/recipeImage": typeof lib_recipeImage;
   "lib/recipeInput": typeof lib_recipeInput;
   pantry: typeof pantry;
   recipes: typeof recipes;

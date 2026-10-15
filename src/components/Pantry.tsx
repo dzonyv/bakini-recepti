@@ -6,6 +6,8 @@ import type { Id } from "../../convex/_generated/dataModel"
 import { normalize } from "../../convex/lib/normalize"
 import { convexErrorMessage } from "../lib/errors"
 import Icon from "./Icon"
+import RecipeImage from "./RecipeImage"
+import { useConfirm } from "./ConfirmDialog"
 
 const MAX_OPTIONS = 20
 
@@ -23,6 +25,8 @@ export default function Pantry({ onOpen }: { onOpen: (id: string) => void }) {
   const setItem = useMutation(api.pantry.set)
 
   const clear = useMutation(api.pantry.clear)
+
+  const confirm = useConfirm()
 
   const [search, setSearch] = useState("")
 
@@ -58,29 +62,53 @@ export default function Pantry({ onOpen }: { onOpen: (id: string) => void }) {
     .slice(0, MAX_OPTIONS)
 
   return (
-    <section>
+    <section className="pantry-page">
       <h1>Moja ostava</h1>
-      <p className="muted">
-        Označite šta imate kod kuće, a aplikacija predlaže recepte za koje vam
-        nedostaje najmanje. Ostava je samo vaša; računa se samo da li sastojak imate, bez
-        količina.
+      <p className="muted pantry-intro">
+        Označite šta imate kod kuće, a aplikacija predlaže recepte za koje vam nedostaje najmanje.
+        Ostava je samo vaša i ne pamti količine.
       </p>
 
-      <section className="panel" aria-labelledby="pantry-items-title">
-        <h2 id="pantry-items-title">Šta imam kod kuće</h2>
-        <label>
-          Pretraga sastojaka
+      <section className="panel pantry-panel" aria-labelledby="pantry-items-title">
+        <h2 id="pantry-items-title">
+          Šta imam kod kuće{items && items.length > 0 && <span className="count-pill">{items.length}</span>}
+        </h2>
+        {items === undefined ? (
+          <p role="status">Učitavanje ostave…</p>
+        ) : items.length === 0 ? (
+          <p className="muted">Ostava je prazna. Potražite sastojak ispod i dodajte ga.</p>
+        ) : (
+          <ul className="pantry-items">
+            {items.map((item) => (
+              <li key={item.ingredientId}>
+                {item.name}
+                <button
+                  type="button"
+                  disabled={busy}
+                  aria-label={`Ukloni iz ostave: ${item.name}`}
+                  onClick={() => void change(item.ingredientId, false)}
+                >
+                  <Icon name="x" size={18} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <label className="search-field">
+          <Icon name="search" size={24} />
+          <span className="sr-only">Pretraga sastojaka</span>
           <input
             value={search}
             maxLength={100}
-            placeholder="npr. brasno, jaja…"
+            placeholder="Dodajte sastojak, npr. jaja…"
             onChange={(event) => setSearch(event.target.value)}
           />
         </label>
         {catalog === undefined ? (
           <p role="status">Učitavanje sastojaka…</p>
         ) : (
-          <div className="ingredient-options">
+          <div className="ingredient-options pantry-options">
             {options.map((item) => (
               <button
                 type="button"
@@ -102,76 +130,63 @@ export default function Pantry({ onOpen }: { onOpen: (id: string) => void }) {
             {error}
           </p>
         )}
-        {items === undefined ? (
-          <p role="status">Učitavanje ostave…</p>
-        ) : items.length === 0 ? (
-          <p className="muted">Ostava je prazna. Dodajte sastojke iz kataloga.</p>
-        ) : (
-          <>
-            <ul className="pantry-items">
-              {items.map((item) => (
-                <li key={item.ingredientId}>
-                  {item.name}
-                  <button
-                    type="button"
-                    disabled={busy}
-                    aria-label={`Ukloni iz ostave: ${item.name}`}
-                    onClick={() => void change(item.ingredientId, false)}
-                  >
-                    <Icon name="x" size={16} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <button
-              type="button"
-              className="danger"
-              disabled={busy}
-              onClick={() => {
-                if (window.confirm("Isprazniti celu ostavu?")) void run(() => clear())
-              }}
-            >
-              Isprazni ostavu
-            </button>
-          </>
+        {items !== undefined && items.length > 0 && (
+          <button
+            type="button"
+            className="link-button"
+            disabled={busy}
+            onClick={async () => {
+              if (await confirm({ title: "Isprazniti celu ostavu?", confirmLabel: "Da, isprazni", danger: true }))
+                void run(() => clear())
+            }}
+          >
+            Isprazni ostavu
+          </button>
         )}
       </section>
 
-      <h2>Šta mogu da skuvam</h2>
+      <h2 className="pantry-suggestions-title">Šta mogu da skuvam</h2>
       {suggestions === undefined ? (
         <p role="status">Učitavanje predloga…</p>
       ) : suggestions.items.length === 0 ? (
-        <p className="panel muted">
-          {items?.length
-            ? "Nijedan recept ne koristi sastojke iz vaše ostave."
-            : "Dodajte sastojke u ostavu da biste dobili predloge."}
-        </p>
+        <div className="panel empty">
+          <Icon name="leaf" size={50} />
+          <p>
+            {items?.length
+              ? "Nijedan recept ne koristi sastojke iz vaše ostave."
+              : "Dodajte sastojke u ostavu da biste dobili predloge."}
+          </p>
+        </div>
       ) : (
         <>
-          <div className="recipe-grid">
+          <div className="suggestion-list">
             {suggestions.items.map((item) => (
-              <article className="panel suggestion" key={item.recipeId}>
-                <h3>{item.title}</h3>
-                <p>
-                  Imate {item.matchedCount} od {item.totalCount} sastojaka ({item.matchPercent}%)
-                </p>
-                <div
-                  className="match-bar"
-                  role="presentation"
-                  style={{ ["--match" as string]: `${item.matchPercent}%` }}
-                />
-                <p className="muted">
-                  {item.missingIngredients.length
-                    ? `Nedostaje: ${item.missingIngredients.join(", ")}`
-                    : "Imate sve sastojke."}
-                </p>
-                <button
-                  type="button"
-                  aria-label={`Pogledaj recept: ${item.title}`}
-                  onClick={() => onOpen(item.recipeId)}
-                >
-                  Pogledaj recept
-                </button>
+              <article className="suggestion" key={item.recipeId}>
+                <RecipeImage imageUrl={item.imageUrl} alt="" className="suggestion-image" decorative />
+                <div className="suggestion-body">
+                  <h3>{item.title}</h3>
+                  <p className={item.matchPercent === 100 ? "match-text is-complete" : "match-text"}>
+                    Imate {item.matchedCount} od {item.totalCount} sastojaka ({item.matchPercent}%)
+                  </p>
+                  <div
+                    className="match-bar"
+                    role="presentation"
+                    style={{ ["--match" as string]: `${item.matchPercent}%` }}
+                  />
+                  <p className="muted">
+                    {item.missingIngredients.length
+                      ? `Nedostaje: ${item.missingIngredients.join(", ")}`
+                      : "Imate sve sastojke."}
+                  </p>
+                  <button
+                    type="button"
+                    className="primary"
+                    aria-label={`Pogledaj recept: ${item.title}`}
+                    onClick={() => onOpen(item.recipeId)}
+                  >
+                    Pogledaj recept
+                  </button>
+                </div>
               </article>
             ))}
           </div>

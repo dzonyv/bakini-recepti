@@ -7,6 +7,7 @@ import { convexErrorMessage } from "../lib/errors"
 import Icon from "./Icon"
 import { difficultyLabels } from "./RecipeCard"
 import RecipeImage from "./RecipeImage"
+import { useConfirm } from "./ConfirmDialog"
 
 export default function RecipeDetail({
   id,
@@ -25,7 +26,7 @@ export default function RecipeDetail({
 
   const setFavorite = useMutation(api.favorites.set)
 
-  const [confirming, setConfirming] = useState(false)
+  const confirm = useConfirm()
 
   const [busy, setBusy] = useState(false)
 
@@ -45,7 +46,18 @@ export default function RecipeDetail({
     }
   }
 
-  async function confirmDelete() {
+  async function askDelete() {
+    if (
+      !recipe ||
+      !(await confirm({
+        title: `Trajno obrisati recept „${recipe.title}“?`,
+        message: "Recept nestaje i iz omiljenih kod svih članova. Ovo se ne može poništiti.",
+        confirmLabel: "Da, obriši",
+        danger: true,
+      }))
+    )
+      return
+
     setBusy(true)
 
     setError("")
@@ -118,22 +130,9 @@ export default function RecipeDetail({
                 <button type="button" disabled={busy} onClick={onEdit}>
                   Izmeni recept
                 </button>
-                <button type="button" className="danger" disabled={busy} onClick={() => setConfirming(true)}>
+                <button type="button" className="danger" disabled={busy} onClick={() => void askDelete()}>
                   Obriši recept
                 </button>
-              </div>
-            )}
-            {confirming && (
-              <div className="notice confirm-dialog" role="alertdialog" aria-label="Potvrda brisanja">
-                <p>Trajno obrisati recept „{recipe.title}“?</p>
-                <div className="actions">
-                  <button type="button" className="danger" disabled={busy} onClick={() => void confirmDelete()}>
-                    Da, obriši
-                  </button>
-                  <button type="button" disabled={busy} onClick={() => setConfirming(false)}>
-                    Odustani
-                  </button>
-                </div>
               </div>
             )}
             {error && (

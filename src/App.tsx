@@ -1,4 +1,4 @@
-import { ClerkProvider, SignIn, UserButton, useAuth } from "@clerk/react"
+import { ClerkProvider, SignIn, useAuth, useClerk } from "@clerk/react"
 import {
   Authenticated,
   AuthLoading,
@@ -8,19 +8,21 @@ import {
   useQuery,
 } from "convex/react"
 import { ConvexProviderWithClerk } from "convex/react-clerk"
-import { lazy, Suspense, useEffect, useState, type ReactNode } from "react"
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 
 import { api } from "../convex/_generated/api"
 import Icon from "./components/Icon"
 import AccountMenu from "./components/AccountMenu"
+import ConfirmProvider, { useConfirm } from "./components/ConfirmDialog"
 import AppSkeleton, { ScreenLoading } from "./components/LoadingSkeleton"
 import QueryBoundary from "./components/QueryBoundary"
 import RecipeDetail from "./components/RecipeDetail"
 import type { RecipeDetailData } from "./components/RecipeForm"
 import RecipeList from "./components/RecipeList"
 import { convexErrorMessage } from "./lib/errors"
+import { clerkAppearance } from "./lib/clerkAppearance"
 import { srLatin } from "./lib/latin"
-import { rememberRequestedScreen, useScreen } from "./lib/route"
+import { rememberRequestedScreen, screenHash, useScreen } from "./lib/route"
 
 // Screens most visits never open load on demand: the form (with the AI assistant and photo
 // processing), the pantry and the administration.
@@ -43,13 +45,13 @@ export default function App({
   const [client] = useState(() => new ConvexReactClient(convexUrl))
 
   return (
-    <ClerkProvider publishableKey={clerkPublishableKey} localization={srLatin}>
+    <ClerkProvider publishableKey={clerkPublishableKey} localization={srLatin} appearance={clerkAppearance}>
       <ConvexProviderWithClerk client={client} useAuth={useAuth}>
         <AuthLoading>
           <AppSkeleton />
         </AuthLoading>
         <Unauthenticated>
-          <Shell>
+          <Shell welcome>
             <SignInScreen />
           </Shell>
         </Unauthenticated>
@@ -69,15 +71,42 @@ function SignInScreen() {
   return <SignIn routing="hash" />
 }
 
-function Shell({ children }: { children: ReactNode }) {
+/** Screens outside the app: sign-in (with a short welcome), pending account and link errors. */
+function Shell({
+  children,
+  welcome = false,
+}: {
+  children: ReactNode
+
+  welcome?: boolean
+}) {
   return (
-    <main className="auth-shell">
-      <div className="brand">
-        <Icon name="leaf" size={26} />
-        <span>BakiniRecepti</span>
+    <main className={welcome ? "auth-shell auth-welcome" : "auth-shell"}>
+      <div className="auth-content">
+        <div className="brand">
+          <Icon name="leaf" size={28} />
+          <span>BakiniRecepti</span>
+        </div>
+        {welcome && (
+          <div className="auth-intro">
+            <h1>Dobro došli</h1>
+            <p>Porodični recepti na jednom mestu. Prijavite se da biste ih videli i dodavali nove.</p>
+          </div>
+        )}
+        {children}
       </div>
-      {children}
     </main>
+  )
+}
+
+function SignOutButton() {
+  const clerk = useClerk()
+
+  return (
+    <button type="button" className="sign-out" onClick={() => void clerk.signOut()}>
+      <Icon name="arrowLeft" size={22} />
+      Odjavi se
+    </button>
   )
 }
 
@@ -87,11 +116,17 @@ function Shell({ children }: { children: ReactNode }) {
  */
 function EditRecipe({
   id,
-  onDone,
+  onSaved,
+  onCancel,
+  onDirtyChange,
 }: {
   id: string
 
-  onDone: () => void
+  onSaved: () => void
+
+  onCancel: () => void
+
+  onDirtyChange: (dirty: boolean) => void
 }) {
   const latest = useQuery(api.recipes.get, { id })
 
@@ -107,21 +142,75 @@ function EditRecipe({
     <RecipeForm
       key={recipe.version}
       initial={recipe}
-      onSaved={onDone}
-      onCancel={onDone}
+      onSaved={onSaved}
+      onCancel={onCancel}
+      onDirtyChange={onDirtyChange}
       onReloadLatest={() => latest && setSnapshot(latest)}
     />
   )
 }
 
+/** The signed-in app with the app's own confirmation dialog available everywhere inside it. */
 export function SignedInApp() {
+  return (
+    <ConfirmProvider>
+      <FamilyApp />
+    </ConfirmProvider>
+  )
+}
+
+function FamilyApp() {
   const ensure = useMutation(api.users.ensure)
 
   const me = useQuery(api.users.me)
 
   const [linkError, setLinkError] = useState<unknown>()
 
-  const [screen, setScreen] = useScreen()
+  const confirm = useConfirm()
+
+  // Set by the recipe form while it holds unsaved changes.
+  const formDirty = useRef(false)
+
+  const [screen, setScreen] = useScreen({
+    blocks: () => formDirty.current,
+    confirmLeave: async () => {
+      const leave = await confirm({
+        title: "Napustiti formu bez čuvanja?",
+        message: "Recept koji ste uneli ili izmenili nije sačuvan i izgubiće se.",
+        confirmLabel: "Da, napusti",
+        cancelLabel: "Nastavi unos",
+        danger: true,
+      })
+      if (leave) formDirty.current = false
+      return leave
+    },
+  })
+
+  const content = useRef<HTMLElement>(null)
+
+  const screenKey = screenHash(screen)
+
+  const shownScreen = useRef(screenKey)
+
+  useEffect(() => {
+    if (shownScreen.current === screenKey) return
+    shownScreen.current = screenKey
+    // Screen readers and keyboards continue from the new screen, not the button that opened it.
+    content.current?.focus({ preventScroll: true })
+  }, [screenKey])
+
+  const setFormDirty = useCallback((dirty: boolean) => {
+    formDirty.current = dirty
+  }, [])
+
+  useEffect(() => {
+    // Closing or reloading the tab: the browser asks with its own (unchangeable) dialog.
+    const warn = (event: BeforeUnloadEvent) => {
+      if (formDirty.current) event.preventDefault()
+    }
+    window.addEventListener("beforeunload", warn)
+    return () => window.removeEventListener("beforeunload", warn)
+  }, [])
 
   // Admins see how many accounts wait for approval; others never run the admin query.
   const pending = useQuery(
@@ -143,7 +232,7 @@ export function SignedInApp() {
         <p role="alert" className="notice error">
           {convexErrorMessage(linkError)}
         </p>
-        <UserButton />
+        <SignOutButton />
       </Shell>
     )
 
@@ -153,15 +242,19 @@ export function SignedInApp() {
   if (me.status !== "ACTIVE")
     return (
       <Shell>
-        <div className="panel">
+        <div className="panel auth-status">
+          <Icon name="clock" size={40} />
           <h1>Zdravo, {me.displayName}</h1>
           <p role="status">
             {me.status === "PENDING"
               ? "Nalog čeka odobrenje administratora. Javite se osobi koja vodi porodične recepte."
               : "Nalog je onemogućen."}
           </p>
+          {me.status === "PENDING" && (
+            <p className="muted">Ova stranica se sama osveži čim nalog bude odobren.</p>
+          )}
         </div>
-        <UserButton />
+        <SignOutButton />
       </Shell>
     )
 
@@ -182,6 +275,7 @@ export function SignedInApp() {
           isAdmin={me.role === "ADMIN"}
           pending={pending ?? 0}
           onAdmin={() => setScreen({ kind: "admin" })}
+          onAccount={() => setScreen({ kind: "account" })}
         />
       </header>
       <nav className="app-nav" aria-label="Glavna navigacija">
@@ -229,11 +323,21 @@ export function SignedInApp() {
           aria-current={screen.kind === "account" ? "page" : undefined}
           onClick={() => setScreen({ kind: "account" })}
         >
-          <Icon name="user" size={24} />
+          <span className="nav-icon">
+            <Icon name="user" size={24} />
+            {me.role === "ADMIN" && (pending ?? 0) > 0 && (
+              <span className="nav-dot" aria-hidden="true">
+                {pending}
+              </span>
+            )}
+          </span>
           Nalog
+          {me.role === "ADMIN" && (pending ?? 0) > 0 && (
+            <span className="sr-only">, čeka odobrenje: {pending}</span>
+          )}
         </button>
       </nav>
-      <main className="app-content">
+      <main className="app-content" ref={content} tabIndex={-1}>
         <QueryBoundary resetKey={screen.kind + ("id" in screen ? screen.id : "")}>
           <Suspense fallback={<ScreenLoading />}>
           {(screen.kind === "list" || screen.kind === "favorites") && (
@@ -281,16 +385,17 @@ export function SignedInApp() {
             ))}
           {screen.kind === "new" && (
             <RecipeForm
-              onSaved={(id) => setScreen({ kind: "detail", id }, { replace: true })}
+              onSaved={(id) => setScreen({ kind: "detail", id }, { replace: true, force: true })}
               onCancel={() => setScreen({ kind: "list" })}
+              onDirtyChange={setFormDirty}
             />
           )}
           {screen.kind === "edit" && (
             <EditRecipe
               id={screen.id}
-              onDone={() =>
-                setScreen({ kind: "detail", id: screen.id }, { replace: true })
-              }
+              onSaved={() => setScreen({ kind: "detail", id: screen.id }, { replace: true, force: true })}
+              onCancel={() => setScreen({ kind: "detail", id: screen.id }, { replace: true })}
+              onDirtyChange={setFormDirty}
             />
           )}
           </Suspense>

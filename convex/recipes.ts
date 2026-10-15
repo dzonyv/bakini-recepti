@@ -4,6 +4,7 @@ import type { Doc, Id } from "./_generated/dataModel"
 import { mutation, query, type QueryCtx } from "./_generated/server"
 import { fail, requireUser } from "./lib/access"
 import { normalize } from "./lib/normalize"
+import { recipeImageUrl } from "./lib/recipeImage"
 import { cleanRecipeInput, recipeInput } from "./lib/recipeInput"
 import { difficulty } from "./schema"
 
@@ -21,11 +22,6 @@ export const sortOrder = v.union(
   v.literal("slowest"),
   v.literal("title"),
 )
-
-/** Display address: the uploaded photo when there is one, otherwise the stored address. */
-async function imageUrl(ctx: QueryCtx, recipe: Doc<"recipes">) {
-  return recipe.imageId ? await ctx.storage.getUrl(recipe.imageId) : recipe.imageUrl
-}
 
 function summary(
   recipe: Doc<"recipes">,
@@ -151,7 +147,7 @@ export const list = query({
         found
           .slice(0, limit)
           .map(async (recipe) =>
-            summary(recipe, categories.get(recipe.categoryId), favorites.has(recipe._id), await imageUrl(ctx, recipe)),
+            summary(recipe, categories.get(recipe.categoryId), favorites.has(recipe._id), await recipeImageUrl(ctx, recipe)),
           ),
       ),
       hasMore: found.length > limit,
@@ -190,7 +186,7 @@ export const get = query({
       }),
     )
     return {
-      ...summary(recipe, category ?? undefined, favorite !== null, await imageUrl(ctx, recipe)),
+      ...summary(recipe, category ?? undefined, favorite !== null, await recipeImageUrl(ctx, recipe)),
       // What the edit form sends back: an external address, never a storage URL.
       externalImageUrl: recipe.imageId ? null : recipe.imageUrl,
       hasUploadedImage: recipe.imageId !== undefined,

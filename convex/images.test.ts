@@ -142,6 +142,29 @@ describe("recipe images", () => {
     expect(await code(t.mutation(api.images.generateUploadUrl, {}))).toBe("UNAUTHENTICATED")
   })
 
+  it("refuses another recipe's photo, so removing it here cannot delete it there", async () => {
+    const { t, recipeId, store, exists } = await setup()
+    const photo = await store("image/jpeg")
+    await t.withIdentity(author).mutation(api.images.setRecipeImage, { recipeId, storageId: photo })
+    const otherRecipe = await t.run(async (ctx) => {
+      const recipe = (await ctx.db.get(recipeId))!
+      const { _id, _creationTime, ...copy } = recipe
+      return await ctx.db.insert("recipes", { ...copy, imageId: undefined, ownerId: (await ctx.db
+        .query("users")
+        .withIndex("by_token", (q) => q.eq("tokenIdentifier", other.tokenIdentifier))
+        .unique())!._id })
+    })
+
+    expect(
+      await code(t.withIdentity(other).mutation(api.images.setRecipeImage, { recipeId: otherRecipe, storageId: photo })),
+    ).toBe("NOT_FOUND")
+    await t.withIdentity(other).mutation(api.images.removeRecipeImage, { recipeId: otherRecipe })
+
+    expect(await exists(photo)).toBe(true)
+    // Attaching the same photo to its own recipe again stays allowed.
+    await t.withIdentity(author).mutation(api.images.setRecipeImage, { recipeId, storageId: photo })
+  })
+
   it("deletes the photo together with its recipe", async () => {
     const { t, recipeId, store, exists } = await setup()
     const photo = await store("image/jpeg")

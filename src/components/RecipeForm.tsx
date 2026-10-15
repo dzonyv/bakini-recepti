@@ -13,6 +13,7 @@ import Icon from "./Icon"
 import RecipeImage from "./RecipeImage"
 import RecipeVoiceAssistant, { type RecipeDraft } from "./RecipeVoiceAssistant"
 import VoiceInputButton from "./VoiceInputButton"
+import { useConfirm } from "./ConfirmDialog"
 
 export type RecipeDetailData = FunctionReturnType<typeof api.recipes.get>
 
@@ -72,6 +73,7 @@ export default function RecipeForm({
   onSaved,
   onCancel,
   onReloadLatest,
+  onDirtyChange,
 }: {
   initial?: RecipeDetailData
 
@@ -81,6 +83,9 @@ export default function RecipeForm({
 
   /** Replaces the form with the latest saved version after an edit conflict. */
   onReloadLatest?: () => void
+
+  /** Reports whether the form holds changes that are not saved yet. */
+  onDirtyChange?: (dirty: boolean) => void
 }) {
   const categories = useQuery(api.categories.list)
 
@@ -97,6 +102,8 @@ export default function RecipeForm({
   const removeRecipeImage = useMutation(api.images.removeRecipeImage)
 
   const convex = useConvex()
+
+  const confirm = useConfirm()
 
   const [imageFile, setImageFile] = useState<File>()
 
@@ -174,10 +181,14 @@ export default function RecipeForm({
   }
 
   /** Fills the form from an AI draft, after confirmation when something is already entered. */
-  function applyDraft(draft: RecipeDraft) {
+  async function applyDraft(draft: RecipeDraft) {
     if (
       hasEnteredContent() &&
-      !window.confirm("AI predlog će zameniti naziv, opis, sastojke i korake koje ste već uneli. Nastaviti?")
+      !(await confirm({
+        title: "Zameniti uneto AI predlogom?",
+        message: "AI predlog će zameniti naziv, opis, sastojke i korake koje ste već uneli.",
+        confirmLabel: "Da, zameni",
+      }))
     )
       return
 
@@ -231,6 +242,25 @@ export default function RecipeForm({
     initial?.category && categories && !categories.some((item) => item.id === initial.category!.id)
       ? initial.category
       : undefined
+
+  // Everything the member can change, compared with the state the form opened with.
+  const contents = JSON.stringify({
+    form,
+    rows: rows.map(({ key: _key, ...row }) => row),
+    steps: steps.map((step) => step.instruction),
+    image: imageFile !== undefined || removeImage,
+  })
+
+  const [openedWith] = useState(contents)
+
+  const dirty = contents !== openedWith
+
+  useEffect(() => {
+    onDirtyChange?.(dirty)
+  }, [dirty, onDirtyChange])
+
+  // Leaving the form by any route clears the flag.
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange])
 
   const currentImageUrl = removeImage ? null : (initial?.imageUrl ?? null)
 
@@ -331,7 +361,7 @@ export default function RecipeForm({
       <h1>{initial ? "Izmeni recept" : "Dodaj recept"}</h1>
       <form className="panel recipe-form" onSubmit={submit} noValidate>
         <fieldset disabled={busy}>
-          {!initial && <RecipeVoiceAssistant onDraft={applyDraft} />}
+          {!initial && <RecipeVoiceAssistant onDraft={(draft) => void applyDraft(draft)} />}
           {draftWarnings.length > 0 && (
             <div className="notice" role="status">
               <p>AI predlog je unet u formu. Proverite:</p>

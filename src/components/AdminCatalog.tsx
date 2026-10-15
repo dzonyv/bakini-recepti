@@ -6,6 +6,7 @@ import type { Id } from "../../convex/_generated/dataModel"
 import { normalize } from "../../convex/lib/normalize"
 import { convexErrorMessage } from "../lib/errors"
 import Icon from "./Icon"
+import { useConfirm } from "./ConfirmDialog"
 
 type Category = {
   id: Id<"categories">
@@ -47,6 +48,8 @@ function CategoryRow({ category }: { category: Category }) {
   const update = useMutation(api.catalogAdmin.updateCategory)
 
   const remove = useMutation(api.catalogAdmin.deleteCategory)
+
+  const confirm = useConfirm()
 
   const [name, setName] = useState(category.name)
 
@@ -99,8 +102,9 @@ function CategoryRow({ category }: { category: Category }) {
           type="button"
           className="danger"
           disabled={busy}
-          onClick={() => {
-            if (window.confirm(`Obrisati kategoriju ${category.name}?`)) void run(() => remove({ id: category.id }))
+          onClick={async () => {
+            if (await confirm({ title: `Obrisati kategoriju „${category.name}“?`, confirmLabel: "Da, obriši", danger: true }))
+              void run(() => remove({ id: category.id }))
           }}
         >
           Obriši {category.name}
@@ -179,6 +183,8 @@ function IngredientRow({
 
   const remove = useMutation(api.catalogAdmin.deleteIngredient)
 
+  const confirm = useConfirm()
+
   const [name, setName] = useState(initialName)
 
   const { busy, error, run } = useAction()
@@ -213,8 +219,9 @@ function IngredientRow({
           type="button"
           className="danger"
           disabled={busy}
-          onClick={() => {
-            if (window.confirm(`Obrisati sastojak ${initialName}?`)) void run(() => remove({ id }))
+          onClick={async () => {
+            if (await confirm({ title: `Obrisati sastojak „${initialName}“?`, confirmLabel: "Da, obriši", danger: true }))
+              void run(() => remove({ id }))
           }}
         >
           Obriši {initialName}

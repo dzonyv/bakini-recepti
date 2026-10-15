@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 type RecipeScreen = {
   kind: "detail" | "edit"
@@ -88,22 +88,38 @@ function initialScreen(): Screen {
   return current
 }
 
-/** Current screen from the URL and a navigate function; `replace` skips a history entry. */
-export function useScreen() {
+export type LeaveGuard = {
+  /** True while leaving the current screen would lose something (an unsaved form). */
+  blocks: () => boolean
+
+  /** Asks whether to leave anyway. */
+  confirmLeave: () => Promise<boolean>
+}
+
+type NavigateOptions = {
+  /** Replaces the current history entry instead of adding one. */
+  replace?: boolean
+
+  /** Skips the leave guard, e.g. right after the form was saved. */
+  force?: boolean
+}
+
+/**
+ * Current screen from the URL and a navigate function. While the guard blocks, leaving the
+ * screen (in the app or with the browser's back button) asks first.
+ */
+export function useScreen(guard?: LeaveGuard) {
   const [screen, setScreen] = useState(initialScreen)
 
-  useEffect(() => {
-    const sync = () => setScreen(parseHash(window.location.hash))
-    // Back/forward between our own history entries fires popstate; typed URLs fire hashchange.
-    window.addEventListener("hashchange", sync)
-    window.addEventListener("popstate", sync)
-    return () => {
-      window.removeEventListener("hashchange", sync)
-      window.removeEventListener("popstate", sync)
-    }
-  }, [])
+  const current = useRef(screen)
 
-  const navigate = useCallback((next: Screen, options?: { replace?: boolean }) => {
+  current.current = screen
+
+  const guardRef = useRef(guard)
+
+  guardRef.current = guard
+
+  const show = useCallback((next: Screen, options?: NavigateOptions) => {
     const hash = screenHash(next)
     if (options?.replace) window.history.replaceState(null, "", hash)
     else if (window.location.hash !== hash) window.history.pushState(null, "", hash)
@@ -111,6 +127,40 @@ export function useScreen() {
     setScreen(parseHash(hash))
     document.documentElement.scrollTop = 0
   }, [])
+
+  useEffect(() => {
+    const sync = () => {
+      const next = parseHash(window.location.hash)
+      if (screenHash(next) === screenHash(current.current)) return
+      const leave = guardRef.current
+      if (!leave?.blocks()) {
+        setScreen(next)
+        return
+      }
+      // The browser already moved; put the form's address back and ask.
+      window.history.pushState(null, "", screenHash(current.current))
+      void leave.confirmLeave().then((confirmed) => confirmed && show(next))
+    }
+    // Back/forward between our own history entries fires popstate; typed URLs fire hashchange.
+    window.addEventListener("hashchange", sync)
+    window.addEventListener("popstate", sync)
+    return () => {
+      window.removeEventListener("hashchange", sync)
+      window.removeEventListener("popstate", sync)
+    }
+  }, [show])
+
+  const navigate = useCallback(
+    (next: Screen, options?: NavigateOptions) => {
+      const leave = guardRef.current
+      if (options?.force || screenHash(next) === screenHash(current.current) || !leave?.blocks()) {
+        show(next, options)
+        return
+      }
+      void leave.confirmLeave().then((confirmed) => confirmed && show(next, options))
+    },
+    [show],
+  )
 
   return [screen, navigate] as const
 }
