@@ -76,10 +76,10 @@ export default function RecipeCard({
         </button>
         <div className="recipe-meta">
           <span>
-            <Icon name="clock" size={15} /> {recipe.prepTimeMinutes} min
+            <Icon name="clock" size={18} /> {recipe.prepTimeMinutes} min
           </span>
-          <span>{recipe.servings} por.</span>
-          <span className="difficulty">
+          <span>{recipe.servings} porcija</span>
+          <span className={`difficulty difficulty-${recipe.difficulty.toLowerCase()}`}>
             {difficultyLabels[recipe.difficulty]}
           </span>
         </div>
