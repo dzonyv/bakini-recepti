@@ -30,6 +30,8 @@ const Pantry = lazy(() => import("./components/Pantry"))
 
 const AdminScreen = lazy(() => import("./components/AdminScreen"))
 
+const AccountScreen = lazy(() => import("./components/AccountScreen"))
+
 /** Clerk handles accounts; Convex holds the family data and server functions. */
 export default function App({
   convexUrl,
@@ -188,7 +190,7 @@ export function SignedInApp() {
           aria-current={screen.kind === "list" ? "page" : undefined}
           onClick={() => setScreen({ kind: "list" })}
         >
-          <Icon name="book" size={20} />
+          <Icon name="book" size={24} />
           Recepti
         </button>
         <button
@@ -196,40 +198,40 @@ export function SignedInApp() {
           aria-current={screen.kind === "favorites" ? "page" : undefined}
           onClick={() => setScreen({ kind: "favorites" })}
         >
-          <Icon name="heart" size={20} />
+          <Icon name="heart" size={24} />
           Omiljeni
+        </button>
+        <button
+          type="button"
+          className="nav-add"
+          aria-label="Dodaj recept"
+          aria-current={screen.kind === "new" ? "page" : undefined}
+          onClick={() => setScreen({ kind: "new" })}
+        >
+          <span className="nav-add-icon">
+            <Icon name="plus" size={26} />
+          </span>
+          <span className="desktop-only">Dodaj recept</span>
+          <span className="mobile-only">Dodaj</span>
         </button>
         <button
           type="button"
           aria-current={screen.kind === "pantry" ? "page" : undefined}
           onClick={() => setScreen({ kind: "pantry" })}
         >
-          <Icon name="home" size={20} />
+          <Icon name="home" size={24} />
           Ostava
         </button>
+        {/* On phones the account lives in the bottom bar; on wider screens in the header. */}
         <button
           type="button"
-          aria-current={screen.kind === "new" ? "page" : undefined}
-          onClick={() => setScreen({ kind: "new" })}
+          className="mobile-only"
+          aria-current={screen.kind === "account" ? "page" : undefined}
+          onClick={() => setScreen({ kind: "account" })}
         >
-          <Icon name="plus" size={20} />
-          Dodaj recept
+          <Icon name="user" size={24} />
+          Nalog
         </button>
-        {me.role === "ADMIN" && (
-          <button
-            type="button"
-            aria-current={screen.kind === "admin" ? "page" : undefined}
-            onClick={() => setScreen({ kind: "admin" })}
-          >
-            <Icon name="shield" size={20} />
-            Admin
-            {!!pending && (
-              <span className="nav-badge" aria-label={`${pending} naloga čeka odobrenje`}>
-                {pending}
-              </span>
-            )}
-          </button>
-        )}
       </nav>
       <main className="app-content">
         <QueryBoundary resetKey={screen.kind + ("id" in screen ? screen.id : "")}>
@@ -238,6 +240,7 @@ export function SignedInApp() {
             <RecipeList
               key={screen.kind}
               favoritesOnly={screen.kind === "favorites"}
+              name={me.displayName}
               onOpen={(id) => {
                 setBack(screen.kind as "list" | "favorites")
                 setScreen({ kind: "detail", id })
@@ -257,6 +260,15 @@ export function SignedInApp() {
                 setBack("pantry")
                 setScreen({ kind: "detail", id })
               }}
+            />
+          )}
+          {screen.kind === "account" && (
+            <AccountScreen
+              name={me.displayName}
+              email={me.email}
+              isAdmin={me.role === "ADMIN"}
+              pending={pending ?? 0}
+              onAdmin={() => setScreen({ kind: "admin" })}
             />
           )}
           {screen.kind === "admin" &&

@@ -1,0 +1,100 @@
+import { useClerk, useUser } from "@clerk/react"
+import { useState } from "react"
+
+import { applyTextSize, readTextSize, type TextSize } from "../lib/textSize"
+import { initials } from "./AccountMenu"
+import Icon from "./Icon"
+
+const SIZES: {
+  value: TextSize
+
+  label: string
+}[] = [
+  { value: "normal", label: "Normalna" },
+  { value: "large", label: "Veća" },
+  { value: "largest", label: "Najveća" },
+]
+
+/** Account page: identity, account settings, administration, text size and sign-out. */
+export default function AccountScreen({
+  name,
+  email,
+  isAdmin,
+  pending,
+  onAdmin,
+}: {
+  name: string
+
+  email: string
+
+  isAdmin: boolean
+
+  pending: number
+
+  onAdmin: () => void
+}) {
+  const clerk = useClerk()
+
+  const { user } = useUser()
+
+  const [size, setSize] = useState(readTextSize)
+
+  const photo = user?.hasImage ? user.imageUrl : undefined
+
+  return (
+    <section className="account-screen">
+      <div className="account-identity">
+        <span className="account-avatar large" aria-hidden="true">
+          {photo ? <img src={photo} alt="" /> : initials(name)}
+        </span>
+        <div>
+          <h1>{name}</h1>
+          <span className="muted">{email}</span>
+          {isAdmin && <span className="role-pill">Administrator</span>}
+        </div>
+      </div>
+
+      <div className="settings-list">
+        <button type="button" onClick={() => clerk.openUserProfile()}>
+          <Icon name="user" size={24} />
+          <span>Ime, slika i lozinka</span>
+          <Icon name="arrowRight" size={20} />
+        </button>
+        {isAdmin && (
+          <button type="button" onClick={onAdmin}>
+            <Icon name="shield" size={24} />
+            <span>Administracija</span>
+            {pending > 0 && <span className="nav-badge">{pending} čeka</span>}
+            <Icon name="arrowRight" size={20} />
+          </button>
+        )}
+      </div>
+
+      <fieldset className="panel text-size">
+        <legend>Veličina slova</legend>
+        <div className="segmented">
+          {SIZES.map((item) => (
+            <button
+              key={item.value}
+              type="button"
+              className={`size-${item.value}`}
+              aria-pressed={size === item.value}
+              onClick={() => {
+                setSize(item.value)
+                applyTextSize(item.value)
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <p className="muted">Važi na ovom uređaju.</p>
+      </fieldset>
+
+      <button type="button" className="sign-out" onClick={() => void clerk.signOut()}>
+        <Icon name="arrowLeft" size={22} />
+        Odjavi se
+      </button>
+    </section>
+  )
+}

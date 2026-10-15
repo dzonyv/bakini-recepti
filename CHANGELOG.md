@@ -8,6 +8,9 @@ Semantic Versioning nakon prvog release-a.
 
 ### Changed
 
+- Navigacija za telefon na dnu ekrana (Recepti, Omiljeni, istaknuto „Dodaj”, Ostava, Nalog); administracija je u meniju naloga. Novi ekran „Moj nalog” sa podešavanjem veličine slova (Normalna / Veća / Najveća, pamti se na uređaju).
+- Lista recepata: pozdrav po imenu, jedna velika pretraga, kategorije kao dugmad i filteri (težina, vreme „Do 30 min / 1 sat / 2 sata”, redosled) u panelu koji se otvara odozdo umesto sedam polja; veća i kontrastnija dugmad i kartice, težina u boji.
+
 - Nalog u zaglavlju: pozdrav desno uz avatar, avatar sa inicijalima u bojama aplikacije (ili fotografijom člana) umesto Clerk-ove ljubičaste ikonice, i meni sa podešavanjima naloga, administracijom (uz broj naloga koji čekaju) i odjavom; na telefonu se pozdrav ne prikazuje.
 
 - Brže učitavanje: forma (sa AI pomoćnikom i obradom fotografija), ostava i administracija učitavaju se tek kada se otvore, a React, Clerk i Convex su u zasebnim fajlovima koje browser pamti između novih verzija aplikacije. Umesto jednog fajla od 500 KB, aplikacija se učitava kao 22 KB sopstvenog koda i tri fajla biblioteka; ukupna veličina biblioteka je ista, ali se preuzimaju paralelno i keširaju.

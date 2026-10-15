@@ -1,10 +1,11 @@
-import { act, render, screen } from "@testing-library/react"
+import { act, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { getFunctionName } from "convex/server"
 import { ConvexError } from "convex/values"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { SignedInApp } from "./App"
+import { greeting } from "./components/RecipeList"
 import { srLatin, toLatin } from "./lib/latin"
 
 // Convex and Clerk are replaced by in-memory fakes keyed by function name.
@@ -262,28 +263,49 @@ describe("favorites and filters", () => {
     expect(setFavorite).toHaveBeenCalledWith({ recipeId: "r1", favorite: true })
   })
 
-  it("sends difficulty, time range and sort to the server and ignores a reversed range", async () => {
+  it("filters by category chip and applies sheet filters only on confirmation", async () => {
     const user = userEvent.setup()
 
     render(<SignedInApp />)
-    await user.selectOptions(screen.getByLabelText("Težina"), "MEDIUM")
-    await user.type(screen.getByLabelText("Od minuta"), "60")
-    await user.type(screen.getByLabelText("Do minuta"), "120")
-    await user.selectOptions(screen.getByLabelText("Redosled"), "title")
+    await user.click(screen.getByRole("button", { name: "Glavno jelo" }))
+    expect(queryArgs["recipes:list"]).toMatchObject({ categorySlug: "glavno-jelo" })
 
+    await user.click(screen.getByRole("button", { name: "Filteri" }))
+    const sheet = screen.getByRole("dialog", { name: "Filteri" })
+    await user.click(within(sheet).getByRole("button", { name: "Srednje" }))
+    await user.click(within(sheet).getByRole("button", { name: "Do 1 sat" }))
+    await user.selectOptions(within(sheet).getByLabelText("Redosled"), "title")
+    expect(queryArgs["recipes:list"]).toMatchObject({ difficulty: undefined, sort: "newest" })
+
+    await user.click(within(sheet).getByRole("button", { name: "Prikaži recepte" }))
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
     expect(queryArgs["recipes:list"]).toMatchObject({
+      categorySlug: "glavno-jelo",
       difficulty: "MEDIUM",
-      minPrepTime: 60,
-      maxPrepTime: 120,
+      maxPrepTime: 60,
       sort: "title",
       limit: 24,
     })
+    expect(screen.getByRole("button", { name: "Filteri, uključeno: 3" })).toBeInTheDocument()
+  })
 
-    await user.clear(screen.getByLabelText("Do minuta"))
-    await user.type(screen.getByLabelText("Do minuta"), "30")
+  it("resets filters and closes the sheet without applying on Escape", async () => {
+    const user = userEvent.setup()
 
-    expect(screen.getByText(/se vreme ne filtrira/)).toBeInTheDocument()
-    expect(queryArgs["recipes:list"]).toMatchObject({ minPrepTime: undefined, maxPrepTime: undefined })
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Filteri" }))
+    await user.click(screen.getByRole("button", { name: "Teško" }))
+    await user.keyboard("{Escape}")
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(queryArgs["recipes:list"]).toMatchObject({ difficulty: undefined })
+
+    await user.click(screen.getByRole("button", { name: "Filteri" }))
+    await user.click(screen.getByRole("button", { name: "Do 30 min" }))
+    await user.click(screen.getByRole("button", { name: "Poništi" }))
+    await user.click(screen.getByRole("button", { name: "Prikaži recepte" }))
+    expect(queryArgs["recipes:list"]).toMatchObject({ maxPrepTime: undefined, sort: "newest" })
+    expect(screen.getByRole("button", { name: "Filteri" })).toBeInTheDocument()
   })
 
   it("shows favorites on their own screen and returns there from a recipe", async () => {
@@ -362,7 +384,7 @@ describe("screen in the URL", () => {
     window.history.replaceState(null, "", "/#/")
     window.dispatchEvent(new PopStateEvent("popstate"))
 
-    expect(await screen.findByRole("heading", { name: /Vaši recepti/ })).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: /Šta kuvamo danas/ })).toBeInTheDocument()
   })
 })
 
@@ -376,6 +398,13 @@ describe("loading", () => {
     expect(screen.queryByText(/Povezivanje naloga/)).not.toBeInTheDocument()
   })
 })
+
+async function openAdmin(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: /^Moj nalog/ }))
+  await user.click(screen.getByRole("menuitem", { name: /Administracija/ }))
+  // Lazy screen: wait until its code has loaded.
+  await screen.findByRole("heading", { name: "Administracija" })
+}
 
 describe("administration", () => {
   const users = {
@@ -398,14 +427,17 @@ describe("administration", () => {
     results["ingredients:list"] = [{ id: "i1", name: "Pasulj" }]
   })
 
-  it("shows the Admin item with pending approvals only to administrators", () => {
+  it("offers administration with pending approvals only to administrators", async () => {
+    const user = userEvent.setup()
     const { unmount } = render(<SignedInApp />)
-    expect(screen.getByRole("button", { name: /Admin/ })).toHaveTextContent("1")
+    await user.click(screen.getByRole("button", { name: /^Moj nalog/ }))
+    expect(screen.getByRole("menuitem", { name: /Administracija/ })).toHaveTextContent("1")
     unmount()
 
     results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }
     render(<SignedInApp />)
-    expect(screen.queryByRole("button", { name: /Admin/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: /^Moj nalog/ }))
+    expect(screen.queryByRole("menuitem", { name: /Administracija/ })).not.toBeInTheDocument()
   })
 
   it("approves a pending account and protects the admin's own account", async () => {
@@ -414,9 +446,7 @@ describe("administration", () => {
     const user = userEvent.setup()
 
     render(<SignedInApp />)
-    await user.click(screen.getByRole("button", { name: /Admin/ }))
-    // Lazy screen: wait until its code has loaded.
-    await screen.findByRole("heading", { name: "Administracija" })
+    await openAdmin(user)
     await user.click(await screen.findByRole("button", { name: "Odobri nalog: Zoran" }))
 
     expect(setStatus).toHaveBeenCalledWith({ userId: "u2", status: "ACTIVE" })
@@ -432,9 +462,7 @@ describe("administration", () => {
     const user = userEvent.setup()
 
     render(<SignedInApp />)
-    await user.click(screen.getByRole("button", { name: /Admin/ }))
-    // Lazy screen: wait until its code has loaded.
-    await screen.findByRole("heading", { name: "Administracija" })
+    await openAdmin(user)
     await user.click(screen.getByRole("button", { name: "Postavi za administratora: Mira" }))
     expect(promote).not.toHaveBeenCalled()
 
@@ -457,9 +485,7 @@ describe("administration", () => {
     const user = userEvent.setup()
 
     render(<SignedInApp />)
-    await user.click(screen.getByRole("button", { name: /Admin/ }))
-    // Lazy screen: wait until its code has loaded.
-    await screen.findByRole("heading", { name: "Administracija" })
+    await openAdmin(user)
     await user.type(screen.getByLabelText("Nova kategorija"), "Zimnica")
     await user.click(screen.getByRole("button", { name: "Dodaj kategoriju" }))
     await user.click(screen.getByRole("button", { name: "Obriši Pasulj" }))
@@ -839,6 +865,36 @@ describe("account menu", () => {
 
     await user.keyboard("{Escape}")
     expect(screen.queryByRole("menu")).not.toBeInTheDocument()
+  })
+})
+
+describe("account screen and text size", () => {
+  beforeEach(() => {
+    results["users:me"] = { displayName: "Mira Jović", email: "mira@example.test", status: "ACTIVE", role: "USER" }
+  })
+
+  afterEach(() => {
+    localStorage.clear()
+    delete document.documentElement.dataset.textSize
+  })
+
+  it("opens from the bottom navigation and remembers a larger text size", async () => {
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Nalog" }))
+    expect(await screen.findByRole("heading", { name: "Mira Jović" })).toBeInTheDocument()
+    expect(window.location.hash).toBe("#/nalog")
+
+    await user.click(screen.getByRole("button", { name: "Najveća" }))
+
+    expect(screen.getByRole("button", { name: "Najveća" })).toHaveAttribute("aria-pressed", "true")
+    expect(document.documentElement.dataset.textSize).toBe("largest")
+    expect(localStorage.getItem("bakini-recepti:text-size")).toBe("largest")
+  })
+
+  it("greets by time of day", () => {
+    expect([greeting(8), greeting(13), greeting(21)]).toEqual(["Dobro jutro", "Dobar dan", "Dobro veče"])
   })
 })
 

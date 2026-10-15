@@ -3,6 +3,10 @@ import ReactDOM from 'react-dom/client'
 import App from './App'
 import ErrorBoundary from './components/ErrorBoundary'
 import './index.css'
+import { applyTextSize, readTextSize } from './lib/textSize'
+
+// Before the first render, so the chosen text size never flashes at the default size.
+applyTextSize(readTextSize(), false)
 
 const convexUrl = import.meta.env.VITE_CONVEX_URL
 const clerkPublishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY

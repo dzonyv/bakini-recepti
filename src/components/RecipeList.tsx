@@ -1,48 +1,41 @@
 import { useMutation, useQuery } from "convex/react"
-import { useDeferredValue, useState } from "react"
+import { useCallback, useDeferredValue, useState } from "react"
 
 import { api } from "../../convex/_generated/api"
 import type { Id } from "../../convex/_generated/dataModel"
 import { convexErrorMessage } from "../lib/errors"
+import FilterSheet, { activeFilterCount, NO_FILTERS, type Filters } from "./FilterSheet"
 import Icon from "./Icon"
 import { RecipeGridSkeleton } from "./LoadingSkeleton"
 import RecipeCard from "./RecipeCard"
 
 const PAGE = 24
 
-const MAX_PREP_TIME = 10080
-
-type Sort = "newest" | "oldest" | "quickest" | "slowest" | "title"
-
-type Difficulty = "EASY" | "MEDIUM" | "HARD"
-
-/** A whole number of minutes in range, or undefined for an empty or invalid field. */
-function minutes(value: string): number | undefined {
-  const number = Number(value)
-  return value.trim() && Number.isInteger(number) && number >= 1 && number <= MAX_PREP_TIME
-    ? number
-    : undefined
+/** "Dobro jutro" before noon, "Dobar dan" until six, then "Dobro veče". */
+export function greeting(hour = new Date().getHours()) {
+  if (hour < 12) return "Dobro jutro"
+  return hour < 18 ? "Dobar dan" : "Dobro veče"
 }
 
 export default function RecipeList({
   onOpen,
   favoritesOnly = false,
+  name,
 }: {
   onOpen: (id: string) => void
 
   favoritesOnly?: boolean
+
+  /** The member's name for the greeting on the main list. */
+  name?: string
 }) {
   const [text, setText] = useState("")
 
   const [category, setCategory] = useState("")
 
-  const [difficulty, setDifficulty] = useState<Difficulty | "">("")
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS)
 
-  const [minPrep, setMinPrep] = useState("")
-
-  const [maxPrep, setMaxPrep] = useState("")
-
-  const [sort, setSort] = useState<Sort>("newest")
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   const [limit, setLimit] = useState(PAGE)
 
@@ -53,12 +46,6 @@ export default function RecipeList({
   // Results update live while typing; the deferred value keeps typing responsive.
   const q = useDeferredValue(text.trim())
 
-  const min = minutes(minPrep)
-
-  const max = minutes(maxPrep)
-
-  const reversedRange = min !== undefined && max !== undefined && min > max
-
   const categories = useQuery(api.categories.list)
 
   const setFavorite = useMutation(api.favorites.set)
@@ -66,21 +53,16 @@ export default function RecipeList({
   const result = useQuery(api.recipes.list, {
     q: q || undefined,
     categorySlug: category || undefined,
-    difficulty: difficulty || undefined,
-    minPrepTime: reversedRange ? undefined : min,
-    maxPrepTime: reversedRange ? undefined : max,
+    difficulty: filters.difficulty || undefined,
+    maxPrepTime: filters.maxPrepTime || undefined,
     favoritesOnly: favoritesOnly || undefined,
-    sort,
+    sort: filters.sort,
     limit,
   })
 
-  // Any filter change starts again from the first page.
-  function filter<T>(setter: (value: T) => void) {
-    return (value: T) => {
-      setter(value)
-      setLimit(PAGE)
-    }
-  }
+  const activeFilters = activeFilterCount(filters)
+
+  const closeFilters = useCallback(() => setFiltersOpen(false), [])
 
   async function toggle(id: Id<"recipes">, favorite: boolean) {
     setBusy((old) => [...old, id])
@@ -101,97 +83,80 @@ export default function RecipeList({
       {favoritesOnly ? (
         <h1>Omiljeni recepti</h1>
       ) : (
-        <div className="welcome">
-          <span className="eyebrow">KUVAMO SA LJUBAVLJU</span>
-          <h1>Vaši recepti, sačuvani za svaki dan.</h1>
-          <p>Pronađite omiljeni ukus porodične kuhinje.</p>
+        // Phones greet by name (their header has no greeting); wider screens greet in the header.
+        <div className="list-greeting">
+          <span className="mobile-only">{greeting()},</span>
+          <h1>
+            <span className="mobile-only">{name ?? "dobrodošli"}</span>
+            <span className="desktop-only">Šta kuvamo danas?</span>
+          </h1>
         </div>
       )}
-      <form
-        className="panel filters"
-        role="search"
-        onSubmit={(event) => event.preventDefault()}
-      >
-        <label>
-          Pretraga
+      <form className="list-search" role="search" onSubmit={(event) => event.preventDefault()}>
+        <label className="search-field">
+          <Icon name="search" size={24} />
+          <span className="sr-only">Pretraga</span>
           <input
+            type="search"
             value={text}
-            onChange={(event) => filter(setText)(event.target.value)}
-            placeholder="Naziv, sastojak, kategorija…"
+            onChange={(event) => {
+              setText(event.target.value)
+              setLimit(PAGE)
+            }}
+            placeholder="Recept ili sastojak…"
             maxLength={100}
           />
         </label>
-        <div className="form-grid">
-          <label>
-            Kategorija
-            <select
-              value={category}
-              onChange={(event) => filter(setCategory)(event.target.value)}
-            >
-              <option value="">Sve kategorije</option>
-              {categories?.map((item) => (
-                <option key={item.id} value={item.slug}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Težina
-            <select
-              value={difficulty}
-              onChange={(event) =>
-                filter(setDifficulty)(event.target.value as Difficulty | "")
-              }
-            >
-              <option value="">Sve težine</option>
-              <option value="EASY">Lako</option>
-              <option value="MEDIUM">Srednje</option>
-              <option value="HARD">Teško</option>
-            </select>
-          </label>
-          <label>
-            Od minuta
-            <input
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={MAX_PREP_TIME}
-              value={minPrep}
-              onChange={(event) => filter(setMinPrep)(event.target.value)}
-            />
-          </label>
-          <label>
-            Do minuta
-            <input
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={MAX_PREP_TIME}
-              value={maxPrep}
-              onChange={(event) => filter(setMaxPrep)(event.target.value)}
-            />
-          </label>
-          <label>
-            Redosled
-            <select
-              value={sort}
-              onChange={(event) => filter(setSort)(event.target.value as Sort)}
-            >
-              <option value="newest">Najnoviji prvo</option>
-              <option value="oldest">Najstariji prvo</option>
-              <option value="quickest">Najbrža priprema</option>
-              <option value="slowest">Najduža priprema</option>
-              <option value="title">Naziv A–Ž</option>
-            </select>
-          </label>
-        </div>
-        {reversedRange && (
-          <p role="status" className="muted">
-            „Od minuta” je veće od „Do minuta”, pa se vreme ne filtrira.
-          </p>
-        )}
       </form>
+      <div className="chip-row" aria-label="Kategorije i filteri">
+        <button
+          type="button"
+          className="chip chip-filters"
+          aria-haspopup="dialog"
+          aria-label={activeFilters ? `Filteri, uključeno: ${activeFilters}` : "Filteri"}
+          onClick={() => setFiltersOpen(true)}
+        >
+          <Icon name="filter" size={20} />
+          Filteri
+          {activeFilters > 0 && <span className="nav-badge" aria-hidden="true">{activeFilters}</span>}
+        </button>
+        <button
+          type="button"
+          className="chip"
+          aria-pressed={category === ""}
+          onClick={() => {
+            setCategory("")
+            setLimit(PAGE)
+          }}
+        >
+          Sve
+        </button>
+        {categories?.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className="chip"
+            aria-pressed={category === item.slug}
+            onClick={() => {
+              setCategory(item.slug)
+              setLimit(PAGE)
+            }}
+          >
+            {item.name}
+          </button>
+        ))}
+      </div>
+      {filtersOpen && (
+        <FilterSheet
+          initial={filters}
+          onClose={closeFilters}
+          onApply={(next) => {
+            setFilters(next)
+            setLimit(PAGE)
+            setFiltersOpen(false)
+          }}
+        />
+      )}
       {error && (
         <p role="alert" className="notice error">
           {error}
@@ -208,7 +173,7 @@ export default function RecipeList({
           <p>
             {favoritesOnly
               ? "Dodajte recept u omiljene pritiskom na srce."
-              : "Promenite pretragu ili filtere."}
+              : "Promenite pretragu, kategoriju ili filtere."}
           </p>
         </div>
       ) : (
