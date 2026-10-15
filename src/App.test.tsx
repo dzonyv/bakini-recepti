@@ -83,6 +83,16 @@ describe("family app", () => {
     expect(screen.queryByText("Prebranac iz rerne")).not.toBeInTheDocument()
   })
 
+  it("lets a pending member sign out from the waiting screen", async () => {
+    results["users:me"] = { displayName: "Mira", status: "PENDING", role: "USER" }
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Odjavi se" }))
+
+    expect(clerk.signOut).toHaveBeenCalled()
+  })
+
   it("lists recipes and opens a detail with ingredients and steps", async () => {
     results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }
     results["recipes:get:r1"] = {
@@ -174,6 +184,47 @@ describe("recipe editing", () => {
     expect(await screen.findByRole("heading", { name: "Čorba" })).toBeInTheDocument()
   })
 
+  it("asks before leaving a form with unsaved changes", async () => {
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Dodaj recept" }))
+    await screen.findByRole("heading", { name: "Dodaj recept" })
+    await user.click(screen.getByRole("button", { name: "Recepti" }))
+    // Nothing entered yet: leaving needs no question.
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+    expect(screen.getByRole("main")).toHaveFocus()
+
+    await user.click(screen.getByRole("button", { name: "Dodaj recept" }))
+    await user.type(await screen.findByLabelText("Naziv recepta"), "Čorba")
+    await user.click(screen.getByRole("button", { name: "Recepti" }))
+    expect(screen.getByRole("alertdialog", { name: "Napustiti formu bez čuvanja?" })).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Nastavi unos" }))
+    expect(screen.getByLabelText("Naziv recepta")).toHaveValue("Čorba")
+    expect(window.location.hash).toBe("#/novi-recept")
+
+    await user.click(screen.getByRole("button", { name: "Odustani" }))
+    await user.click(screen.getByRole("button", { name: "Da, napusti" }))
+    expect(window.location.hash).toBe("#/")
+    expect(screen.queryByLabelText("Naziv recepta")).not.toBeInTheDocument()
+  })
+
+  it("asks before the browser's back button leaves a changed form", async () => {
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Dodaj recept" }))
+    await user.type(await screen.findByLabelText("Naziv recepta"), "Čorba")
+
+    window.history.replaceState(null, "", "#/")
+    window.dispatchEvent(new PopStateEvent("popstate"))
+
+    expect(await screen.findByRole("alertdialog", { name: "Napustiti formu bez čuvanja?" })).toBeInTheDocument()
+    expect(window.location.hash).toBe("#/novi-recept")
+    await user.click(screen.getByRole("button", { name: "Da, napusti" }))
+    expect(window.location.hash).toBe("#/")
+  })
+
   it("explains missing fields and invalid quantities before saving", async () => {
     const create = vi.fn()
     mutations["recipes:create"] = create
@@ -235,8 +286,13 @@ describe("recipe editing", () => {
     render(<SignedInApp />)
     await user.click(screen.getByRole("button", { name: "Prebranac iz rerne" }))
     await user.click(screen.getByRole("button", { name: "Obriši recept" }))
-    await user.click(screen.getByRole("button", { name: "Odustani" }))
+    const dialog = screen.getByRole("alertdialog", { name: "Trajno obrisati recept „Prebranac iz rerne“?" })
+    // The safe choice is focused, so Enter never deletes by accident.
+    expect(within(dialog).getByRole("button", { name: "Odustani" })).toHaveFocus()
+    await user.keyboard("{Enter}")
     expect(remove).not.toHaveBeenCalled()
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Obriši recept" })).toHaveFocus()
 
     await user.click(screen.getByRole("button", { name: "Obriši recept" }))
     await user.click(screen.getByRole("button", { name: "Da, obriši" }))
@@ -441,6 +497,8 @@ describe("administration", () => {
     const { unmount } = render(<SignedInApp />)
     await user.click(screen.getByRole("button", { name: /^Moj nalog/ }))
     expect(screen.getByRole("menuitem", { name: /Administracija/ })).toHaveTextContent("1")
+    // Phones reach the account through the bottom navigation, which shows the same count.
+    expect(screen.getByRole("button", { name: "Nalog, čeka odobrenje: 1" })).toBeInTheDocument()
     unmount()
 
     results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }
@@ -488,18 +546,23 @@ describe("administration", () => {
     const setStatus = vi.fn(() => Promise.resolve("DISABLED"))
     mutations["adminUsers:promote"] = promote
     mutations["adminUsers:setStatus"] = setStatus
-    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValue(true)
     const user = userEvent.setup()
 
     render(<SignedInApp />)
     await openAdmin(user)
     await user.click(screen.getByRole("button", { name: "Postavi za administratora: Mira" }))
+    expect(screen.getByRole("alertdialog", { name: "Postaviti Mira za administratora?" })).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Odustani" }))
     expect(promote).not.toHaveBeenCalled()
 
     await user.click(screen.getByRole("button", { name: "Postavi za administratora: Mira" }))
+    await user.click(screen.getByRole("button", { name: "Da, postavi" }))
     await user.click(screen.getByRole("button", { name: "Onemogući nalog: Mira" }))
+    await user.keyboard("{Escape}")
+    expect(setStatus).not.toHaveBeenCalled()
+    await user.click(screen.getByRole("button", { name: "Onemogući nalog: Mira" }))
+    await user.click(screen.getByRole("button", { name: "Da, onemogući" }))
 
-    expect(confirm).toHaveBeenCalledTimes(3)
     expect(promote).toHaveBeenCalledWith({ userId: "u3" })
     expect(setStatus).toHaveBeenCalledWith({ userId: "u3", status: "DISABLED" })
   })
@@ -511,7 +574,6 @@ describe("administration", () => {
     )
     mutations["catalogAdmin:createCategory"] = createCategory
     mutations["catalogAdmin:deleteIngredient"] = deleteIngredient
-    vi.spyOn(window, "confirm").mockReturnValue(true)
     const user = userEvent.setup()
 
     render(<SignedInApp />)
@@ -525,6 +587,7 @@ describe("administration", () => {
     await user.click(screen.getByRole("tab", { name: "Sastojci" }))
     await user.click(screen.getByRole("button", { name: "Izmeni Pasulj" }))
     await user.click(screen.getByRole("button", { name: "Obriši Pasulj" }))
+    await user.click(screen.getByRole("button", { name: "Da, obriši" }))
 
     expect(await screen.findByText("Sastojak se koristi u receptu „Prebranac”.")).toBeInTheDocument()
   })
@@ -650,6 +713,7 @@ describe("pantry", () => {
         {
           recipeId: "r1",
           title: "Prebranac iz rerne",
+          imageUrl: null,
           matchedCount: 1,
           totalCount: 2,
           matchPercent: 50,
@@ -708,7 +772,6 @@ describe("pantry", () => {
   it("empties the pantry only after confirmation", async () => {
     const clear = vi.fn(() => Promise.resolve(1))
     mutations["pantry:clear"] = clear
-    vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true)
     const user = userEvent.setup()
 
     render(<SignedInApp />)
@@ -716,8 +779,10 @@ describe("pantry", () => {
     // Lazy screen: wait until its code has loaded.
     await screen.findByRole("heading", { name: "Moja ostava" })
     await user.click(screen.getByRole("button", { name: "Isprazni ostavu" }))
+    await user.click(screen.getByRole("button", { name: "Odustani" }))
     expect(clear).not.toHaveBeenCalled()
     await user.click(screen.getByRole("button", { name: "Isprazni ostavu" }))
+    await user.click(screen.getByRole("button", { name: "Da, isprazni" }))
 
     expect(clear).toHaveBeenCalledOnce()
   })
@@ -782,7 +847,6 @@ describe("AI draft and dictation", () => {
       .fn()
       .mockResolvedValueOnce(draft)
       .mockRejectedValueOnce(new ConvexError({ code: "AI_NOT_A_RECIPE", message: "Tekst ne opisuje recept." }))
-    vi.spyOn(window, "confirm").mockReturnValue(false)
     const user = userEvent.setup()
 
     render(<SignedInApp />)
@@ -792,6 +856,8 @@ describe("AI draft and dictation", () => {
     await user.type(screen.getByLabelText("Naziv recepta"), "Moj pasulj")
     await user.type(screen.getByLabelText("Tekst recepta"), "Posni pasulj za četiri osobe.")
     await user.click(screen.getByRole("button", { name: "Napravi predlog" }))
+    const replace = await screen.findByRole("alertdialog", { name: "Zameniti uneto AI predlogom?" })
+    await user.click(within(replace).getByRole("button", { name: "Odustani" }))
     expect(screen.getByLabelText("Naziv recepta")).toHaveValue("Moj pasulj")
 
     await user.click(screen.getByRole("button", { name: "Napravi predlog" }))
@@ -882,6 +948,12 @@ describe("account menu", () => {
     await user.click(screen.getByRole("button", { name: "Moj nalog: Nikola Vlačić" }))
     await user.click(screen.getByRole("menuitem", { name: /Administracija/ }))
     expect(await screen.findByRole("heading", { name: "Administracija" })).toBeInTheDocument()
+
+    // Wider screens have no "Nalog" in the navigation; the menu leads to the text size setting.
+    await user.click(screen.getByRole("button", { name: "Moj nalog: Nikola Vlačić" }))
+    await user.click(screen.getByRole("menuitem", { name: "Veličina slova" }))
+    expect(await screen.findByRole("group", { name: "Veličina slova" })).toBeInTheDocument()
+    expect(window.location.hash).toBe("#/nalog")
 
     await user.click(screen.getByRole("button", { name: "Moj nalog: Nikola Vlačić" }))
     await user.click(screen.getByRole("menuitem", { name: "Odjavi se" }))

@@ -8,6 +8,12 @@ Semantic Versioning nakon prvog release-a.
 
 ### Changed
 
+- Nalog je na jednom mestu: na telefonu samo „Nalog” u donjoj navigaciji (sa brojem naloga koji čekaju odobrenje), na računaru avatar sa menijem u zaglavlju, u kom je i „Veličina slova”; meni više ne izlazi iz ekrana uz veća slova.
+- Sve potvrde (brisanje, odobravanje i onemogućavanje naloga, pražnjenje ostave, zamena AI predlogom) su prozor u stilu aplikacije sa velikim dugmadima na srpskom umesto sistemskog prozora browsera; „Odustani” je unapred izabrano, a Escape ili klik pored prozora odustaje.
+- Posle prelaska na drugi ekran fokus prelazi na njegov sadržaj (čitači ekrana, tastatura).
+- Naslov stranice je „BakiniRecepti” umesto „Figma Make App”, sa srpskim opisom, jezikom stranice `sr-Latn` i ikonicom lista u boji aplikacije na kartici browsera.
+- Ostava: sastojci koje imate kao velika zelena dugmad sa ×, pretraga sa predlozima ispod, a predlozi recepata kao kartice sa fotografijom, procentom sastojaka koje imate i spiskom onoga što nedostaje.
+- Prijava: jednostavan ekran sa logom, kratkim pozdravom i Clerk formom u bojama i slovima aplikacije (veća polja i dugmad); isti izgled ima i prozor za podešavanje naloga. Ekran „nalog čeka odobrenje” ima dugme „Odjavi se” umesto Clerk-ove ikonice i sam se osveži kada administrator odobri nalog.
 - Detalj recepta: velika fotografija sa dugmadima „Nazad” i srcem preko nje, pločice za vreme, porcije i težinu, sastojci kao tabela sa podebljanom količinom („0,5 kg”) i numerisani koraci u karticama.
 - Forma recepta: težina kao tri velika dugmeta, broj porcija sa −/+, veliko polje „Dodaj fotografiju”, sastojci i koraci u karticama sa dugmadima strelica i korpe, a „Sačuvaj recept” stalno vidljivo na dnu ekrana.
 - Administracija u tri kartice (Članovi, Kategorije, Sastojci): nalozi koji čekaju odobrenje su na vrhu u istaknutoj kartici, a kategorije i sastojci su kratka lista u kojoj se stavka uređuje posle dugmeta sa olovkom.
@@ -20,6 +26,8 @@ Semantic Versioning nakon prvog release-a.
 - Brže učitavanje: forma (sa AI pomoćnikom i obradom fotografija), ostava i administracija učitavaju se tek kada se otvore, a React, Clerk i Convex su u zasebnim fajlovima koje browser pamti između novih verzija aplikacije. Umesto jednog fajla od 500 KB, aplikacija se učitava kao 22 KB sopstvenog koda i tri fajla biblioteka; ukupna veličina biblioteka je ista, ali se preuzimaju paralelno i keširaju.
 
 ### Added
+
+- Upozorenje „Napustiti formu bez čuvanja?” kada se iz forme sa nesačuvanim receptom izlazi navigacijom, dugmetom „Odustani” ili dugmetom nazad u browseru; pri zatvaranju kartice pita browser.
 
 - AI nacrt recepta u Clerk + Convex verziji: diktiranje ili kucanje celog recepta, od kog besplatni OpenRouter model pravi nacrt za proveru u formi (samo sastojci i kategorije iz kataloga, upozorenja za ono što treba dopuniti), uz kvote po članu i dnevno; diktiranje opisa i koraka. Tekst koji nije recept ne stiže do modela. Kategorija se prepoznaje i kada model vrati njen naziv ili blizak oblik („Desert” → Deserti).
 
@@ -43,6 +51,7 @@ Semantic Versioning nakon prvog release-a.
 
 ### Security
 
+- Fotografija koja već pripada jednom receptu ne može se zakačiti za drugi, pa izmena ili brisanje fotografije u jednom receptu ne može obrisati fotografiju drugog.
 - Backend više nema podrazumevani profil ni ugrađen JWT secret: razvojni ključ postoji samo u `local` profilu (`mvnw spring-boot:run` ga i dalje bira automatski), pa pakovana aplikacija bez eksplicitnog profila ne startuje.
 - Bootstrap administratora zahteva i `ADMIN_BOOTSTRAP_PASSWORD` koja mora odgovarati lozinki naloga, pa nalog koji je neko drugi registrovao na tu email adresu ne može postati administrator.
 - `prod` profil poverava `X-Forwarded-*` zaglavljima samo internih proxy adresa, pa auth rate limit računa stvarnu IP adresu klijenta iza reverse proxy-ja.

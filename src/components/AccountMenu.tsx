@@ -18,7 +18,8 @@ export function initials(name: string) {
 /**
  * The signed-in member's avatar (their photo, else initials in the app's colors) opening a
  * menu with the account settings, administration for admins and sign-out. Replaces Clerk's
- * generic avatar button.
+ * generic avatar button. Wider screens only: phones reach the same actions through "Nalog" in
+ * the bottom navigation, so the account is in one place on every device.
  */
 export default function AccountMenu({
   name,
@@ -26,6 +27,7 @@ export default function AccountMenu({
   isAdmin,
   pending = 0,
   onAdmin,
+  onAccount,
 }: {
   name: string
 
@@ -36,6 +38,9 @@ export default function AccountMenu({
   pending?: number
 
   onAdmin: () => void
+
+  /** Opens the account page with the text size setting. */
+  onAccount: () => void
 }) {
   const clerk = useClerk()
 
@@ -70,7 +75,7 @@ export default function AccountMenu({
   const photo = user?.hasImage ? user.imageUrl : undefined
 
   return (
-    <div className="account" ref={root}>
+    <div className="account desktop-only" ref={root}>
       <span className="greeting">Zdravo, {name}</span>
       <button
         type="button"
@@ -101,6 +106,17 @@ export default function AccountMenu({
           >
             <Icon name="user" size={22} />
             Ime, slika i lozinka
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false)
+              onAccount()
+            }}
+          >
+            <Icon name="textSize" size={22} />
+            Veličina slova
           </button>
           {isAdmin && (
             <button

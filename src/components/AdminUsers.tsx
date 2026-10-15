@@ -6,6 +6,7 @@ import { api } from "../../convex/_generated/api"
 import type { Id } from "../../convex/_generated/dataModel"
 import { convexErrorMessage } from "../lib/errors"
 import { initials } from "./AccountMenu"
+import { useConfirm } from "./ConfirmDialog"
 
 type UserList = FunctionReturnType<typeof api.adminUsers.list>
 
@@ -22,6 +23,8 @@ export default function AdminUsers({ result }: { result: UserList | undefined })
   const setStatus = useMutation(api.adminUsers.setStatus)
 
   const promote = useMutation(api.adminUsers.promote)
+
+  const confirm = useConfirm()
 
   const [changing, setChanging] = useState<string>()
 
@@ -62,8 +65,14 @@ export default function AdminUsers({ result }: { result: UserList | undefined })
             type="button"
             disabled={busy || adminLimit}
             aria-label={`Postavi za administratora: ${user.displayName}`}
-            onClick={() => {
-              if (window.confirm(`Postaviti ${user.displayName} za administratora? Ovo se ne može poništiti iz aplikacije.`))
+            onClick={async () => {
+              if (
+                await confirm({
+                  title: `Postaviti ${user.displayName} za administratora?`,
+                  message: "Administrator odobrava naloge i uređuje katalog. Ovo se ne može poništiti iz aplikacije.",
+                  confirmLabel: "Da, postavi",
+                })
+              )
                 void run(user.id, () => promote({ userId: user.id }))
             }}
           >
@@ -75,9 +84,17 @@ export default function AdminUsers({ result }: { result: UserList | undefined })
           className={user.status === "ACTIVE" ? "danger" : undefined}
           disabled={busy}
           aria-label={`${user.status === "ACTIVE" ? "Onemogući" : "Aktiviraj"} nalog: ${user.displayName}`}
-          onClick={() => {
+          onClick={async () => {
             const ban = user.status === "ACTIVE"
-            if (!ban || window.confirm(`Onemogućiti nalog ${user.displayName}?`))
+            if (
+              !ban ||
+              (await confirm({
+                title: `Onemogućiti nalog ${user.displayName}?`,
+                message: "Član više neće moći da vidi ni menja recepte. Njegovi recepti ostaju.",
+                confirmLabel: "Da, onemogući",
+                danger: true,
+              }))
+            )
               void run(user.id, () => setStatus({ userId: user.id, status: ban ? "DISABLED" : "ACTIVE" }))
           }}
         >
@@ -121,8 +138,14 @@ export default function AdminUsers({ result }: { result: UserList | undefined })
                   type="button"
                   disabled={busy}
                   aria-label={`Odbij nalog: ${user.displayName}`}
-                  onClick={() => {
-                    if (window.confirm(`Odbiti nalog ${user.displayName}?`))
+                  onClick={async () => {
+                    if (
+                      await confirm({
+                        title: `Odbiti nalog ${user.displayName}?`,
+                        confirmLabel: "Da, odbij",
+                        danger: true,
+                      })
+                    )
                       void run(user.id, () => setStatus({ userId: user.id, status: "DISABLED" }))
                   }}
                 >
