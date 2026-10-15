@@ -71,6 +71,7 @@ describe("pantry", () => {
     expect(items[0]).toMatchObject({ matchedCount: 4, totalCount: 5, matchPercent: 80, missingIngredients: ["Ulje"] })
     expect(items[1]).toMatchObject({ matchedCount: 2, totalCount: 8, matchPercent: 25 })
     expect(items[2].missingIngredients).toContain("Mleveno meso")
+    expect(items[0].imageUrl).toMatch(/^demo-images\/.+\.jpg$/)
   })
 
   it("suggests nothing for an empty pantry and pages the rest", async () => {

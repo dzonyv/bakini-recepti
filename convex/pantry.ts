@@ -3,6 +3,7 @@ import { v } from "convex/values"
 import type { Doc, Id } from "./_generated/dataModel"
 import { mutation, query, type QueryCtx } from "./_generated/server"
 import { fail, requireUser } from "./lib/access"
+import { recipeImageUrl } from "./lib/recipeImage"
 
 const DEFAULT_LIMIT = 24
 
@@ -107,14 +108,17 @@ export const suggestions = query({
     )
 
     return {
-      items: ranked.slice(0, limit).map(({ recipe, matched, total, missing }) => ({
-        recipeId: recipe._id,
-        title: recipe.title,
-        matchedCount: matched,
-        totalCount: total,
-        matchPercent: Math.round((100 * matched) / total),
-        missingIngredients: missing,
-      })),
+      items: await Promise.all(
+        ranked.slice(0, limit).map(async ({ recipe, matched, total, missing }) => ({
+          recipeId: recipe._id,
+          title: recipe.title,
+          imageUrl: await recipeImageUrl(ctx, recipe),
+          matchedCount: matched,
+          totalCount: total,
+          matchPercent: Math.round((100 * matched) / total),
+          missingIngredients: missing,
+        })),
+      ),
       hasMore: ranked.length > limit,
     }
   },
