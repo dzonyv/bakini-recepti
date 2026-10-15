@@ -47,6 +47,13 @@ export const setRecipeImage = mutation({
     const recipe = await ownRecipe(ctx, user, args.recipeId)
     const file = await ctx.db.system.get(args.storageId)
     if (!file) fail("NOT_FOUND", "Slika nije pronađena. Pošaljite je ponovo.")
+    // A photo belongs to one recipe: attaching another recipe's photo would let a later
+    // replacement or removal here delete it there.
+    const holder = await ctx.db
+      .query("recipes")
+      .withIndex("by_image", (q) => q.eq("imageId", args.storageId))
+      .first()
+    if (holder && holder._id !== recipe._id) fail("NOT_FOUND", "Slika nije pronađena. Pošaljite je ponovo.")
     // A failing mutation rolls back everything, including a delete, so a rejected upload stays
     // unattached and the daily cleanup removes it.
     if (!isAcceptedImage(file.contentType, file.size))

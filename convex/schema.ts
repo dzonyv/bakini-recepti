@@ -62,7 +62,8 @@ export default defineSchema({
     .index("by_category", ["categoryId"])
     .index("by_owner", ["ownerId"])
     .index("by_prep_time", ["prepTimeMinutes"])
-    .index("by_category_prep_time", ["categoryId", "prepTimeMinutes"]),
+    .index("by_category_prep_time", ["categoryId", "prepTimeMinutes"])
+    .index("by_image", ["imageId"]),
 
   // One row per AI draft request, for the per-member and global quotas (kept two days).
   aiUsage: defineTable({
