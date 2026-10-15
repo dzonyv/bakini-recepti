@@ -1,6 +1,6 @@
 import type { SVGProps } from "react"
 
-type IconName = "arrowLeft" | "arrowRight" | "book" | "clock" | "heart" | "filter" | "home" | "leaf" | "mic" | "plus" | "search" | "shield" | "user" | "x"
+type IconName = "arrowLeft" | "arrowRight" | "arrowDown" | "arrowUp" | "book" | "camera" | "clock" | "heart" | "filter" | "home" | "leaf" | "mic" | "minus" | "pencil" | "plus" | "search" | "shield" | "trash" | "user" | "x"
 
 type IconProps = SVGProps<SVGSVGElement> & {
   name: IconName
@@ -112,6 +112,43 @@ export default function Icon({
       return (
         <svg {...common}>
           <path d="m9.5 5 7 7-7 7M16 12H4" />
+        </svg>
+      )
+    case "arrowUp":
+      return (
+        <svg {...common}>
+          <path d="M12 19V5M6 11l6-6 6 6" />
+        </svg>
+      )
+    case "arrowDown":
+      return (
+        <svg {...common}>
+          <path d="M12 5v14M6 13l6 6 6-6" />
+        </svg>
+      )
+    case "camera":
+      return (
+        <svg {...common}>
+          <path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" />
+          <circle cx="12" cy="13.5" r="3.5" />
+        </svg>
+      )
+    case "minus":
+      return (
+        <svg {...common}>
+          <path d="M5 12h14" />
+        </svg>
+      )
+    case "pencil":
+      return (
+        <svg {...common}>
+          <path d="M4 20h4L19 9l-4-4L4 16v4ZM13.5 6.5l4 4" />
+        </svg>
+      )
+    case "trash":
+      return (
+        <svg {...common}>
+          <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />
         </svg>
       )
     case "x":

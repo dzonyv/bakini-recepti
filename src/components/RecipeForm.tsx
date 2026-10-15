@@ -9,6 +9,7 @@ import { normalize } from "../../convex/lib/normalize"
 import { convexErrorMessage } from "../lib/errors"
 import { prepareImage } from "../lib/prepareImage"
 import { appendTranscript } from "../lib/useSpeechRecognition"
+import Icon from "./Icon"
 import RecipeImage from "./RecipeImage"
 import RecipeVoiceAssistant, { type RecipeDraft } from "./RecipeVoiceAssistant"
 import VoiceInputButton from "./VoiceInputButton"
@@ -38,6 +39,16 @@ type Step = {
 }
 
 const MAX_SUGGESTIONS = 20
+
+const DIFFICULTIES: {
+  value: Difficulty
+
+  label: string
+}[] = [
+  { value: "EASY", label: "Lako" },
+  { value: "MEDIUM", label: "Srednje" },
+  { value: "HARD", label: "Teško" },
+]
 
 /** "0,5" and "0.5" both mean half; empty means "no quantity". Returns NaN when invalid. */
 export function parseQuantity(value: string): number | null {
@@ -221,6 +232,10 @@ export default function RecipeForm({
       ? initial.category
       : undefined
 
+  const currentImageUrl = removeImage ? null : (initial?.imageUrl ?? null)
+
+  const hasCurrentImage = Boolean(currentImageUrl)
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
@@ -312,7 +327,7 @@ export default function RecipeForm({
   }
 
   return (
-    <section>
+    <section className="form-page">
       <h1>{initial ? "Izmeni recept" : "Dodaj recept"}</h1>
       <form className="panel recipe-form" onSubmit={submit} noValidate>
         <fieldset disabled={busy}>
@@ -351,38 +366,42 @@ export default function RecipeForm({
               setForm((old) => ({ ...old, description: appendTranscript(old.description, spoken) }))
             }
           />
+          <label>
+            Kategorija
+            <select
+              required
+              value={form.categoryId}
+              onChange={(e) => field("categoryId", e.target.value)}
+            >
+              <option value="">Izaberite kategoriju</option>
+              {keptCategory && (
+                <option value={keptCategory.id}>
+                  {keptCategory.name} (neaktivna, može ostati)
+                </option>
+              )}
+              {categories?.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <fieldset className="form-choice">
+            <legend>Težina</legend>
+            <div className="choice-grid three">
+              {DIFFICULTIES.map((item) => (
+                <button
+                  key={item.value}
+                  type="button"
+                  aria-pressed={form.difficulty === item.value}
+                  onClick={() => field("difficulty", item.value)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
           <div className="form-grid">
-            <label>
-              Kategorija
-              <select
-                required
-                value={form.categoryId}
-                onChange={(e) => field("categoryId", e.target.value)}
-              >
-                <option value="">Izaberite kategoriju</option>
-                {keptCategory && (
-                  <option value={keptCategory.id}>
-                    {keptCategory.name} (neaktivna, može ostati)
-                  </option>
-                )}
-                {categories?.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Težina
-              <select
-                value={form.difficulty}
-                onChange={(e) => field("difficulty", e.target.value)}
-              >
-                <option value="EASY">Lako</option>
-                <option value="MEDIUM">Srednje</option>
-                <option value="HARD">Teško</option>
-              </select>
-            </label>
             <label>
               Vreme pripreme (min)
               <input
@@ -394,67 +413,89 @@ export default function RecipeForm({
                 onChange={(e) => field("prepTimeMinutes", e.target.value)}
               />
             </label>
-            <label>
-              Broj porcija
-              <input
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={1000}
-                value={form.servings}
-                onChange={(e) => field("servings", e.target.value)}
-              />
-            </label>
+            <div className="stepper-field">
+              <label htmlFor="recipe-servings">Broj porcija</label>
+              <div className="stepper">
+                <button
+                  type="button"
+                  aria-label="Jedna porcija manje"
+                  disabled={Number(form.servings) <= 1}
+                  onClick={() => field("servings", String(Math.max(1, (Number(form.servings) || 1) - 1)))}
+                >
+                  <Icon name="minus" size={22} />
+                </button>
+                <input
+                  id="recipe-servings"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={1000}
+                  value={form.servings}
+                  onChange={(e) => field("servings", e.target.value)}
+                />
+                <button
+                  type="button"
+                  aria-label="Jedna porcija više"
+                  disabled={Number(form.servings) >= 1000}
+                  onClick={() => field("servings", String(Math.min(1000, (Number(form.servings) || 0) + 1)))}
+                >
+                  <Icon name="plus" size={22} />
+                </button>
+              </div>
+            </div>
           </div>
 
           <h2>Fotografija</h2>
-          {preview ? (
-            <img className="detail-image" src={preview} alt="Pregled izabrane fotografije" />
-          ) : (
-            initial?.imageUrl &&
-            !removeImage && (
-              <RecipeImage imageUrl={initial.imageUrl} alt="Trenutna fotografija recepta" className="detail-image" />
-            )
-          )}
-          <label>
-            Izaberite fotografiju (velike se automatski smanjuju)
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              disabled={preparingImage}
-              onChange={async (event) => {
-                const input = event.target
+          <div className="photo-tile">
+            {preview ? (
+              <img src={preview} alt="Pregled izabrane fotografije" />
+            ) : (
+              currentImageUrl && <RecipeImage imageUrl={currentImageUrl} alt="Trenutna fotografija recepta" className="photo-current" />
+            )}
+            <label className={preview || hasCurrentImage ? "photo-pick has-photo" : "photo-pick"}>
+              <Icon name="camera" size={30} />
+              <span aria-hidden="true">{preview || hasCurrentImage ? "Promeni fotografiju" : "Dodaj fotografiju"}</span>
+              <span className="sr-only">Izaberite fotografiju (velike se automatski smanjuju)</span>
+              <input
+                type="file"
+                className="sr-only"
+                accept="image/jpeg,image/png,image/webp"
+                disabled={preparingImage}
+                onChange={async (event) => {
+                  const input = event.target
 
-                const file = input.files?.[0]
+                  const file = input.files?.[0]
 
-                if (!file) return
+                  if (!file) return
 
-                setPreparingImage(true)
+                  setPreparingImage(true)
 
-                const prepared = await prepareImage(file)
+                  const prepared = await prepareImage(file)
 
-                setPreparingImage(false)
+                  setPreparingImage(false)
 
-                if (typeof prepared === "string") {
-                  input.value = ""
+                  if (typeof prepared === "string") {
+                    input.value = ""
 
-                  setMessage(prepared)
+                    setMessage(prepared)
 
-                  return
-                }
+                    return
+                  }
 
-                setMessage("")
+                  setMessage("")
 
-                setImageFile(prepared)
+                  setImageFile(prepared)
 
-                setRemoveImage(false)
-              }}
-            />
-          </label>
+                  setRemoveImage(false)
+                }}
+              />
+            </label>
+          </div>
           {preparingImage && <p role="status">Priprema fotografije…</p>}
-          {(imageFile || (initial?.imageUrl && !removeImage)) && (
+          {(imageFile || hasCurrentImage) && (
             <button
               type="button"
+              className="link-button"
               onClick={() => {
                 setImageFile(undefined)
 
@@ -507,12 +548,38 @@ export default function RecipeForm({
           )}
           {rows.map((row, index) => (
             <div className="ingredient-row" key={row.key}>
-              <strong>
-                {index + 1}. {row.name}
-              </strong>
-              <div className="form-grid">
+              <div className="row-head">
+                <strong>{row.name}</strong>
+                <div className="row-tools">
+                  <button
+                    type="button"
+                    aria-label={`Pomeri ${row.name} gore`}
+                    disabled={index === 0}
+                    onClick={() => setRows((old) => move(old, index, -1))}
+                  >
+                    <Icon name="arrowUp" size={20} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Pomeri ${row.name} dole`}
+                    disabled={index === rows.length - 1}
+                    onClick={() => setRows((old) => move(old, index, 1))}
+                  >
+                    <Icon name="arrowDown" size={20} />
+                  </button>
+                  <button
+                    type="button"
+                    className="danger-icon"
+                    aria-label={`Ukloni ${row.name}`}
+                    onClick={() => setRows((old) => old.filter((item) => item.key !== row.key))}
+                  >
+                    <Icon name="trash" size={20} />
+                  </button>
+                </div>
+              </div>
+              <div className="ingredient-fields">
                 <label>
-                  Količina za {row.name}
+                  Količina<span className="sr-only"> za {row.name}</span>
                   <input
                     inputMode="decimal"
                     placeholder="npr. 0,5"
@@ -521,7 +588,7 @@ export default function RecipeForm({
                   />
                 </label>
                 <label>
-                  Jedinica za {row.name}
+                  Jedinica<span className="sr-only"> za {row.name}</span>
                   <input
                     maxLength={32}
                     placeholder="g, ml, kašika…"
@@ -529,36 +596,15 @@ export default function RecipeForm({
                     onChange={(e) => rowField(row.key, "unit", e.target.value)}
                   />
                 </label>
-              </div>
-              <label>
-                Napomena za {row.name}
-                <input
-                  maxLength={255}
-                  value={row.note}
-                  onChange={(e) => rowField(row.key, "note", e.target.value)}
-                />
-              </label>
-              <div className="actions">
-                <button
-                  type="button"
-                  disabled={index === 0}
-                  onClick={() => setRows((old) => move(old, index, -1))}
-                >
-                  Pomeri {row.name} gore
-                </button>
-                <button
-                  type="button"
-                  disabled={index === rows.length - 1}
-                  onClick={() => setRows((old) => move(old, index, 1))}
-                >
-                  Pomeri {row.name} dole
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRows((old) => old.filter((item) => item.key !== row.key))}
-                >
-                  Ukloni {row.name}
-                </button>
+                <label className="wide">
+                  Napomena<span className="sr-only"> za {row.name}</span>
+                  <input
+                    maxLength={255}
+                    placeholder="npr. sitno iseckan"
+                    value={row.note}
+                    onChange={(e) => rowField(row.key, "note", e.target.value)}
+                  />
+                </label>
               </div>
             </div>
           ))}
@@ -566,21 +612,52 @@ export default function RecipeForm({
           <h2>Koraci pripreme</h2>
           {steps.map((step, index) => (
             <div className="step-row" key={step.key}>
-              <label>
-                Korak {index + 1}
-                <textarea
-                  rows={3}
-                  maxLength={2000}
-                  value={step.instruction}
-                  onChange={(e) =>
-                    setSteps((old) =>
-                      old.map((item) =>
-                        item.key === step.key ? { ...item, instruction: e.target.value } : item,
-                      ),
-                    )
-                  }
-                />
-              </label>
+              <div className="row-head">
+                <span className="step-number" aria-hidden="true">
+                  {index + 1}
+                </span>
+                <label htmlFor={`step-${step.key}`}>Korak {index + 1}</label>
+                <div className="row-tools">
+                  <button
+                    type="button"
+                    aria-label={`Pomeri korak ${index + 1} gore`}
+                    disabled={index === 0}
+                    onClick={() => setSteps((old) => move(old, index, -1))}
+                  >
+                    <Icon name="arrowUp" size={20} />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Pomeri korak ${index + 1} dole`}
+                    disabled={index === steps.length - 1}
+                    onClick={() => setSteps((old) => move(old, index, 1))}
+                  >
+                    <Icon name="arrowDown" size={20} />
+                  </button>
+                  <button
+                    type="button"
+                    className="danger-icon"
+                    aria-label={`Ukloni korak ${index + 1}`}
+                    disabled={steps.length === 1}
+                    onClick={() => setSteps((old) => old.filter((item) => item.key !== step.key))}
+                  >
+                    <Icon name="trash" size={20} />
+                  </button>
+                </div>
+              </div>
+              <textarea
+                id={`step-${step.key}`}
+                rows={3}
+                maxLength={2000}
+                value={step.instruction}
+                onChange={(e) =>
+                  setSteps((old) =>
+                    old.map((item) =>
+                      item.key === step.key ? { ...item, instruction: e.target.value } : item,
+                    ),
+                  )
+                }
+              />
               <VoiceInputButton
                 target={`korak ${index + 1}`}
                 onTranscript={(spoken) =>
@@ -593,36 +670,15 @@ export default function RecipeForm({
                   )
                 }
               />
-              <div className="actions">
-                <button
-                  type="button"
-                  disabled={index === 0}
-                  onClick={() => setSteps((old) => move(old, index, -1))}
-                >
-                  Pomeri korak {index + 1} gore
-                </button>
-                <button
-                  type="button"
-                  disabled={index === steps.length - 1}
-                  onClick={() => setSteps((old) => move(old, index, 1))}
-                >
-                  Pomeri korak {index + 1} dole
-                </button>
-                <button
-                  type="button"
-                  disabled={steps.length === 1}
-                  onClick={() => setSteps((old) => old.filter((item) => item.key !== step.key))}
-                >
-                  Ukloni korak {index + 1}
-                </button>
-              </div>
             </div>
           ))}
           <button
             type="button"
+            className="add-step"
             disabled={steps.length >= 100}
             onClick={() => setSteps((old) => [...old, { key: nextKey.current++, instruction: "" }])}
           >
+            <Icon name="plus" size={22} />
             Dodaj korak
           </button>
 
@@ -641,7 +697,7 @@ export default function RecipeForm({
               )}
             </div>
           )}
-          <div className="actions">
+          <div className="form-savebar">
             <button type="submit" className="primary" disabled={conflict}>
               {busy ? "Čuvanje…" : "Sačuvaj recept"}
             </button>

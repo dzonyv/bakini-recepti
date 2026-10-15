@@ -8,6 +8,10 @@ Semantic Versioning nakon prvog release-a.
 
 ### Changed
 
+- Detalj recepta: velika fotografija sa dugmadima „Nazad” i srcem preko nje, pločice za vreme, porcije i težinu, sastojci kao tabela sa podebljanom količinom („0,5 kg”) i numerisani koraci u karticama.
+- Forma recepta: težina kao tri velika dugmeta, broj porcija sa −/+, veliko polje „Dodaj fotografiju”, sastojci i koraci u karticama sa dugmadima strelica i korpe, a „Sačuvaj recept” stalno vidljivo na dnu ekrana.
+- Administracija u tri kartice (Članovi, Kategorije, Sastojci): nalozi koji čekaju odobrenje su na vrhu u istaknutoj kartici, a kategorije i sastojci su kratka lista u kojoj se stavka uređuje posle dugmeta sa olovkom.
+
 - Navigacija za telefon na dnu ekrana (Recepti, Omiljeni, istaknuto „Dodaj”, Ostava, Nalog); administracija je u meniju naloga. Novi ekran „Moj nalog” sa podešavanjem veličine slova (Normalna / Veća / Najveća, pamti se na uređaju).
 - Lista recepata: pozdrav po imenu, jedna velika pretraga, kategorije kao dugmad i filteri (težina, vreme „Do 30 min / 1 sat / 2 sata”, redosled) u panelu koji se otvara odozdo umesto sedam polja; veća i kontrastnija dugmad i kartice, težina u boji.
 
