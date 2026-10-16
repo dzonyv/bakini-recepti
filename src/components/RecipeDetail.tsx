@@ -1,13 +1,18 @@
 import { useMutation, useQuery } from "convex/react"
-import { useState } from "react"
+import { lazy, Suspense, useState } from "react"
 
 import { api } from "../../convex/_generated/api"
 import type { Id } from "../../convex/_generated/dataModel"
 import { convexErrorMessage } from "../lib/errors"
+import { MAX_SERVINGS, MIN_SERVINGS, scaleQuantity, servingsLabel } from "../lib/servings"
+import useWakeLock, { wakeLockSupported } from "../lib/useWakeLock"
 import Icon from "./Icon"
 import { difficultyLabels } from "./RecipeCard"
 import RecipeImage from "./RecipeImage"
 import { useConfirm } from "./ConfirmDialog"
+
+// Opened only while cooking, so it loads on demand.
+const CookingMode = lazy(() => import("./CookingMode"))
 
 export default function RecipeDetail({
   id,
@@ -31,6 +36,47 @@ export default function RecipeDetail({
   const [busy, setBusy] = useState(false)
 
   const [error, setError] = useState("")
+
+  // Servings the ingredient amounts are shown for; undefined means the recipe's own.
+  const [servings, setServings] = useState<number>()
+
+  // Ticked ingredients and finished steps, by position; they last while the recipe is open.
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set())
+
+  const [keepAwake, setKeepAwake] = useState(false)
+
+  const [cooking, setCooking] = useState(false)
+
+  const [shareStatus, setShareStatus] = useState("")
+
+  useWakeLock(keepAwake)
+
+  function toggle(key: string) {
+    setTicked((old) => {
+      const next = new Set(old)
+      if (!next.delete(key)) next.add(key)
+      return next
+    })
+  }
+
+  async function share(title: string) {
+    const url = window.location.href
+    setShareStatus("")
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title, text: "Recept: " + title, url })
+      } catch {
+        // Closing the share menu is not an error.
+      }
+      return
+    }
+    try {
+      await navigator.clipboard.writeText(url)
+      setShareStatus("Link do recepta je kopiran.")
+    } catch {
+      setShareStatus("Kopirajte adresu stranice iz browsera.")
+    }
+  }
 
   async function toggleFavorite(favorite: boolean) {
     setBusy(true)
@@ -72,6 +118,16 @@ export default function RecipeDetail({
       setBusy(false)
     }
   }
+
+  const shownServings = recipe ? (servings ?? recipe.servings) : 0
+
+  const amount = (quantity: number | null, unit: string | null) =>
+    [
+      quantity !== null && recipe ? formatQuantity(scaleQuantity(quantity, recipe.servings, shownServings)) : "",
+      unit ?? "",
+    ]
+      .filter(Boolean)
+      .join(" ")
 
   return (
     <section className="recipe-page">
@@ -125,6 +181,30 @@ export default function RecipeDetail({
 
             {recipe.description && <p className="pre-wrap detail-description">{recipe.description}</p>}
 
+            <div className="detail-tools">
+              {recipe.steps.length > 0 && (
+                <button type="button" className="primary" onClick={() => setCooking(true)}>
+                  <Icon name="chef" size={22} />
+                  Kuvaj korak po korak
+                </button>
+              )}
+              {wakeLockSupported() && (
+                <button type="button" aria-pressed={keepAwake} onClick={() => setKeepAwake(!keepAwake)}>
+                  <Icon name="sun" size={22} />
+                  {keepAwake ? "Ekran ostaje upaljen" : "Ne gasi ekran"}
+                </button>
+              )}
+              <button type="button" onClick={() => void share(recipe.title)}>
+                <Icon name="share" size={22} />
+                Podeli
+              </button>
+            </div>
+            {shareStatus && (
+              <p role="status" className="muted">
+                {shareStatus}
+              </p>
+            )}
+
             {recipe.canEdit && (
               <div className="actions detail-actions">
                 <button type="button" disabled={busy} onClick={onEdit}>
@@ -141,18 +221,54 @@ export default function RecipeDetail({
               </p>
             )}
 
-            <h2>Sastojci</h2>
+            <div className="ingredients-head">
+              <h2>Sastojci</h2>
+              <div className="servings-stepper" role="group" aria-label="Broj porcija">
+                <button
+                  type="button"
+                  aria-label="Manje porcija"
+                  disabled={shownServings <= MIN_SERVINGS}
+                  onClick={() => setServings(shownServings - 1)}
+                >
+                  <Icon name="minus" size={20} />
+                </button>
+                <output aria-live="polite">
+                  {shownServings} {servingsLabel(shownServings)}
+                </output>
+                <button
+                  type="button"
+                  aria-label="Više porcija"
+                  disabled={shownServings >= MAX_SERVINGS}
+                  onClick={() => setServings(shownServings + 1)}
+                >
+                  <Icon name="plus" size={20} />
+                </button>
+              </div>
+            </div>
+            {shownServings !== recipe.servings && (
+              <p className="muted servings-note">
+                Količine su preračunate za {shownServings} {servingsLabel(shownServings)} (recept je za{" "}
+                {recipe.servings}).{" "}
+                <button type="button" className="link-button" onClick={() => setServings(undefined)}>
+                  Vrati
+                </button>
+              </p>
+            )}
             <ul className="ingredient-table">
               {recipe.ingredients.map((item) => (
-                <li key={item.position}>
-                  <strong>
-                    {item.quantity !== null && formatQuantity(item.quantity)}
-                    {item.unit && ` ${item.unit}`}
-                  </strong>
-                  <span>
-                    {item.name}
-                    {item.note && <span className="muted"> — {item.note}</span>}
-                  </span>
+                <li key={item.position} className={ticked.has(`i${item.position}`) ? "is-ticked" : undefined}>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={ticked.has(`i${item.position}`)}
+                      onChange={() => toggle(`i${item.position}`)}
+                    />
+                    <strong>{amount(item.quantity, item.unit)}</strong>
+                    <span>
+                      {item.name}
+                      {item.note && <span className="muted"> — {item.note}</span>}
+                    </span>
+                  </label>
                 </li>
               ))}
             </ul>
@@ -160,14 +276,40 @@ export default function RecipeDetail({
             <h2>Priprema</h2>
             <ol className="step-cards">
               {recipe.steps.map((step) => (
-                <li key={step.position}>
-                  <span className="step-number" aria-hidden="true">
-                    {step.position}
-                  </span>
-                  <span className="pre-wrap">{step.instruction}</span>
+                <li key={step.position} className={ticked.has(`s${step.position}`) ? "is-ticked" : undefined}>
+                  <label>
+                    <input
+                      type="checkbox"
+                      className="sr-only"
+                      checked={ticked.has(`s${step.position}`)}
+                      onChange={() => toggle(`s${step.position}`)}
+                      aria-label={`Korak ${step.position} je gotov`}
+                    />
+                    <span className="step-number" aria-hidden="true">
+                      {ticked.has(`s${step.position}`) ? <Icon name="check" size={20} /> : step.position}
+                    </span>
+                    <span className="pre-wrap">{step.instruction}</span>
+                  </label>
                 </li>
               ))}
             </ol>
+            <p className="muted tick-hint">Dodirnite sastojak ili korak da ga označite kao završen.</p>
+
+            {cooking && (
+              <Suspense fallback={null}>
+                <CookingMode
+                  title={recipe.title}
+                  ingredients={recipe.ingredients.map((item) => ({
+                    key: item.position,
+                    amount: amount(item.quantity, item.unit),
+                    name: item.name,
+                    note: item.note,
+                  }))}
+                  steps={recipe.steps.map((step) => step.instruction)}
+                  onClose={() => setCooking(false)}
+                />
+              </Suspense>
+            )}
           </div>
         </article>
       )}

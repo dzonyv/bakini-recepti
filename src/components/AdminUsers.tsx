@@ -158,8 +158,11 @@ export default function AdminUsers({ result }: { result: UserList | undefined })
       )}
 
       <section className="panel member-list" aria-labelledby="admin-members-title">
-        <h2 id="admin-members-title">Članovi</h2>
-        <p className="muted">
+        {/* The tab above already says "Članovi"; the heading stays for screen readers. */}
+        <h2 id="admin-members-title" className="sr-only">
+          Članovi
+        </h2>
+        <p className="muted admin-count">
           Aktivni administratori: {result.activeAdmins}/{result.maxActiveAdmins}
         </p>
         {members.length === 0 ? (
