@@ -134,8 +134,9 @@ domen; na prijavi se vidi oznaka „Development mode”).
 
 `vercel.json` određuje build: Vercel instalira zavisnosti sa pnpm 11, a `npx convex deploy`
 objavljuje Convex funkcije i šemu na produkciju, pa pokreće `pnpm build` sa `VITE_CONVEX_URL`
-produkcije. Grade se samo produkcijski deploy-i (`main`); preview build-ovi se preskaču jer bi
-inače menjali produkcijsku Convex bazu. Ista datoteka postavlja bezbednosna zaglavlja, uključujući
+produkcije. Grade se samo deploy-i sa grane `main` (ili sa `VERCEL_ENV=production`); preview build-ovi
+ostalih grana se preskaču jer bi inače menjali produkcijsku Convex bazu, a `CONVEX_DEPLOY_KEY`
+postoji samo u Production okruženju Vercel-a. Ista datoteka postavlja bezbednosna zaglavlja, uključujući
 obavezni Content-Security-Policy (Clerk dev instanca i njena zaštita od botova, Cloudflare
 Turnstile, Convex HTTP/WebSocket, Google Fonts). Nova spoljna adresa (npr. Clerk na sopstvenom
 domenu) mora se dodati u CSP, inače je browser blokira; prekršaji se vide u konzoli browsera.
