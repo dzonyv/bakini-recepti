@@ -22,6 +22,7 @@ export default function AccountScreen({
   isAdmin,
   pending,
   onAdmin,
+  onHelp,
 }: {
   name: string
 
@@ -32,6 +33,8 @@ export default function AccountScreen({
   pending: number
 
   onAdmin: () => void
+
+  onHelp: () => void
 }) {
   const clerk = useClerk()
 
@@ -58,6 +61,11 @@ export default function AccountScreen({
         <button type="button" onClick={() => clerk.openUserProfile()}>
           <Icon name="user" size={24} />
           <span>Ime, slika i lozinka</span>
+          <Icon name="arrowRight" size={20} />
+        </button>
+        <button type="button" onClick={onHelp}>
+          <Icon name="help" size={24} />
+          <span>Pomoć i uputstvo</span>
           <Icon name="arrowRight" size={20} />
         </button>
         {isAdmin && (

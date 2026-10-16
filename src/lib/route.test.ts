@@ -15,6 +15,7 @@ describe("route", () => {
       { kind: "shopping" },
       { kind: "menu" },
       { kind: "account" },
+      { kind: "help" },
       { kind: "detail", id: "abc123" },
       { kind: "edit", id: "abc123" },
     ]

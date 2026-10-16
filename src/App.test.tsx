@@ -1044,6 +1044,115 @@ describe("recipe photos", () => {
   })
 })
 
+describe("help", () => {
+  beforeEach(() => {
+    results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }
+    results["shopping:list"] = []
+  })
+
+  it("opens the guide from the account screen, searches it and shows the place", async () => {
+    const user = userEvent.setup()
+    window.history.replaceState(null, "", "/#/nalog")
+    render(<SignedInApp />)
+
+    await user.click(await screen.findByRole("button", { name: "Pomoć i uputstvo" }))
+    expect(await screen.findByRole("heading", { name: "Pomoć", level: 1 })).toBeInTheDocument()
+    expect(window.location.hash).toBe("#/pomoc")
+    expect(screen.queryByRole("button", { name: /novi članovi/ })).not.toBeInTheDocument()
+
+    await user.type(screen.getByLabelText("Pretraga uputstva"), "tajmer")
+    const timer = screen.getByRole("button", { name: "Tajmer" })
+    expect(timer).toHaveAttribute("aria-expanded", "true")
+    expect(screen.getByText(/tajmer počinje da odbrojava/)).toBeInTheDocument()
+
+    await user.clear(screen.getByLabelText("Pretraga uputstva"))
+    await user.click(screen.getByRole("button", { name: "Spisak za kupovinu" }))
+    await user.click(screen.getByRole("button", { name: "Pokaži mi" }))
+    expect(await screen.findByRole("tab", { name: "Spisak" })).toHaveAttribute("aria-selected", "true")
+  })
+
+  it("explains a search without results", async () => {
+    window.history.replaceState(null, "", "/#/pomoc")
+    render(<SignedInApp />)
+
+    await userEvent.type(await screen.findByLabelText("Pretraga uputstva"), "helikopter")
+
+    expect(screen.getByText("Nema teme za ovu pretragu. Pokušajte drugom rečju.")).toBeInTheDocument()
+  })
+
+  it("shows the administrator's topic only to administrators", async () => {
+    results["users:me"] = { displayName: "Ana", status: "ACTIVE", role: "ADMIN" }
+    results["adminUsers:list"] = { activeAdmins: 1, maxActiveAdmins: 2, pending: 0, users: [] }
+    window.history.replaceState(null, "", "/#/pomoc")
+    render(<SignedInApp />)
+
+    expect(await screen.findByRole("button", { name: "Za administratora: novi članovi" })).toBeInTheDocument()
+  })
+
+  it("shows a tip once and forgets it after Razumem", async () => {
+    results["recipes:get:r1"] = {
+      ...summary,
+      description: null,
+      ownerName: "Bakina kuhinja",
+      canEdit: false,
+      version: 0,
+      ingredients: [],
+      steps: [{ position: 1, instruction: "Peći 40 minuta." }],
+    }
+    window.history.replaceState(null, "", "/#/recept/r1")
+    const user = userEvent.setup()
+    const first = render(<SignedInApp />)
+
+    const tip = screen.getByRole("complementary", { name: "Savet" })
+    expect(tip).toHaveTextContent("dodirnite zeleno vreme u koraku")
+    await user.click(within(tip).getByRole("button", { name: "Razumem" }))
+    expect(screen.queryByRole("complementary", { name: "Savet" })).not.toBeInTheDocument()
+    first.unmount()
+
+    // Next visit: the timer tip stays away and the cooking tip takes its turn.
+    render(<SignedInApp />)
+    expect(screen.getByRole("complementary", { name: "Savet" })).toHaveTextContent("Kuvaj korak po korak")
+  })
+
+  it("points new members to the guide from the recipe list", () => {
+    render(<SignedInApp />)
+
+    expect(screen.getByRole("complementary", { name: "Savet" })).toHaveTextContent("„Pomoć i uputstvo”")
+  })
+
+  it("shows what is new once after an update, not on a first visit", async () => {
+    const user = userEvent.setup()
+    const firstVisit = render(<SignedInApp />)
+    expect(screen.queryByRole("dialog", { name: "Šta je novo" })).not.toBeInTheDocument()
+    firstVisit.unmount()
+
+    // A later visit with a release the device has not seen yet.
+    localStorage.setItem("whatsNewSeen", "older-release")
+    sessionStorage.clear()
+    const later = render(<SignedInApp />)
+    const news = await screen.findByRole("dialog", { name: "Šta je novo" })
+    expect(news).toHaveTextContent("Spisak za kupovinu")
+    await user.click(within(news).getByRole("button", { name: "U redu" }))
+    expect(screen.queryByRole("dialog", { name: "Šta je novo" })).not.toBeInTheDocument()
+    later.unmount()
+
+    sessionStorage.clear()
+    render(<SignedInApp />)
+    expect(screen.queryByRole("dialog", { name: "Šta je novo" })).not.toBeInTheDocument()
+  })
+
+  it("opens the matching help topic from what is new", async () => {
+    localStorage.setItem("lastVisitAt", "1")
+    const user = userEvent.setup()
+    render(<SignedInApp />)
+
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Više u Pomoći" }))
+
+    expect(await screen.findByRole("heading", { name: "Pomoć", level: 1 })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Spisak za kupovinu" })).toHaveAttribute("aria-expanded", "true")
+  })
+})
+
 describe("recipe journal", () => {
   beforeEach(() => {
     results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }
