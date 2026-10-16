@@ -27,6 +27,7 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
+- Noćna rezervna kopija produkcijske baze sa fotografijama (GitHub Actions, čuva se 14 dana) i uputstvo za vraćanje podataka.
 - Objavljivanje na Vercel-u: `vercel.json` jednim build-om objavljuje Convex funkcije na produkciju i frontend, preskače preview build-ove i postavlja bezbednosna zaglavlja (CSP za sada u režimu samo izveštavanja). Uputstvo je u `docs/14-convex-migration.md`.
 - Upozorenje „Napustiti formu bez čuvanja?” kada se iz forme sa nesačuvanim receptom izlazi navigacijom, dugmetom „Odustani” ili dugmetom nazad u browseru; pri zatvaranju kartice pita browser.
 

@@ -159,12 +159,37 @@ Jednom, ručno:
    `npx convex run --prod seed:run`.
 5. Prvi se prijavljuje administrator (`ADMIN_EMAIL`), pa odobrava ostale članove.
 
+## Rezervne kopije
+
+`.github/workflows/backup.yml` svake noći (02:30 UTC) izvozi produkcijsku bazu zajedno sa
+fotografijama (`npx convex export --include-file-storage`) u ZIP i čuva ga kao artefakt
+workflow-a 14 dana. Repozitorijum je privatan, pa kopije mogu da preuzmu samo njegovi članovi;
+ZIP sadrži i imena i e-mail adrese članova, zato se ne deli dalje. Kopija se može napraviti i
+ručno: GitHub → Actions → Backup → Run workflow. Neuspešan noćni izvoz GitHub javlja e-mailom.
+
+Jednom, ručno:
+
+1. Convex dashboard → Production → Settings → Deploy Keys: novi ključ `github-backup` samo sa
+   dozvolama `deployment:backups:view`, `deployment:backups:create` i
+   `deployment:backups:download` (bez `deploy`, `data:write` i `backups:import`).
+2. GitHub → repozitorijum → Settings → Secrets and variables → Actions → New repository secret:
+   `CONVEX_BACKUP_KEY` sa tim ključem.
+3. Actions → Backup → Run workflow, pa proveriti da je artefakt napravljen.
+
+Vraćanje iz kopije (briše trenutne podatke na produkciji i zamenjuje ih kopijom; prethodno
+napraviti svežu kopiju):
+
+```bash
+npx convex import --prod --replace-all bakinirecepti-<datum>.zip
+```
+
+Za proveru kopije bez rizika ista komanda bez `--prod` vraća podatke u lični dev deployment.
+
 ## Preostale faze (predlog, nije implementirano)
 
 | Faza | Procena |
 |---|---|
 | Sopstveni domen: Clerk produkcijska instanca, DNS, povezivanje postojećih naloga po potvrđenom e-mailu, Clerk domen u CSP-u | pola dana |
-| Zakazani izvoz podataka (backup) | pola dana |
 
 Uklanjanje Spring Boot backend-a sa `main` grane i prelazak `AGENTS.md`, CI-ja i dokumentacije
 na Clerk + Convex je završeno.
