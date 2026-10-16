@@ -5,7 +5,7 @@ import { api } from "../../convex/_generated/api"
 import type { Id } from "../../convex/_generated/dataModel"
 import { convexErrorMessage } from "../lib/errors"
 import { MAX_SERVINGS, MIN_SERVINGS, scaleQuantity, servingsLabel } from "../lib/servings"
-import useWakeLock, { wakeLockSupported } from "../lib/useWakeLock"
+import useWakeLock, { offerKeepScreenOn } from "../lib/useWakeLock"
 import Icon from "./Icon"
 import { difficultyLabels } from "./RecipeCard"
 import RecipeImage from "./RecipeImage"
@@ -188,7 +188,7 @@ export default function RecipeDetail({
                   Kuvaj korak po korak
                 </button>
               )}
-              {wakeLockSupported() && (
+              {offerKeepScreenOn() && (
                 <button type="button" aria-pressed={keepAwake} onClick={() => setKeepAwake(!keepAwake)}>
                   <Icon name="sun" size={22} />
                   {keepAwake ? "Ekran ostaje upaljen" : "Ne gasi ekran"}

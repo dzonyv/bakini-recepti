@@ -6,6 +6,14 @@ export function wakeLockSupported() {
 }
 
 /**
+ * The "Ne gasi ekran" option is for phones and tablets in the kitchen: a touch screen as the main
+ * input. Computers rarely dim during cooking, so they never show it.
+ */
+export function offerKeepScreenOn() {
+  return wakeLockSupported() && typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches
+}
+
+/**
  * Keeps the screen on while `active` is true. The browser drops the lock whenever the tab is
  * hidden, so it is requested again when the user comes back.
  */
