@@ -549,3 +549,48 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 @media (max-width: 600px) {
   .update-banner { bottom: calc(92px + env(safe-area-inset-bottom)); }
 }
+
+/* Recipe detail: cooking tools, servings stepper and tickable ingredients and steps. */
+.detail-tools { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 8px; }
+.detail-tools button { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 16px; border-radius: 14px; font-weight: 700; }
+.detail-tools button[aria-pressed=true] { border: 2px solid #b4532f; background: #fbede5; color: #7a361e; }
+.ingredients-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 24px 0 12px; }
+.ingredients-head h2 { margin: 0; }
+.servings-stepper { display: flex; align-items: center; gap: 6px; }
+.servings-stepper button { width: 48px; min-height: 48px; padding: 0; border-radius: 12px; }
+.servings-stepper output { min-width: 96px; text-align: center; font-size: 18px; font-weight: 800; }
+.servings-note { margin: -4px 0 10px; }
+.servings-note .link-button { display: inline; min-height: 0; padding: 0; font-size: inherit; }
+.ingredient-table li { display: block; padding: 0; }
+.ingredient-table label { display: grid; grid-template-columns: 26px minmax(80px, 30%) 1fr; align-items: center; gap: 12px; margin: 0; padding: 13px 0; font-weight: 400; cursor: pointer; }
+.ingredient-table input { width: 24px; height: 24px; min-height: 0; margin: 0; padding: 0; accent-color: #5b8c85; }
+.ingredient-table .is-ticked strong, .ingredient-table .is-ticked label > span { color: #8a817a; text-decoration: line-through; }
+.step-cards li { display: block; padding: 0; }
+.step-cards label { display: flex; flex-direction: row; gap: 14px; margin: 0; padding: 14px; font-weight: 400; cursor: pointer; border-radius: 18px; }
+.step-cards label:has(input:focus-visible) { outline: 3px solid #5b8c85; outline-offset: 3px; }
+.step-cards .is-ticked { background: #f6f3ef; }
+.step-cards .is-ticked .step-number { background: #5b8c85; }
+.step-cards .is-ticked .pre-wrap { color: #8a817a; }
+.tick-hint { margin: -12px 0 24px; font-size: 15px; }
+
+/* Cooking mode: one step at a time in large text, over the whole screen. */
+.cooking { position: fixed; inset: 0; z-index: 70; display: grid; grid-template-rows: auto auto 1fr auto; background: #fdf8f3; padding: max(12px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom)); }
+.cooking-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 760px; width: 100%; margin: 0 auto; }
+.cooking-header p { margin: 0; font-family: 'Lora', serif; font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+.cooking-close { flex: none; width: 52px; min-height: 52px; padding: 0; border-radius: 50%; }
+.cooking-progress { height: 6px; max-width: 760px; width: 100%; margin: 12px auto 0; border-radius: 3px; background: #eadfd2; overflow: hidden; }
+.cooking-progress span { display: block; height: 100%; background: #5b8c85; transition: width .2s ease; }
+.cooking-page { overflow-y: auto; max-width: 760px; width: 100%; margin: 0 auto; padding: 24px 0; outline: none; }
+.cooking-page h2 { margin: 0 0 16px; color: #9a4527; font-size: 22px; }
+.cooking-step { margin: 0; font-size: clamp(24px, 6vw, 34px); line-height: 1.45; }
+.cooking-ingredients { list-style: none; margin: 0; padding: 0; font-size: 21px; }
+.cooking-ingredients li { display: grid; grid-template-columns: minmax(90px, 32%) 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid #eadfd2; }
+.cooking-ingredients li:last-child { border-bottom: 0; }
+.cooking-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 12px; max-width: 760px; width: 100%; margin: 0 auto; }
+.cooking-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 64px; font-size: 20px; border-radius: 16px; }
+@media (prefers-reduced-motion: reduce) { .cooking-progress span { transition: none; } }
+
+/* Recipe form: suggestions right under the search field; administration counter clear of the first row. */
+.recipe-form label + .ingredient-options { margin-top: -6px; }
+.ingredient-options .options-hint { flex-basis: 100%; margin: 4px 0 0; font-size: 15px; }
+.admin-count { margin: 0 0 12px; }

@@ -140,7 +140,9 @@ function Categories() {
 
   return (
     <section className="panel" aria-labelledby="admin-categories-title">
-      <h2 id="admin-categories-title">Kategorije</h2>
+      <h2 id="admin-categories-title" className="sr-only">
+        Kategorije
+      </h2>
       <form className="search-row" onSubmit={submit}>
         <label>
           Nova kategorija
@@ -262,7 +264,9 @@ function Ingredients() {
 
   return (
     <section className="panel" aria-labelledby="admin-ingredients-title">
-      <h2 id="admin-ingredients-title">Sastojci</h2>
+      <h2 id="admin-ingredients-title" className="sr-only">
+        Sastojci
+      </h2>
       <form className="search-row" onSubmit={submit}>
         <label>
           Novi sastojak

@@ -41,6 +41,9 @@ type Step = {
 
 const MAX_SUGGESTIONS = 20
 
+// Before typing only a short row of suggestions, so a growing catalog never becomes a wall of buttons.
+const MAX_IDLE_SUGGESTIONS = 10
+
 const DIFFICULTIES: {
   value: Difficulty
 
@@ -235,7 +238,10 @@ export default function RecipeForm({
         !rows.some((row) => row.ingredientId === item.id) &&
         (!searchKey || normalize(item.name).includes(searchKey)),
     )
-    .slice(0, MAX_SUGGESTIONS)
+    .slice(0, searchKey ? MAX_SUGGESTIONS : MAX_IDLE_SUGGESTIONS)
+
+  const moreInCatalog =
+    !searchKey && (catalog ?? []).filter((item) => !rows.some((row) => row.ingredientId === item.id)).length > suggestions.length
 
   // A category deactivated after the recipe was written stays selectable for that recipe.
   const keptCategory =
@@ -574,6 +580,7 @@ export default function RecipeForm({
                 </button>
               ))}
               {suggestions.length === 0 && <p>Nema sastojaka za ovu pretragu.</p>}
+              {moreInCatalog && <p className="muted options-hint">Za ostale sastojke počnite da kucate naziv.</p>}
             </div>
           )}
           {rows.map((row, index) => (
