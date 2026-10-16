@@ -8,6 +8,7 @@ Semantic Versioning nakon prvog release-a.
 
 ### Changed
 
+- Raspored: na računaru su „Recepti”, „Omiljeni” i „Ostava” u navigaciji iste veličine kao „Dodaj recept”; u „Veličini slova” naslov je u kartici, a „Normalna” i „Najveća” se više ne lome na pola reči (uz najveća slova treće dugme prelazi u novi red); u formi recepta strelice i korpa prelaze ispod naslova koraka ili sastojka kada nema mesta, a „Sačuvaj recept” uz veća slova ne izlazi iz ekrana.
 - Nalog je na jednom mestu: na telefonu samo „Nalog” u donjoj navigaciji (sa brojem naloga koji čekaju odobrenje), na računaru avatar sa menijem u zaglavlju, u kom je i „Veličina slova”; meni više ne izlazi iz ekrana uz veća slova.
 - Sve potvrde (brisanje, odobravanje i onemogućavanje naloga, pražnjenje ostave, zamena AI predlogom) su prozor u stilu aplikacije sa velikim dugmadima na srpskom umesto sistemskog prozora browsera; „Odustani” je unapred izabrano, a Escape ili klik pored prozora odustaje.
 - Posle prelaska na drugi ekran fokus prelazi na njegov sadržaj (čitači ekrana, tastatura).
@@ -27,7 +28,7 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
-- Kada je objavljena nova verzija aplikacije, pri dnu ekrana se pojavi kartica „Nova verzija je dostupna” sa dugmetom „Osveži” (provera na 10 minuta i pri povratku na aplikaciju; ne prikazuje se u formi recepta). Ako se ekran stare verzije posle objavljivanja ne može učitati, stranica se sama jednom osveži umesto da prikaže grešku.
+- Kada je objavljena nova verzija aplikacije, pri dnu ekrana se pojavi kartica „Nova verzija je dostupna” sa dugmetom „Osveži” (provera svakog minuta i pri povratku na aplikaciju; ne prikazuje se u formi recepta). Ako se ekran stare verzije posle objavljivanja ne može učitati, stranica se sama jednom osveži umesto da prikaže grešku.
 - Noćna rezervna kopija produkcijske baze sa fotografijama (GitHub Actions, čuva se 14 dana) i uputstvo za vraćanje podataka.
 - Objavljivanje na Vercel-u: `vercel.json` jednim build-om objavljuje Convex funkcije na produkciju i frontend, preskače preview build-ove i postavlja bezbednosna zaglavlja (CSP za sada u režimu samo izveštavanja). Uputstvo je u `docs/14-convex-migration.md`.
 - Upozorenje „Napustiti formu bez čuvanja?” kada se iz forme sa nesačuvanim receptom izlazi navigacijom, dugmetom „Odustani” ili dugmetom nazad u browseru; pri zatvaranju kartice pita browser.
