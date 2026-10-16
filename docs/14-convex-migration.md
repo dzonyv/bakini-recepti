@@ -55,8 +55,14 @@ fotografije recepata, ostava sa predlozima i **AI nacrt recepta iz diktata**. Os
   modela i ne troši kvotu; model mora da vrati `isRecipe`, sme da koristi samo kategorije i
   sastojke iz kataloga koje diktat pominje, a nacrt znatno duži od diktata se odbacuje. Kvote
   (`AI_PER_USER_PER_HOUR`, podrazumevano 5, i `AI_GLOBAL_PER_DAY`, 100) čuvaju se u tabeli
-  `aiUsage`. Podrazumevani model je `google/gemma-4-31b-it:free` sa rezervnim `openrouter/free`
-  (`OPENROUTER_MODEL` ga menja). Ključ: `npx convex env set OPENROUTER_API_KEY …`; besplatni
+  `aiUsage`. Modeli se probaju redom: `google/gemma-4-31b-it:free`,
+  `nvidia/nemotron-3-super-120b-a12b:free`, `google/gemma-4-26b-a4b-it:free` (svi vraćaju JSON;
+  `openrouter/free` se ne koristi jer može izabrati model za kod ili moderaciju).
+  `OPENROUTER_MODEL` ili `OPENROUTER_MODELS` (lista odvojena zarezima) stavljaju druge modele na
+  početak bez novog deploy-a. Besplatni modeli „razmišljaju” pre odgovora i to troši isti budžet
+  tokena, pa zahtev traži kratko razmišljanje i veliki budžet; prazan, odsečen ili neispravan
+  odgovor se jednom ponavlja sa sledećim modelom, uz jednu potrošenu kvotu. Log beleži samo model
+  i razlog neuspeha, nikad tekst recepta. Ključ: `npx convex env set OPENROUTER_API_KEY …`; besplatni
   provajderi mogu da čuvaju poslat tekst. Diktiranje pojedinačnih polja (opis, koraci) koristi
   prepoznavanje govora iz browser-a (`src/lib/useSpeechRecognition.ts`).
 - Ekran je u hash delu adrese (`#/`, `#/omiljeni`, `#/ostava`, `#/novi-recept`, `#/admin`, `#/recept/<id>`,
