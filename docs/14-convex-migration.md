@@ -142,8 +142,8 @@ Turnstile, Convex HTTP/WebSocket, Google Fonts). Nova spoljna adresa (npr. Clerk
 domenu) mora se dodati u CSP, inače je browser blokira; prekršaji se vide u konzoli browsera.
 
 Svaki build upisuje oznaku verzije (commit `VERCEL_GIT_COMMIT_SHA`, inače vreme build-a) u kod i u
-`version.json`, koji `vercel.json` servira bez keširanja. Otvorene kartice proveravaju taj fajl na
-10 minuta i pri povratku na karticu (`src/lib/useNewVersion.ts`) i nude „Osveži” kada je objavljena
+`version.json`, koji `vercel.json` servira bez keširanja. Otvorene kartice proveravaju taj fajl
+svakog minuta i pri povratku na karticu (`src/lib/useNewVersion.ts`) i nude „Osveži” kada je objavljena
 nova verzija. Ekrani stare verzije se posle deploy-a više ne mogu učitati; `vite:preloadError` tada
 jednom osveži stranicu (`src/lib/reloadOnStaleChunk.ts`). Convex funkcije se objavljuju pre
 frontenda, pa stari frontend nakratko radi sa novim funkcijama: izmene funkcija treba da ostanu

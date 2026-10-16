@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react"
 
-const CHECK_INTERVAL_MS = 10 * 60 * 1000
+const CHECK_INTERVAL_MS = 60 * 1000
 
 /** Production builds know their own version; the dev server has no version.json to compare. */
 const runningVersion = import.meta.env.PROD ? import.meta.env.VITE_APP_VERSION : undefined
 
 /**
- * True once the server has a newer build than the one running in this tab. Checks every ten
- * minutes while the tab is visible and whenever the user returns to it; network errors simply
+ * True once the server has a newer build than the one running in this tab. Checks every minute
+ * while the tab is visible and whenever the user returns to it; network errors simply
  * wait for the next check.
  */
 export default function useNewVersion(
