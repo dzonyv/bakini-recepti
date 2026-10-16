@@ -3,6 +3,7 @@ import { ConvexError } from "convex/values"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { api, internal } from "./_generated/api"
+import { extractJson, modelList } from "./aiDrafts"
 import type { Id } from "./_generated/dataModel"
 import { checkTranscript, mapDraft, matchCategory, type DraftCatalog } from "./lib/aiDraft"
 import schema from "./schema"
@@ -27,7 +28,20 @@ const catalog: DraftCatalog = {
 
 function modelReply(content: unknown, status = 200) {
   const text = typeof content === "string" ? content : JSON.stringify(content)
-  return new Response(JSON.stringify({ choices: [{ message: { content: text } }] }), { status })
+  return new Response(JSON.stringify({ model: "test/model", choices: [{ finish_reason: "stop", message: { content: text } }] }), {
+    status,
+  })
+}
+
+const DEFAULT_MODELS = [
+  "google/gemma-4-31b-it:free",
+  "nvidia/nemotron-3-super-120b-a12b:free",
+  "google/gemma-4-26b-a4b-it:free",
+]
+
+function requestBody(fetchMock: ReturnType<typeof vi.fn>, call = 0) {
+  const [, init] = fetchMock.mock.calls[call] as unknown as [string, RequestInit]
+  return JSON.parse(init.body as string)
 }
 
 const goodDraft = {
@@ -126,6 +140,28 @@ describe("draft mapping", () => {
   })
 })
 
+describe("model reply handling", () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it("finds the JSON object inside a fence or a sentence", () => {
+    expect(extractJson('{"a":1}')).toEqual({ a: 1 })
+    expect(extractJson('```json\n{"a":1}\n```')).toEqual({ a: 1 })
+    expect(extractJson('Evo nacrta: {"a":{"b":2}} Prijatno!')).toEqual({ a: { b: 2 } })
+    expect(extractJson('{"a":1, "steps": ["Kuvati')).toBeUndefined()
+    expect(extractJson("ovo nije json")).toBeUndefined()
+  })
+
+  it("puts configured models first and keeps at most three", () => {
+    expect(modelList()).toEqual(DEFAULT_MODELS)
+
+    vi.stubEnv("OPENROUTER_MODEL", "vendor/primary:free")
+    expect(modelList()).toEqual(["vendor/primary:free", ...DEFAULT_MODELS.slice(0, 2)])
+
+    vi.stubEnv("OPENROUTER_MODELS", " a/one:free , b/two:free,a/one:free ")
+    expect(modelList()).toEqual(["vendor/primary:free", "a/one:free", "b/two:free"])
+  })
+})
+
 describe("createDraft action", () => {
   async function setup() {
     const t = convexTest(schema, modules)
@@ -160,10 +196,60 @@ describe("createDraft action", () => {
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
     expect(url).toBe("https://openrouter.ai/api/v1/chat/completions")
     const body = JSON.parse(init.body as string)
-    expect(body.models).toEqual(["google/gemma-4-31b-it:free", "openrouter/free"])
+    expect(body.models).toEqual(DEFAULT_MODELS)
     expect(body.model).toBeUndefined()
-    expect(body.messages[1].content).toContain("Allowed ingredient names: ")
+    // Reasoning models spend the same budget on thinking: keep it short and the budget large.
+    expect(body.reasoning).toEqual({ effort: "low", exclude: true })
+    expect(body.max_tokens).toBeGreaterThanOrEqual(4000)
+    expect(body.provider).toEqual({ require_parameters: true })
     expect(body.messages[1].content).toContain(JSON.stringify(TRANSCRIPT))
+    // Only the ingredients the dictation mentions are offered to the model.
+    const offered = /Allowed ingredient names: (.*)/.exec(body.messages[1].content)![1]
+    expect(offered).toContain("Pasulj")
+    expect(offered).toContain("Crni luk")
+    expect(offered).not.toContain("Cimet")
+  })
+
+  it("retries an empty, cut-off or unusable reply with the next model and spends quota once", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ model: "a", choices: [{ finish_reason: "length", message: { content: "" } }] })),
+      )
+      .mockResolvedValueOnce(modelReply("Evo recepta: " + JSON.stringify(goodDraft) + " Prijatno!"))
+    vi.stubGlobal("fetch", fetchMock)
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    const t = await setup()
+
+    const draft = await t.withIdentity(mira).action(api.aiDrafts.createDraft, { transcript: TRANSCRIPT })
+
+    expect(draft.title).toBe("Posni pasulj")
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(requestBody(fetchMock, 1).models).toEqual([...DEFAULT_MODELS.slice(1), DEFAULT_MODELS[0]])
+    expect(await t.run((ctx) => ctx.db.query("aiUsage").collect())).toHaveLength(1)
+    // The log says why, never what was dictated.
+    expect(warn).toHaveBeenCalledWith("AI draft attempt 1 failed: empty reply (model a, finish length)")
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("pasulj")
+
+    fetchMock.mockReset()
+    fetchMock
+      .mockResolvedValueOnce(modelReply({ ...goodDraft, steps: [] }))
+      .mockResolvedValueOnce(modelReply(goodDraft))
+    expect((await t.withIdentity(mira).action(api.aiDrafts.createDraft, { transcript: TRANSCRIPT })).title).toBe(
+      "Posni pasulj",
+    )
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it("does not retry a transcript the model calls unrelated", async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(modelReply({ isRecipe: false })))
+    vi.stubGlobal("fetch", fetchMock)
+    const t = await setup()
+
+    expect(await code(t.withIdentity(mira).action(api.aiDrafts.createDraft, { transcript: TRANSCRIPT }))).toBe(
+      "AI_NOT_A_RECIPE",
+    )
+    expect(fetchMock).toHaveBeenCalledOnce()
   })
 
   it("never calls the model for unrelated text and does not spend quota on it", async () => {
@@ -198,8 +284,11 @@ describe("createDraft action", () => {
     const t = await setup()
     const ask = () => t.withIdentity(mira).action(api.aiDrafts.createDraft, { transcript: TRANSCRIPT })
 
-    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(modelReply({}, 429))))
+    vi.spyOn(console, "warn").mockImplementation(() => {})
+    const limited = vi.fn(() => Promise.resolve(modelReply({}, 429)))
+    vi.stubGlobal("fetch", limited)
     expect(await code(ask())).toBe("AI_LIMIT")
+    expect(limited).toHaveBeenCalledTimes(2)
 
     vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response("error", { status: 502 }))))
     expect(await code(ask())).toBe("AI_UNAVAILABLE")
@@ -207,8 +296,11 @@ describe("createDraft action", () => {
     vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(modelReply("ovo nije json"))))
     expect(await code(ask())).toBe("AI_INVALID_RESULT")
 
+    // Without a key nothing is sent and no quota is spent.
+    const used = (await t.run((ctx) => ctx.db.query("aiUsage").collect())).length
     vi.stubEnv("OPENROUTER_API_KEY", "")
     expect(await code(ask())).toBe("AI_UNAVAILABLE")
+    expect(await t.run((ctx) => ctx.db.query("aiUsage").collect())).toHaveLength(used)
   })
 
   it("requires an approved account", async () => {
