@@ -49,6 +49,11 @@ vi.mock("@clerk/react", () => ({
   useUser: () => clerkUser,
 }))
 
+// Whether a newer deploy is live; tests switch it on.
+const newVersion = { available: false }
+
+vi.mock("./lib/useNewVersion", () => ({ default: () => newVersion.available }))
+
 // jsdom has no canvas: tests choose what photo preparation returns.
 vi.mock("./lib/prepareImage", () => ({
   prepareImage: vi.fn((file: File) => Promise.resolve(file)),
@@ -70,6 +75,7 @@ beforeEach(() => {
   for (const key of Object.keys(results)) delete results[key]
   for (const key of Object.keys(mutations)) delete mutations[key]
   for (const key of Object.keys(queryArgs)) delete queryArgs[key]
+  newVersion.available = false
   results["categories:list"] = [summary.category]
   results["recipes:list"] = { items: [summary], hasMore: false }
 })
@@ -451,6 +457,39 @@ describe("screen in the URL", () => {
     window.dispatchEvent(new PopStateEvent("popstate"))
 
     expect(await screen.findByRole("heading", { name: /Šta kuvamo danas/ })).toBeInTheDocument()
+  })
+})
+
+describe("new version", () => {
+  beforeEach(() => {
+    results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }
+    results["ingredients:list"] = []
+  })
+
+  it("shows no banner while the running version is current", () => {
+    render(<SignedInApp />)
+
+    expect(screen.queryByRole("button", { name: "Osveži" })).not.toBeInTheDocument()
+  })
+
+  it("offers a reload once a newer version is live", () => {
+    newVersion.available = true
+
+    render(<SignedInApp />)
+
+    expect(screen.getByRole("status")).toHaveTextContent("Nova verzija je dostupna")
+    expect(screen.getByRole("button", { name: "Osveži" })).toBeInTheDocument()
+  })
+
+  it("hides the banner inside the recipe form so typed text is not lost", async () => {
+    newVersion.available = true
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Dodaj recept" }))
+    await screen.findByRole("heading", { name: "Dodaj recept" })
+
+    expect(screen.queryByRole("button", { name: "Osveži" })).not.toBeInTheDocument()
   })
 })
 

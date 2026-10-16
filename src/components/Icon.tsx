@@ -1,6 +1,6 @@
 import type { SVGProps } from "react"
 
-type IconName = "arrowLeft" | "arrowRight" | "arrowDown" | "arrowUp" | "book" | "camera" | "clock" | "heart" | "filter" | "home" | "leaf" | "mic" | "minus" | "pencil" | "plus" | "search" | "shield" | "textSize" | "trash" | "user" | "x"
+type IconName = "arrowLeft" | "arrowRight" | "arrowDown" | "arrowUp" | "book" | "camera" | "clock" | "heart" | "filter" | "home" | "leaf" | "mic" | "minus" | "pencil" | "plus" | "refresh" | "search" | "shield" | "textSize" | "trash" | "user" | "x"
 
 type IconProps = SVGProps<SVGSVGElement> & {
   name: IconName
@@ -29,6 +29,13 @@ export default function Icon({
   }
 
   switch (name) {
+    case "refresh":
+      return (
+        <svg {...common}>
+          <path d="M20 11a8 8 0 0 0-14.9-4M4 4v3h3" />
+          <path d="M4 13a8 8 0 0 0 14.9 4M20 20v-3h-3" />
+        </svg>
+      )
     case "home":
       return (
         <svg {...common}>
