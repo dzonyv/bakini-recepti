@@ -3,7 +3,10 @@ import ReactDOM from 'react-dom/client'
 import App from './App'
 import ErrorBoundary from './components/ErrorBoundary'
 import './index.css'
+import reloadOnStaleChunk from './lib/reloadOnStaleChunk'
 import { applyTextSize, readTextSize } from './lib/textSize'
+
+reloadOnStaleChunk()
 
 // Before the first render, so the chosen text size never flashes at the default size.
 applyTextSize(readTextSize(), false)

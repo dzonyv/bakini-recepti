@@ -19,10 +19,12 @@ import QueryBoundary from "./components/QueryBoundary"
 import RecipeDetail from "./components/RecipeDetail"
 import type { RecipeDetailData } from "./components/RecipeForm"
 import RecipeList from "./components/RecipeList"
+import UpdateBanner from "./components/UpdateBanner"
 import { convexErrorMessage } from "./lib/errors"
 import { clerkAppearance } from "./lib/clerkAppearance"
 import { srLatin } from "./lib/latin"
 import { rememberRequestedScreen, screenHash, useScreen } from "./lib/route"
+import useNewVersion from "./lib/useNewVersion"
 
 // Screens most visits never open load on demand: the form (with the AI assistant and photo
 // processing), the pantry and the administration.
@@ -167,6 +169,8 @@ function FamilyApp() {
   const [linkError, setLinkError] = useState<unknown>()
 
   const confirm = useConfirm()
+
+  const newVersion = useNewVersion()
 
   // Set by the recipe form while it holds unsaved changes.
   const formDirty = useRef(false)
@@ -401,6 +405,8 @@ function FamilyApp() {
           </Suspense>
         </QueryBoundary>
       </main>
+      {/* Never inside the recipe form: a reload there would lose what the user typed. */}
+      {newVersion && screen.kind !== "new" && screen.kind !== "edit" && <UpdateBanner />}
     </div>
   )
 }

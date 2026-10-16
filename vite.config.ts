@@ -10,8 +10,13 @@ import siteConfiguration from "./.figma/make/site.json"
 export default defineConfig(({ mode }) => {
   // .figma/make/deploy-preview passes `--mode development` for cached-preview builds.
   const emitSourcemaps = mode === "development"
+  // Vercel builds carry the commit; other builds fall back to the build time.
+  const appVersion = process.env.VERCEL_GIT_COMMIT_SHA || new Date().toISOString()
 
   return {
+    define: {
+      "import.meta.env.VITE_APP_VERSION": JSON.stringify(appVersion),
+    },
     base: process.env.FIGMA_PUBLIC_URL
       ? `${process.env.FIGMA_PUBLIC_URL}/`
       : "/",
@@ -35,6 +40,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       backendPreconnect(mode),
+      appVersionFile(appVersion),
       phoneLanHint(),
       tailwindcss(),
       figmaSiteConfiguration(siteConfiguration),
@@ -94,6 +100,24 @@ function clerkFrontendApi(key: string | undefined): string | undefined {
   if (!match) return undefined
   const decoded = Buffer.from(match[1], "base64").toString("utf8")
   return /^[a-z0-9.-]+\$$/i.test(decoded) ? decoded.slice(0, -1) : undefined
+}
+
+/**
+ * Writes `version.json` next to the app. Open tabs poll it (src/lib/useNewVersion.ts) and offer a
+ * reload once a newer deploy is live; vercel.json serves it without caching.
+ */
+function appVersionFile(version: string): Plugin {
+  return {
+    name: "app-version-file",
+    apply: "build",
+    generateBundle() {
+      this.emitFile({
+        type: "asset",
+        fileName: "version.json",
+        source: JSON.stringify({ version }),
+      })
+    },
+  }
 }
 
 function phoneLanHint(): Plugin {

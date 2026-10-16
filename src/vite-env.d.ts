@@ -5,4 +5,7 @@ interface ImportMetaEnv {
   readonly VITE_CONVEX_URL?: string
 
   readonly VITE_CLERK_PUBLISHABLE_KEY?: string
+
+  /** Build identifier (commit or build time) set by vite.config.ts; matches `version.json`. */
+  readonly VITE_APP_VERSION?: string
 }
