@@ -60,6 +60,7 @@ Semantic Versioning nakon prvog release-a.
 
 ### Fixed
 
+- Prijava i registracija su delom bile na engleskom („Enter your email address”, provera zahteva, potvrda lozinke pri izmeni naloga): dodati su srpski tekstovi koje Clerk-ov prevod nema. CSP sada dozvoljava i Clerk-ovu zaštitu od botova i posle provere na produkciji je obavezan (više nije samo izveštaj).
 - AI nacrt recepta često nije uspevao („AI nije sastavio pouzdan nacrt”, „AI pomoćnik je vratio prazan odgovor”): besplatni modeli troše budžet na razmišljanje, pa je odgovor bio prazan ili odsečen. Sada se koriste stalni modeli koji vraćaju JSON, sa kratkim razmišljanjem i većim budžetom, modelu se šalju samo sastojci iz diktata, a neuspeo odgovor se jednom ponavlja sa drugim modelom bez dodatne potrošnje kvote.
 - Značka sa brojem naloga koji čekaju u stavci „Admin” više nije prevelika.
 - Izmena recepta koji ima uploadovanu ili demo sliku više ne pada na validaciji; demo slika se može ukloniti ili zameniti.

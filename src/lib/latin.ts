@@ -23,5 +23,161 @@ function transliterate<T>(value: T): T {
   return value
 }
 
+type Strings = {
+  [key: string]: string | Strings
+}
+
+const VERIFY_CODE = {
+  formTitle: "Kôd za potvrdu",
+  resendButton: "Niste dobili kôd? Pošalji ponovo",
+}
+
+// Strings Clerk's sr-RS leaves out (it falls back to English) that members can meet: the
+// sign-in and sign-up forms, the bot check, and confirming identity before a password change.
+const MISSING: Strings = {
+  formFieldInputPlaceholder__emailAddress: "Unesite e-mail adresu",
+  formFieldInputPlaceholder__emailAddress_username: "Unesite e-mail ili korisničko ime",
+  formFieldInputPlaceholder__firstName: "Ime",
+  formFieldInputPlaceholder__lastName: "Prezime",
+  formFieldInputPlaceholder__password: "Unesite lozinku",
+  formFieldInputPlaceholder__signUpPassword: "Smislite lozinku",
+  formFieldInputPlaceholder__username: "Unesite korisničko ime",
+  formFieldInputPlaceholder__phoneNumber: "Unesite broj telefona",
+  formFieldInputPlaceholder__backupCode: "Unesite rezervni kôd",
+  formFieldInput__emailAddress_format: "Primer: ime@primer.rs",
+  signIn: {
+    start: {
+      titleCombined: "Nastavi na {{applicationName}}",
+    },
+    passwordCompromised: {
+      title: "Lozinka je kompromitovana",
+    },
+    passwordUntrusted: {
+      title: "Lozinka nije pouzdana",
+    },
+    protectCheck: {
+      loading: "Učitavanje…",
+      retryButton: "Pokušaj ponovo",
+      subtitle: "Sačekajte trenutak dok proveravamo zahtev.",
+      title: "Provera zahteva",
+    },
+    emailLink: {
+      clientMismatch: {
+        title: "Link za potvrdu ne važi na ovom uređaju",
+        subtitle: "Otvorite link na uređaju i u browseru u kom ste započeli prijavu.",
+      },
+      verifiedTransferable: {
+        title: "E-mail je potvrđen",
+        subtitle: "Vratite se na prvobitnu karticu da biste nastavili.",
+      },
+    },
+  },
+  signUp: {
+    start: {
+      actionLink__use_email: "Koristi e-mail",
+      actionLink__use_phone: "Koristi telefon",
+    },
+    protectCheck: {
+      loading: "Učitavanje…",
+      retryButton: "Pokušaj ponovo",
+      subtitle: "Sačekajte trenutak dok proveravamo zahtev.",
+      title: "Provera zahteva",
+    },
+    emailLink: {
+      clientMismatch: {
+        title: "Link za potvrdu ne važi na ovom uređaju",
+        subtitle: "Otvorite link na uređaju i u browseru u kom ste započeli registraciju.",
+      },
+    },
+  },
+  reverification: {
+    alternativeMethods: {
+      actionLink: "Pomoć",
+      actionText: "Nemate nijedno od ovoga?",
+      blockButton__backupCode: "Koristi rezervni kôd",
+      blockButton__emailCode: "Pošalji kôd na {{identifier}}",
+      blockButton__passkey: "Koristi passkey",
+      blockButton__password: "Nastavi sa lozinkom",
+      blockButton__phoneCode: "Pošalji SMS kôd na {{identifier}}",
+      blockButton__totp: "Koristi aplikaciju za autentifikaciju",
+      getHelp: {
+        blockButton__emailSupport: "Pišite podršci",
+        content: "Ako ne možete da potvrdite nalog, javite se administratoru porodičnih recepata.",
+        title: "Pomoć",
+      },
+      subtitle: "Imate problem? Možete koristiti bilo koji od ovih načina potvrde.",
+      title: "Drugi način potvrde",
+    },
+    backupCodeMfa: {
+      subtitle: "Unesite rezervni kôd koji ste dobili pri uključivanju potvrde u dva koraka.",
+      title: "Unesite rezervni kôd",
+    },
+    emailCode: {
+      ...VERIFY_CODE,
+      subtitle: "Unesite kôd poslat na vaš e-mail da biste nastavili.",
+      title: "Potrebna je potvrda",
+    },
+    noAvailableMethods: {
+      message: "Potvrda nije moguća: nijedan način potvrde nije podešen.",
+      subtitle: "Došlo je do greške",
+      title: "Nalog ne može da se potvrdi",
+    },
+    passkey: {
+      blockButton__passkey: "Koristi passkey",
+      subtitle: "Passkey potvrđuje vaš identitet. Uređaj može tražiti otisak prsta, lice ili otključavanje ekrana.",
+      title: "Koristite passkey",
+    },
+    password: {
+      actionLink: "Drugi način potvrde",
+      subtitle: "Unesite trenutnu lozinku da biste nastavili.",
+      title: "Potrebna je potvrda",
+    },
+    phoneCode: {
+      ...VERIFY_CODE,
+      subtitle: "Unesite kôd poslat na vaš telefon da biste nastavili.",
+      title: "Potrebna je potvrda",
+    },
+    phoneCodeMfa: {
+      ...VERIFY_CODE,
+      subtitle: "Unesite kôd poslat na vaš telefon da biste nastavili.",
+      title: "Potrebna je potvrda",
+    },
+    totpMfa: {
+      formTitle: "Kôd za potvrdu",
+      subtitle: "Unesite kôd iz aplikacije za autentifikaciju da biste nastavili.",
+      title: "Potrebna je potvrda",
+    },
+  },
+  unstable__errors: {
+    action_blocked: "Radnja trenutno nije moguća. Pokušajte kasnije.",
+    form_new_password_matches_current: "Nova lozinka ne sme biti ista kao trenutna.",
+    form_password_matches_identifier: "Lozinka ne sme biti ista kao e-mail adresa, broj telefona ili korisničko ime.",
+    form_password_untrusted__sign_in:
+      "Lozinka je možda kompromitovana. Prijavite se na drugi način; posle prijave ćete morati da promenite lozinku.",
+    oauth_access_denied: "Niste dozvolili pristup nalogu.",
+    protect_check_execution_failed: "Provera nije završena. Pokušajte ponovo.",
+    protect_check_invalid_script: "Provera ne može da se učita. Pokušajte kasnije.",
+    protect_check_invalid_sdk_url: "Provera ne može da počne. Pokušajte kasnije.",
+    protect_check_required: "Za ovu prijavu je potrebna dodatna provera. Pokušajte ponovo ili se prijavite na drugi način.",
+    protect_check_script_load_failed: "Provera ne može da se učita, možda zbog veze sa internetom. Pokušajte ponovo.",
+    protect_check_timed_out: "Provera nije završena na vreme. Pokušajte ponovo.",
+    protect_check_unsupported_environment: "Provera ne radi u ovom browseru. Otvorite aplikaciju u običnom browseru.",
+  },
+}
+
+/** Adds the missing strings without replacing anything Clerk already translates. */
+function fillMissing<T>(base: T, extra: Strings): T {
+  const result: Record<string, unknown> = { ...(base as Record<string, unknown>) }
+  for (const [key, value] of Object.entries(extra)) {
+    const current = result[key]
+    if (typeof value === "string") {
+      if (current === undefined) result[key] = value
+    } else {
+      result[key] = fillMissing(current && typeof current === "object" ? current : {}, value)
+    }
+  }
+  return result as T
+}
+
 // Clerk's sr-RS strings mix Cyrillic and Latin; the app is Serbian in Latin script only.
-export const srLatin = transliterate(srRS)
+export const srLatin = fillMissing(transliterate(srRS), MISSING)
