@@ -27,6 +27,7 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
+- Objavljivanje na Vercel-u: `vercel.json` jednim build-om objavljuje Convex funkcije na produkciju i frontend, preskače preview build-ove i postavlja bezbednosna zaglavlja (CSP za sada u režimu samo izveštavanja). Uputstvo je u `docs/14-convex-migration.md`.
 - Upozorenje „Napustiti formu bez čuvanja?” kada se iz forme sa nesačuvanim receptom izlazi navigacijom, dugmetom „Odustani” ili dugmetom nazad u browseru; pri zatvaranju kartice pita browser.
 
 - AI nacrt recepta u Clerk + Convex verziji: diktiranje ili kucanje celog recepta, od kog besplatni OpenRouter model pravi nacrt za proveru u formi (samo sastojci i kategorije iz kataloga, upozorenja za ono što treba dopuniti), uz kvote po članu i dnevno; diktiranje opisa i koraka. Tekst koji nije recept ne stiže do modela. Kategorija se prepoznaje i kada model vrati njen naziv ili blizak oblik („Desert” → Deserti).
