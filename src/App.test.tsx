@@ -1044,6 +1044,137 @@ describe("recipe photos", () => {
   })
 })
 
+describe("kitchen", () => {
+  beforeEach(() => {
+    results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }
+    results["shopping:list"] = [
+      { id: "s1", name: "Pasulj", quantity: 500, unit: "g", recipes: ["Prebranac iz rerne"], checked: false },
+      { id: "s2", name: "Hleb", quantity: null, unit: null, recipes: [], checked: true },
+    ]
+    results["mealPlan:week"] = Array.from({ length: 7 }, (_, index) => ({
+      day: `2026-10-${String(19 + index).padStart(2, "0")}`,
+      entries:
+        index === 0
+          ? [{ id: "m1", day: "2026-10-19", recipeId: "r1", title: "Prebranac iz rerne", imageUrl: null }]
+          : [],
+    }))
+  })
+
+  it("opens the shopping list from the navigation and keeps lines to buy first", async () => {
+    const user = userEvent.setup()
+    render(<SignedInApp />)
+
+    await user.click(screen.getByRole("button", { name: "Kuhinja" }))
+
+    expect(await screen.findByRole("tab", { name: "Spisak" })).toHaveAttribute("aria-selected", "true")
+    expect(window.location.hash).toBe("#/spisak")
+    const lines = screen.getAllByRole("checkbox")
+    expect(lines[0].closest("li")).toHaveTextContent("500 g Pasulj")
+    expect(lines[0].closest("li")).toHaveTextContent("za: Prebranac iz rerne")
+    expect(lines[1]).toBeChecked()
+  })
+
+  it("adds a line by hand, ticks one off and clears what was bought", async () => {
+    const add = vi.fn(() => Promise.resolve("s3"))
+    const setChecked = vi.fn(() => Promise.resolve())
+    const clearChecked = vi.fn(() => Promise.resolve(1))
+    mutations["shopping:add"] = add
+    mutations["shopping:setChecked"] = setChecked
+    mutations["shopping:clearChecked"] = clearChecked
+    window.history.replaceState(null, "", "/#/spisak")
+    const user = userEvent.setup()
+    render(<SignedInApp />)
+
+    await user.type(await screen.findByLabelText("Nova stavka"), "Mleko{Enter}")
+    await user.click(screen.getAllByRole("checkbox")[0])
+    await user.click(screen.getByRole("button", { name: "Obriši kupljeno (1)" }))
+
+    expect(add).toHaveBeenCalledWith({ name: "Mleko" })
+    expect(setChecked).toHaveBeenCalledWith({ id: "s1", checked: true })
+    expect(clearChecked).toHaveBeenCalled()
+  })
+
+  it("explains an empty shopping list", async () => {
+    results["shopping:list"] = []
+    window.history.replaceState(null, "", "/#/spisak")
+    render(<SignedInApp />)
+
+    expect(await screen.findByRole("heading", { name: "Spisak je prazan" })).toBeInTheDocument()
+  })
+
+  it("shows the week's menu, opens a planned recipe and returns to the menu", async () => {
+    results["recipes:get:r1"] = {
+      ...summary,
+      description: null,
+      ownerName: "Bakina kuhinja",
+      canEdit: false,
+      version: 0,
+      ingredients: [],
+      steps: [],
+    }
+    const user = userEvent.setup()
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Kuhinja" }))
+    await user.click(await screen.findByRole("tab", { name: "Jelovnik" }))
+
+    expect(window.location.hash).toBe("#/jelovnik")
+    expect(screen.getByRole("heading", { name: /Ponedeljak, 19\. okt\./ })).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Prebranac iz rerne" }))
+    await user.click(await screen.findByRole("button", { name: "Nazad" }))
+
+    expect(await screen.findByRole("tab", { name: "Jelovnik" })).toHaveAttribute("aria-selected", "true")
+  })
+
+  it("plans a recipe from the menu and puts the week on the shopping list", async () => {
+    const plan = vi.fn(() => Promise.resolve("m2"))
+    const toShopping = vi.fn(() => Promise.resolve({ added: 7, recipes: 1, skipped: ["So"] }))
+    mutations["mealPlan:add"] = plan
+    mutations["mealPlan:addWeekToShopping"] = toShopping
+    window.history.replaceState(null, "", "/#/jelovnik")
+    const user = userEvent.setup()
+    render(<SignedInApp />)
+
+    await user.click(await screen.findByRole("button", { name: /Dodaj recept za Utorak/ }))
+    const picker = await screen.findByRole("dialog")
+    await user.click(within(picker).getByRole("button", { name: "Prebranac iz rerne" }))
+    expect(plan).toHaveBeenCalledWith({ day: "2026-10-20", recipeId: "r1" })
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Sve na spisak za kupovinu" }))
+    expect(toShopping).toHaveBeenCalled()
+    expect(await screen.findByText(/dodato 7 sastojaka iz 1 recepata\. Preskočeno jer je u ostavi: So\./)).toBeInTheDocument()
+  })
+
+  it("puts a recipe on the shopping list for the chosen servings and plans it on a day", async () => {
+    results["recipes:get:r1"] = {
+      ...summary,
+      description: null,
+      ownerName: "Bakina kuhinja",
+      canEdit: false,
+      version: 0,
+      ingredients: [{ ingredientId: "i1", name: "Pasulj", quantity: 500, unit: "g", note: null, position: 1 }],
+      steps: [],
+    }
+    const shop = vi.fn(() => Promise.resolve({ added: 1, skipped: [] }))
+    const plan = vi.fn(() => Promise.resolve("m2"))
+    mutations["shopping:addRecipe"] = shop
+    mutations["mealPlan:add"] = plan
+    window.history.replaceState(null, "", "/#/recept/r1")
+    const user = userEvent.setup()
+    render(<SignedInApp />)
+
+    await user.click(screen.getByRole("button", { name: "Više porcija" }))
+    await user.click(screen.getByRole("button", { name: "Na spisak za kupovinu" }))
+    expect(shop).toHaveBeenCalledWith({ recipeId: "r1", servings: 7 })
+    expect(await screen.findByText("Na spisak za kupovinu je dodato 1 sastojaka.")).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "U jelovnik" }))
+    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: /^Sutra/ }))
+    expect(plan).toHaveBeenCalledWith({ day: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), recipeId: "r1" })
+    expect(await screen.findByText(/Dodato u jelovnik:/)).toBeInTheDocument()
+  })
+})
+
 describe("pantry", () => {
   beforeEach(() => {
     results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }
@@ -1083,7 +1214,8 @@ describe("pantry", () => {
     const user = userEvent.setup()
 
     render(<SignedInApp />)
-    await user.click(screen.getByRole("button", { name: "Ostava" }))
+    await user.click(screen.getByRole("button", { name: "Kuhinja" }))
+    await user.click(await screen.findByRole("tab", { name: "Ostava" }))
     // Lazy screen: wait until its code has loaded.
     await screen.findByRole("heading", { name: "Moja ostava" })
     expect(await screen.findByRole("heading", { name: "Moja ostava" })).toBeInTheDocument()
@@ -1101,7 +1233,8 @@ describe("pantry", () => {
     const user = userEvent.setup()
 
     render(<SignedInApp />)
-    await user.click(screen.getByRole("button", { name: "Ostava" }))
+    await user.click(screen.getByRole("button", { name: "Kuhinja" }))
+    await user.click(await screen.findByRole("tab", { name: "Ostava" }))
     // Lazy screen: wait until its code has loaded.
     await screen.findByRole("heading", { name: "Moja ostava" })
     expect(screen.getByText("Imate 1 od 2 sastojaka (50%)")).toBeInTheDocument()
@@ -1119,7 +1252,8 @@ describe("pantry", () => {
     const user = userEvent.setup()
 
     render(<SignedInApp />)
-    await user.click(screen.getByRole("button", { name: "Ostava" }))
+    await user.click(screen.getByRole("button", { name: "Kuhinja" }))
+    await user.click(await screen.findByRole("tab", { name: "Ostava" }))
     // Lazy screen: wait until its code has loaded.
     await screen.findByRole("heading", { name: "Moja ostava" })
     await user.click(screen.getByRole("button", { name: "Isprazni ostavu" }))
@@ -1136,7 +1270,8 @@ describe("pantry", () => {
     results["pantry:suggestions"] = { items: [], hasMore: false }
 
     render(<SignedInApp />)
-    await userEvent.click(screen.getByRole("button", { name: "Ostava" }))
+    await userEvent.click(screen.getByRole("button", { name: "Kuhinja" }))
+    await userEvent.click(await screen.findByRole("tab", { name: "Ostava" }))
     // Lazy screen: wait until its code has loaded.
     await screen.findByRole("heading", { name: "Moja ostava" })
 

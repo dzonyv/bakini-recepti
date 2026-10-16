@@ -31,6 +31,9 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
+- Kuhinja: stavka „Ostava” u navigaciji postaje „Kuhinja” sa tri kartice: Spisak, Jelovnik i Ostava.
+- Spisak za kupovinu (lični): „Na spisak za kupovinu” na receptu dodaje sastojke za izabrani broj porcija. Preskače ono što je u ostavi, a isti sastojak sa istom jedinicom spaja u jedan red („za: Prebranac, Sarma”). Stavke se mogu upisati i ručno, štiklirati i obrisati („Obriši kupljeno”).
+- Nedeljni jelovnik (lični): recepti po danima od ponedeljka do nedelje, sa prelaskom na prethodnu i sledeću nedelju. Recept se dodaje sa recepta („U jelovnik”, izbor dana) ili iz jelovnika (pretraga), a „Sve na spisak za kupovinu” prebacuje sastojke cele nedelje na spisak.
 - „Iznenadi me” pored pozdrava na listi recepata otvara nasumičan recept.
 - Tajmer iz koraka: vreme u koraku („40 minuta”, „20-25 min”, „pola sata”, „sat vremena”) je dugme koje pokreće odbrojavanje. Tajmeri ostaju dok se prelazi sa ekrana na ekran, prikazuju se i u režimu kuvanja, a kad vreme istekne, telefon zavibrira i oglasi se zvuk.
 - Oznaka „Novo” na receptima koje su drugi članovi dodali od prethodne posete na tom uređaju.

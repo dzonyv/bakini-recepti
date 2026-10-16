@@ -81,6 +81,28 @@ export default defineSchema({
     .index("by_user_ingredient", ["userId", "ingredientId"])
     .index("by_ingredient", ["ingredientId"]),
 
+  // A member's private shopping list. The name is copied so the line survives catalog changes;
+  // ingredientId and unit let lines from several recipes merge into one ("500 g + 250 g").
+  shoppingItems: defineTable({
+    userId: v.id("users"),
+    name: v.string(),
+    ingredientId: v.optional(v.id("ingredients")),
+    quantity: v.union(v.number(), v.null()),
+    unit: v.union(v.string(), v.null()),
+    // Titles of the recipes the line came from, for "za: Prebranac".
+    recipes: v.array(v.string()),
+    checked: v.boolean(),
+  }).index("by_user", ["userId"]),
+
+  // A member's private weekly menu: one row per recipe planned on a day ("2026-10-19").
+  mealPlan: defineTable({
+    userId: v.id("users"),
+    day: v.string(),
+    recipeId: v.id("recipes"),
+  })
+    .index("by_user_day", ["userId", "day"])
+    .index("by_recipe", ["recipeId"]),
+
   // One row per member and favorite recipe; favorites are private to each member.
   favorites: defineTable({
     userId: v.id("users"),

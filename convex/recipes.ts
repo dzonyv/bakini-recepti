@@ -270,6 +270,12 @@ export const remove = mutation({
       .withIndex("by_recipe", (q) => q.eq("recipeId", args.id))
       .collect()
     for (const favorite of favorites) await ctx.db.delete(favorite._id)
+    // So do the weekly menus that planned it.
+    const planned = await ctx.db
+      .query("mealPlan")
+      .withIndex("by_recipe", (q) => q.eq("recipeId", args.id))
+      .collect()
+    for (const entry of planned) await ctx.db.delete(entry._id)
     if (current.imageId) await ctx.storage.delete(current.imageId)
     await ctx.db.delete(args.id)
   },

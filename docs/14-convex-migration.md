@@ -49,6 +49,13 @@ fotografije recepata, ostava sa predlozima i **AI nacrt recepta iz diktata**. Os
   sastojaka koji su u ostavi, pa po najmanje nedostajućih, pa po nazivu; predlažu se samo
   recepti sa bar jednim sastojkom iz ostave. Kada admin obriše nekorišćen sastojak, on nestaje i
   iz ostava.
+- Kuhinja (`#/spisak`, `#/jelovnik`, `#/ostava`) objedinjuje spisak za kupovinu, nedeljni
+  jelovnik i ostavu; sve tri celine su privatne za svakog člana (ADR 0016). Spisak
+  (`convex/shopping.ts`, tabela `shoppingItems`, najviše 300 stavki) čuva kopiju naziva sastojka,
+  pa preživljava izmene kataloga; sastojke recepta dodaje za izabrani broj porcija, preskače
+  ostavu i spaja isti sastojak sa istom jedinicom dok nije kupljen (`convex/lib/shopping.ts`).
+  Jelovnik (`convex/mealPlan.ts`, tabela `mealPlan`) ima jedan red po receptu i danu
+  (`YYYY-MM-DD`, najviše 6 recepata dnevno); brisanje recepta ga uklanja iz svih jelovnika.
 - AI nacrt (`convex/aiDrafts.ts`, `convex/lib/aiDraft.ts`): član diktira ili kuca ceo recept,
   Convex akcija ga šalje OpenRouter-u i vraća nacrt koji popunjava formu na proveru; ništa se ne
   čuva bez klika na „Sačuvaj”. Tekst koji ne pominje nijedan sastojak iz kataloga ne stiže do
@@ -65,7 +72,7 @@ fotografije recepata, ostava sa predlozima i **AI nacrt recepta iz diktata**. Os
   i razlog neuspeha, nikad tekst recepta. Ključ: `npx convex env set OPENROUTER_API_KEY …`; besplatni
   provajderi mogu da čuvaju poslat tekst. Diktiranje pojedinačnih polja (opis, koraci) koristi
   prepoznavanje govora iz browser-a (`src/lib/useSpeechRecognition.ts`).
-- Ekran je u hash delu adrese (`#/`, `#/omiljeni`, `#/ostava`, `#/novi-recept`, `#/admin`, `#/recept/<id>`,
+- Ekran je u hash delu adrese (`#/`, `#/omiljeni`, `#/ostava`, `#/spisak`, `#/jelovnik`, `#/novi-recept`, `#/admin`, `#/recept/<id>`,
   `#/recept/<id>/izmena`; `src/lib/route.ts`), pa refresh i linkovi otvaraju isti ekran bez
   podešavanja servera. Clerk-ova forma za prijavu koristi isti hash za svoje korake, zato se
   traženi ekran pamti pre prijave i otvara posle nje.
