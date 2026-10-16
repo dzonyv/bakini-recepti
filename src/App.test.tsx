@@ -593,10 +593,19 @@ describe("cooking helpers", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
   })
 
+  // A phone: wake lock available and a touch screen as the main input.
+  function phone(request: () => Promise<unknown>) {
+    Object.defineProperty(navigator, "wakeLock", { value: { request }, configurable: true })
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({ matches: query === "(pointer: coarse)", media: query })),
+    )
+  }
+
   it("keeps the screen on while asked and lets it go again", async () => {
     const release = vi.fn(() => Promise.resolve())
     const request = vi.fn(() => Promise.resolve({ release }))
-    Object.defineProperty(navigator, "wakeLock", { value: { request }, configurable: true })
+    phone(request)
     const user = userEvent.setup()
     render(<SignedInApp />)
 
@@ -609,6 +618,14 @@ describe("cooking helpers", () => {
   })
 
   it("hides the screen-on option where the browser cannot do it", () => {
+    render(<SignedInApp />)
+
+    expect(screen.queryByRole("button", { name: "Ne gasi ekran" })).not.toBeInTheDocument()
+  })
+
+  it("hides the screen-on option on a computer even where the browser could do it", () => {
+    Object.defineProperty(navigator, "wakeLock", { value: { request: vi.fn() }, configurable: true })
+    vi.stubGlobal("matchMedia", vi.fn((query: string) => ({ matches: false, media: query })))
     render(<SignedInApp />)
 
     expect(screen.queryByRole("button", { name: "Ne gasi ekran" })).not.toBeInTheDocument()

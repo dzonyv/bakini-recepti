@@ -17,7 +17,10 @@ function isSystemAccount(user: Doc<"users">) {
   return user.tokenIdentifier.startsWith("seed:")
 }
 
-/** Family accounts, accounts waiting for approval first. */
+/**
+ * Family accounts: those waiting for approval first, then the viewing administrator, then the
+ * newest registrations; disabled accounts last.
+ */
 export const list = query({
   args: { status: v.optional(statusFilter) },
   handler: async (ctx, args) => {
@@ -33,7 +36,8 @@ export const list = query({
         .sort(
           (left, right) =>
             statusOrder[left.status] - statusOrder[right.status] ||
-            left.displayName.localeCompare(right.displayName, "sr-Latn"),
+            Number(right._id === admin._id) - Number(left._id === admin._id) ||
+            right._creationTime - left._creationTime,
         )
         .map((user) => ({
           id: user._id,

@@ -47,6 +47,27 @@ describe("admin users", () => {
     expect((await t.withIdentity(admin).query(api.adminUsers.list, { status: "PENDING" })).users).toHaveLength(1)
   })
 
+  it("lists the viewing administrator first, then the newest members, disabled ones last", async () => {
+    const { t, insert } = await setup()
+    await insert("clerk|vesna", "Vesna", "USER", "ACTIVE")
+    await insert("clerk|dara", "Dara", "USER", "DISABLED")
+
+    const names = async (identity: { tokenIdentifier: string }) =>
+      (await t.withIdentity(identity).query(api.adminUsers.list, {})).users.map((user) => user.displayName)
+
+    expect(await names(admin)).toEqual(["Zoran", "Ana", "Vesna", "Mira", "Dara", "Boban"])
+
+    // A second administrator sees their own account on top instead.
+    await t.run(async (ctx) => {
+      const mira = await ctx.db
+        .query("users")
+        .withIndex("by_token", (q) => q.eq("tokenIdentifier", member.tokenIdentifier))
+        .unique()
+      await ctx.db.patch(mira!._id, { role: "ADMIN" })
+    })
+    expect(await names(member)).toEqual(["Zoran", "Mira", "Vesna", "Ana", "Dara", "Boban"])
+  })
+
   it("approves, bans and reactivates members", async () => {
     const { t, ids } = await setup()
     const status = async (id: Id<"users">) => (await t.run((ctx) => ctx.db.get(id)))!.status
