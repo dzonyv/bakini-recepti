@@ -658,6 +658,121 @@ describe("cooking helpers", () => {
   })
 })
 
+describe("surprise, new recipes and timers", () => {
+  const detail = {
+    ...summary,
+    description: null,
+    ownerName: "Bakina kuhinja",
+    canEdit: false,
+    version: 0,
+    ingredients: [],
+    steps: [{ position: 1, instruction: "Mutiti 30 sekundi, pa peći 40 minuta." }],
+  }
+
+  beforeEach(() => {
+    results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }
+    results["recipes:get:r1"] = detail
+    localStorage.clear()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    localStorage.clear()
+  })
+
+  it("opens a random recipe", async () => {
+    results["recipes:random"] = "r1"
+    render(<SignedInApp />)
+
+    await userEvent.click(screen.getByRole("button", { name: "Iznenadi me" }))
+
+    expect(await screen.findByRole("heading", { name: "Prebranac iz rerne" })).toBeInTheDocument()
+    expect(window.location.hash).toBe("#/recept/r1")
+  })
+
+  it("explains an empty collection instead of opening nothing", async () => {
+    results["recipes:random"] = null
+    render(<SignedInApp />)
+
+    await userEvent.click(screen.getByRole("button", { name: "Iznenadi me" }))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Još nema recepata.")
+  })
+
+  it("marks recipes added by others since the previous visit", () => {
+    localStorage.setItem("lastVisitAt", "0")
+    results["recipes:list"] = {
+      items: [
+        { ...summary, id: "r1", createdAt: 5, isMine: false },
+        { ...summary, id: "r2", title: "Moja pita", createdAt: 5, isMine: true },
+      ],
+      hasMore: false,
+    }
+
+    render(<SignedInApp />)
+
+    const cards = screen.getAllByRole("article")
+    expect(within(cards[0]).getByText("Novo")).toBeInTheDocument()
+    expect(within(cards[1]).queryByText("Novo")).not.toBeInTheDocument()
+    expect(localStorage.getItem("lastVisitAt")).not.toBe("0")
+  })
+
+  it("marks nothing as new on the first visit", () => {
+    render(<SignedInApp />)
+
+    expect(screen.queryByText("Novo")).not.toBeInTheDocument()
+  })
+
+  it("starts a timer from a step without ticking the step and rings when it ends", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const vibrate = vi.fn()
+    Object.defineProperty(navigator, "vibrate", { value: vibrate, configurable: true })
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    window.history.replaceState(null, "", "/#/recept/r1")
+    render(<SignedInApp />)
+
+    await user.click(screen.getByRole("button", { name: "Pokreni tajmer: 30 sekundi" }))
+
+    const timers = screen.getByRole("list", { name: "Tajmeri" })
+    expect(within(timers).getByRole("timer")).toHaveTextContent("00:30")
+    expect(screen.getByText(/Mutiti/).closest("li")).not.toHaveClass("is-ticked")
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(31_000)
+    })
+    expect(within(timers).getByRole("alert")).toHaveTextContent("Vreme je isteklo!")
+    expect(vibrate).toHaveBeenCalled()
+
+    await user.click(within(timers).getByRole("button", { name: /U redu/ }))
+    expect(screen.queryByRole("list", { name: "Tajmeri" })).not.toBeInTheDocument()
+    Reflect.deleteProperty(navigator, "vibrate")
+  })
+
+  it("stops a running timer", async () => {
+    window.history.replaceState(null, "", "/#/recept/r1")
+    const user = userEvent.setup()
+    render(<SignedInApp />)
+
+    await user.click(screen.getByRole("button", { name: "Pokreni tajmer: 40 minuta" }))
+    expect(screen.getByRole("timer")).toHaveTextContent("40:00")
+    await user.click(screen.getByRole("button", { name: /Zaustavi tajmer/ }))
+
+    expect(screen.queryByRole("timer")).not.toBeInTheDocument()
+  })
+
+  it("prints the recipe", async () => {
+    const print = vi.fn()
+    vi.stubGlobal("print", print)
+    window.history.replaceState(null, "", "/#/recept/r1")
+    render(<SignedInApp />)
+
+    await userEvent.click(screen.getByRole("button", { name: "Štampaj" }))
+
+    expect(print).toHaveBeenCalled()
+  })
+})
+
 describe("ingredient suggestions", () => {
   beforeEach(() => {
     results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }

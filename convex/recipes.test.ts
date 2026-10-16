@@ -81,6 +81,60 @@ describe("recipes", () => {
     expect(await errorCode(t.query(api.recipes.get, { id: "ne-postoji" }))).toBe("NOT_FOUND")
   })
 
+  it("picks a random recipe from the seed and validates it", async () => {
+    const t = (await seededWithMember()).withIdentity(member)
+    const all = (await t.query(api.recipes.list, { sort: "oldest", limit: 100 })).items.map((item) => item.id)
+
+    expect(await t.query(api.recipes.random, { seed: 0 })).toBe(all[0])
+    expect(await t.query(api.recipes.random, { seed: 0.999 })).toBe(all.at(-1))
+    expect(await errorCode(t.query(api.recipes.random, { seed: 1 }))).toBe("VALIDATION_FAILED")
+    expect(await errorCode(t.query(api.recipes.random, { seed: -0.1 }))).toBe("VALIDATION_FAILED")
+  })
+
+  it("has no random recipe in an empty collection", async () => {
+    const t = convexTest(schema, modules)
+    await t.run(async (ctx) => {
+      await ctx.db.insert("users", {
+        tokenIdentifier: member.tokenIdentifier,
+        email: member.email,
+        displayName: member.name,
+        role: "USER",
+        status: "ACTIVE",
+      })
+    })
+
+    expect(await t.withIdentity(member).query(api.recipes.random, { seed: 0.5 })).toBeNull()
+  })
+
+  it("marks only the member's own recipes as theirs", async () => {
+    const t = (await seededWithMember()).withIdentity(member)
+
+    expect((await t.query(api.recipes.list, {})).items.every((item) => !item.isMine)).toBe(true)
+
+    const base = await seededWithMember()
+    const mine = await base.run(async (ctx) => {
+      const me = await ctx.db
+        .query("users")
+        .withIndex("by_token", (q) => q.eq("tokenIdentifier", member.tokenIdentifier))
+        .unique()
+      const recipe = (await ctx.db.query("recipes").take(1))[0]
+      await ctx.db.patch(recipe._id, { ownerId: me!._id })
+      return recipe._id
+    })
+    const items = (await base.withIdentity(member).query(api.recipes.list, {})).items
+    expect(items.filter((item) => item.isMine).map((item) => item.id)).toEqual([mine])
+  })
+
+  it("keeps the random recipe from anonymous, unknown and pending accounts", async () => {
+    const pending = await seededWithMember("PENDING")
+
+    expect(await errorCode(pending.query(api.recipes.random, { seed: 0 }))).toBe("UNAUTHENTICATED")
+    expect(
+      await errorCode(pending.withIdentity({ tokenIdentifier: "clerk|stranger" }).query(api.recipes.random, { seed: 0 })),
+    ).toBe("NOT_REGISTERED")
+    expect(await errorCode(pending.withIdentity(member).query(api.recipes.random, { seed: 0 }))).toBe("ACCOUNT_PENDING")
+  })
+
   it("hides family recipes from anonymous, unknown and pending accounts", async () => {
     const pending = await seededWithMember("PENDING")
 

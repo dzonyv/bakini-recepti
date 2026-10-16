@@ -16,6 +16,7 @@ import AccountMenu from "./components/AccountMenu"
 import ConfirmProvider, { useConfirm } from "./components/ConfirmDialog"
 import AppSkeleton, { ScreenLoading } from "./components/LoadingSkeleton"
 import QueryBoundary from "./components/QueryBoundary"
+import TimerProvider from "./components/Timers"
 import RecipeDetail from "./components/RecipeDetail"
 import type { RecipeDetailData } from "./components/RecipeForm"
 import RecipeList from "./components/RecipeList"
@@ -156,7 +157,9 @@ function EditRecipe({
 export function SignedInApp() {
   return (
     <ConfirmProvider>
-      <FamilyApp />
+      <TimerProvider>
+        <FamilyApp />
+      </TimerProvider>
     </ConfirmProvider>
   )
 }

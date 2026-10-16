@@ -8,6 +8,7 @@ Semantic Versioning nakon prvog release-a.
 
 ### Changed
 
+- Na telefonu je naslov „BakiniRecepti” u zaglavlju centriran; kartice recepata pišu „4 porcije” umesto „4 porcija”.
 - Administracija → Članovi: sopstveni nalog je uvek na vrhu, ostali članovi su poređani od najnovije registracije, a onemogućeni nalozi su na dnu (umesto abecednog reda).
 - Forma recepta: pre kucanja prikazuje se 10 predloga sastojaka (ostali kroz pretragu) odmah ispod polja za pretragu. Administracija: bez ponovljenog naslova ispod kartica, a broj aktivnih administratora više ne dodiruje prvi red.
 - Raspored: na računaru su „Recepti”, „Omiljeni” i „Ostava” u navigaciji iste veličine kao „Dodaj recept”; u „Veličini slova” naslov je u kartici, a „Normalna” i „Najveća” se više ne lome na pola reči (uz najveća slova treće dugme prelazi u novi red); u formi recepta strelice i korpa prelaze ispod naslova koraka ili sastojka kada nema mesta, a „Sačuvaj recept” uz veća slova ne izlazi iz ekrana.
@@ -30,6 +31,10 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
+- „Iznenadi me” pored pozdrava na listi recepata otvara nasumičan recept.
+- Tajmer iz koraka: vreme u koraku („40 minuta”, „20-25 min”, „pola sata”, „sat vremena”) je dugme koje pokreće odbrojavanje. Tajmeri ostaju dok se prelazi sa ekrana na ekran, prikazuju se i u režimu kuvanja, a kad vreme istekne, telefon zavibrira i oglasi se zvuk.
+- Oznaka „Novo” na receptima koje su drugi članovi dodali od prethodne posete na tom uređaju.
+- „Štampaj” na receptu (na računaru): jedna čista strana sa sastojcima i koracima, bez dugmadi i navigacije.
 - Kuvanje: na receptu dugme „Kuvaj korak po korak” otvara prikaz preko celog ekrana, prvo sa sastojcima, a zatim sa jednim korakom po strani velikim slovima (dugmad „Prethodni” i „Sledeći”, strelice na tastaturi); dok je otvoren, ekran se ne gasi.
 - „Ne gasi ekran” na receptu drži ekran telefona upaljenim dok je recept otvoren (samo na telefonu i tabletu, u browserima koji to podržavaju).
 - Broj porcija na receptu se menja sa −/+, a količine sastojaka se preračunavaju („0,5 kg” → „0,75 kg”), uz dugme „Vrati”.

@@ -9,6 +9,7 @@ import useWakeLock, { offerKeepScreenOn } from "../lib/useWakeLock"
 import Icon from "./Icon"
 import { difficultyLabels } from "./RecipeCard"
 import RecipeImage from "./RecipeImage"
+import { StepText } from "./Timers"
 import { useConfirm } from "./ConfirmDialog"
 
 // Opened only while cooking, so it loads on demand.
@@ -198,6 +199,10 @@ export default function RecipeDetail({
                 <Icon name="share" size={22} />
                 Podeli
               </button>
+              <button type="button" className="print-button" onClick={() => window.print()}>
+                <Icon name="printer" size={22} />
+                Štampaj
+              </button>
             </div>
             {shareStatus && (
               <p role="status" className="muted">
@@ -288,7 +293,9 @@ export default function RecipeDetail({
                     <span className="step-number" aria-hidden="true">
                       {ticked.has(`s${step.position}`) ? <Icon name="check" size={20} /> : step.position}
                     </span>
-                    <span className="pre-wrap">{step.instruction}</span>
+                    <span className="pre-wrap">
+                      <StepText text={step.instruction} label={`${recipe.title}, korak ${step.position}`} />
+                    </span>
                   </label>
                 </li>
               ))}

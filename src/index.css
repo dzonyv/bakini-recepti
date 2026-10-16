@@ -297,7 +297,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .nav-add-icon { display: contents; }
 
 /* Recipe list: greeting, one big search, category chips and a filter sheet. */
-.list-greeting { margin-bottom: 16px; }
+.list-greeting { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .list-greeting > span { font-size: 17px; font-weight: 700; color: #5f5750; }
 .list-greeting h1 { margin: 2px 0 0; }
 .list-search { margin: 0; }
@@ -574,7 +574,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .tick-hint { margin: -12px 0 24px; font-size: 15px; }
 
 /* Cooking mode: one step at a time in large text, over the whole screen. */
-.cooking { position: fixed; inset: 0; z-index: 70; display: grid; grid-template-rows: auto auto 1fr auto; background: #fdf8f3; padding: max(12px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom)); }
+.cooking { position: fixed; inset: 0; z-index: 70; display: grid; grid-template-rows: auto auto 1fr; grid-auto-rows: auto; background: #fdf8f3; padding: max(12px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom)); }
 .cooking-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 760px; width: 100%; margin: 0 auto; }
 .cooking-header p { margin: 0; font-family: 'Lora', serif; font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
 .cooking-close { flex: none; width: 52px; min-height: 52px; padding: 0; border-radius: 50%; }
@@ -594,3 +594,56 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .recipe-form label + .ingredient-options { margin-top: -6px; }
 .ingredient-options .options-hint { flex-basis: 100%; margin: 4px 0 0; font-size: 15px; }
 .admin-count { margin: 0 0 12px; }
+
+/* Phones: the header holds only the name, so it sits in the middle. */
+@media (max-width: 600px) {
+  .app-header { justify-content: center; }
+}
+
+/* "Iznenadi me" opens a random recipe, next to the greeting. */
+.surprise { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border: 1.5px solid #5b8c85; border-radius: 14px; background: #fff; color: #355f58; font-weight: 800; }
+.surprise:not(:disabled):hover { background: #eef5f3; }
+
+/* "Novo": added by someone else since this device's previous visit. */
+.recipe-photo > span.new-badge { position: absolute; left: 10px; bottom: 12px; padding: 4px 10px; border-radius: 20px; background: #b4532f; color: #fff; font-size: 13px; font-weight: 800; }
+
+/* Timers: durations in steps are buttons; running timers float above the bottom navigation. */
+.duration { display: inline-flex; align-items: center; gap: 4px; min-height: 0; padding: 1px 8px; margin: 0 1px; border: 1.5px solid #5b8c85; border-radius: 10px; background: #eef5f3; color: #2f5952; font: inherit; font-weight: 800; line-height: 1.4; vertical-align: baseline; }
+.duration:not(:disabled):hover { background: #dcebe7; }
+.timer-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.timers-floating { position: fixed; right: 16px; bottom: 20px; z-index: 16; width: min(320px, calc(100vw - 32px)); }
+body.cooking-open .timers-floating { display: none; }
+body:has(.update-banner) .timers-floating { bottom: 100px; }
+.cooking-timers { max-width: 760px; width: 100%; margin: 0 auto 12px; }
+.timer { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; background: #fff; border: 1.5px solid #5b8c85; border-radius: 16px; box-shadow: 0 10px 28px rgba(45, 32, 22, .14); color: #2f5952; }
+.timer-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.timer-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: #5f5750; }
+.timer strong { font-size: 22px; font-variant-numeric: tabular-nums; color: #2d2d2d; }
+.timer button { flex: none; width: 44px; min-height: 44px; padding: 0; border-radius: 12px; }
+.timer.is-done { border-color: #b4532f; background: #fbede5; animation: timer-done 1s ease-in-out infinite alternate; }
+.timer.is-done strong { color: #9a4527; font-size: 18px; }
+@keyframes timer-done { to { box-shadow: 0 0 0 6px rgba(180, 83, 47, .25); } }
+@media (prefers-reduced-motion: reduce) { .timer.is-done { animation: none; } }
+@media (max-width: 600px) {
+  .timers-floating { right: 12px; bottom: calc(92px + env(safe-area-inset-bottom)); }
+  /* With a new version waiting, the banner takes the spot above the navigation. */
+  body:has(.update-banner) .timers-floating { bottom: calc(168px + env(safe-area-inset-bottom)); }
+}
+
+/* "Štampaj" is for computers; printing a recipe gives one clean page without the app around it. */
+.print-button { display: none !important; }
+@media (pointer: fine) { .print-button { display: inline-flex !important; } }
+@media print {
+  @page { margin: 16mm; }
+  body { background: #fff; zoom: 1 !important; }
+  .app-header, .app-nav, .update-banner, .timer-list, .hero-button, .detail-tools, .detail-actions, .servings-stepper button, .servings-note .link-button, .tick-hint, .ingredient-table input, .back-button { display: none !important; }
+  .app-content { padding: 0 !important; }
+  .detail-hero { max-height: 6cm; overflow: hidden; border-radius: 12px; }
+  .detail-image { max-height: 6cm; object-fit: cover; }
+  .ingredient-table label { grid-template-columns: minmax(80px, 30%) 1fr; padding: 6px 0; }
+  .ingredient-table, .step-cards li, .stat-tiles div { border-color: #ccc; box-shadow: none; }
+  .step-cards li, .ingredient-table li { break-inside: avoid; }
+  .duration { border: 0; background: none; padding: 0; color: inherit; }
+  .duration svg { display: none; }
+  .is-ticked strong, .is-ticked label > span, .is-ticked .pre-wrap { text-decoration: none !important; color: inherit !important; }
+}
