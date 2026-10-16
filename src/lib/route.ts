@@ -12,6 +12,8 @@ export type Screen =
   | { kind: "new" }
   | { kind: "admin" }
   | { kind: "pantry" }
+  | { kind: "shopping" }
+  | { kind: "menu" }
   | { kind: "account" }
   | RecipeScreen
 
@@ -24,6 +26,8 @@ export function parseHash(hash: string): Screen {
   if (path === "novi-recept") return { kind: "new" }
   if (path === "admin") return { kind: "admin" }
   if (path === "ostava") return { kind: "pantry" }
+  if (path === "spisak") return { kind: "shopping" }
+  if (path === "jelovnik") return { kind: "menu" }
   if (path === "nalog") return { kind: "account" }
   const recipe = /^recept\/([^/]+)(\/izmena)?$/.exec(path)
   if (recipe)
@@ -44,6 +48,10 @@ export function screenHash(screen: Screen): string {
       return "#/admin"
     case "pantry":
       return "#/ostava"
+    case "shopping":
+      return "#/spisak"
+    case "menu":
+      return "#/jelovnik"
     case "account":
       return "#/nalog"
     case "detail":

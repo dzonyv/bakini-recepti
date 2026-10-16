@@ -63,7 +63,8 @@ export default function Pantry({ onOpen }: { onOpen: (id: string) => void }) {
 
   return (
     <section className="pantry-page">
-      <h1>Moja ostava</h1>
+      {/* Inside the Kitchen screen, whose tab already says "Ostava". */}
+      <h2 className="sr-only">Moja ostava</h2>
       <p className="muted pantry-intro">
         Označite šta imate kod kuće, a aplikacija predlaže recepte za koje vam nedostaje najmanje.
         Ostava je samo vaša i ne pamti količine.
