@@ -16,6 +16,7 @@ import AccountMenu from "./components/AccountMenu"
 import ConfirmProvider, { useConfirm } from "./components/ConfirmDialog"
 import AppSkeleton, { ScreenLoading } from "./components/LoadingSkeleton"
 import QueryBoundary from "./components/QueryBoundary"
+import TimerProvider from "./components/Timers"
 import RecipeDetail from "./components/RecipeDetail"
 import type { RecipeDetailData } from "./components/RecipeForm"
 import RecipeList from "./components/RecipeList"
@@ -27,10 +28,10 @@ import { rememberRequestedScreen, screenHash, useScreen } from "./lib/route"
 import useNewVersion from "./lib/useNewVersion"
 
 // Screens most visits never open load on demand: the form (with the AI assistant and photo
-// processing), the pantry and the administration.
+// processing), the kitchen (shopping list, menu, pantry) and the administration.
 const RecipeForm = lazy(() => import("./components/RecipeForm"))
 
-const Pantry = lazy(() => import("./components/Pantry"))
+const Kitchen = lazy(() => import("./components/Kitchen"))
 
 const AdminScreen = lazy(() => import("./components/AdminScreen"))
 
@@ -156,7 +157,9 @@ function EditRecipe({
 export function SignedInApp() {
   return (
     <ConfirmProvider>
-      <FamilyApp />
+      <TimerProvider>
+        <FamilyApp />
+      </TimerProvider>
     </ConfirmProvider>
   )
 }
@@ -223,7 +226,7 @@ function FamilyApp() {
   )?.pending
 
   // The list a recipe was opened from, so "Nazad" returns there.
-  const [back, setBack] = useState<"list" | "favorites" | "pantry">("list")
+  const [back, setBack] = useState<"list" | "favorites" | "shopping" | "menu" | "pantry">("list")
 
   useEffect(() => {
     // Links the Clerk account to an application user; the first sign-in creates a pending account.
@@ -314,11 +317,13 @@ function FamilyApp() {
         </button>
         <button
           type="button"
-          aria-current={screen.kind === "pantry" ? "page" : undefined}
-          onClick={() => setScreen({ kind: "pantry" })}
+          aria-current={
+            screen.kind === "shopping" || screen.kind === "menu" || screen.kind === "pantry" ? "page" : undefined
+          }
+          onClick={() => setScreen({ kind: "shopping" })}
         >
           <Icon name="home" size={24} />
-          Ostava
+          Kuhinja
         </button>
         {/* On phones the account lives in the bottom bar; on wider screens in the header. */}
         <button
@@ -362,10 +367,12 @@ function FamilyApp() {
               onEdit={() => setScreen({ kind: "edit", id: screen.id })}
             />
           )}
-          {screen.kind === "pantry" && (
-            <Pantry
+          {(screen.kind === "shopping" || screen.kind === "menu" || screen.kind === "pantry") && (
+            <Kitchen
+              tab={screen.kind}
+              onTab={(tab) => setScreen({ kind: tab }, { replace: true })}
               onOpen={(id) => {
-                setBack("pantry")
+                setBack(screen.kind as "shopping" | "menu" | "pantry")
                 setScreen({ kind: "detail", id })
               }}
             />

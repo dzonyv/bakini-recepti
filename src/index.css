@@ -297,7 +297,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .nav-add-icon { display: contents; }
 
 /* Recipe list: greeting, one big search, category chips and a filter sheet. */
-.list-greeting { margin-bottom: 16px; }
+.list-greeting { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .list-greeting > span { font-size: 17px; font-weight: 700; color: #5f5750; }
 .list-greeting h1 { margin: 2px 0 0; }
 .list-search { margin: 0; }
@@ -574,7 +574,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .tick-hint { margin: -12px 0 24px; font-size: 15px; }
 
 /* Cooking mode: one step at a time in large text, over the whole screen. */
-.cooking { position: fixed; inset: 0; z-index: 70; display: grid; grid-template-rows: auto auto 1fr auto; background: #fdf8f3; padding: max(12px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom)); }
+.cooking { position: fixed; inset: 0; z-index: 70; display: grid; grid-template-rows: auto auto 1fr; grid-auto-rows: auto; background: #fdf8f3; padding: max(12px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom)); }
 .cooking-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 760px; width: 100%; margin: 0 auto; }
 .cooking-header p { margin: 0; font-family: 'Lora', serif; font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
 .cooking-close { flex: none; width: 52px; min-height: 52px; padding: 0; border-radius: 50%; }
@@ -594,3 +594,119 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .recipe-form label + .ingredient-options { margin-top: -6px; }
 .ingredient-options .options-hint { flex-basis: 100%; margin: 4px 0 0; font-size: 15px; }
 .admin-count { margin: 0 0 12px; }
+
+/* Phones: the header holds only the name, so it sits in the middle. */
+@media (max-width: 600px) {
+  .app-header { justify-content: center; }
+}
+
+/* "Iznenadi me" opens a random recipe, next to the greeting. */
+.surprise { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border: 1.5px solid #5b8c85; border-radius: 14px; background: #fff; color: #355f58; font-weight: 800; }
+.surprise:not(:disabled):hover { background: #eef5f3; }
+
+/* "Novo": added by someone else since this device's previous visit. */
+.recipe-photo > span.new-badge { position: absolute; left: 10px; bottom: 12px; padding: 4px 10px; border-radius: 20px; background: #b4532f; color: #fff; font-size: 13px; font-weight: 800; }
+
+/* Timers: durations in steps are buttons; running timers float above the bottom navigation. */
+.duration { display: inline-flex; align-items: center; gap: 4px; min-height: 0; padding: 1px 8px; margin: 0 1px; border: 1.5px solid #5b8c85; border-radius: 10px; background: #eef5f3; color: #2f5952; font: inherit; font-weight: 800; line-height: 1.4; vertical-align: baseline; }
+.duration:not(:disabled):hover { background: #dcebe7; }
+.timer-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.timers-floating { position: fixed; right: 16px; bottom: 20px; z-index: 16; width: min(320px, calc(100vw - 32px)); }
+body.cooking-open .timers-floating { display: none; }
+body:has(.update-banner) .timers-floating { bottom: 100px; }
+.cooking-timers { max-width: 760px; width: 100%; margin: 0 auto 12px; }
+.timer { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; background: #fff; border: 1.5px solid #5b8c85; border-radius: 16px; box-shadow: 0 10px 28px rgba(45, 32, 22, .14); color: #2f5952; }
+.timer-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.timer-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: #5f5750; }
+.timer strong { font-size: 22px; font-variant-numeric: tabular-nums; color: #2d2d2d; }
+.timer button { flex: none; width: 44px; min-height: 44px; padding: 0; border-radius: 12px; }
+.timer.is-done { border-color: #b4532f; background: #fbede5; animation: timer-done 1s ease-in-out infinite alternate; }
+.timer.is-done strong { color: #9a4527; font-size: 18px; }
+@keyframes timer-done { to { box-shadow: 0 0 0 6px rgba(180, 83, 47, .25); } }
+@media (prefers-reduced-motion: reduce) { .timer.is-done { animation: none; } }
+@media (max-width: 600px) {
+  .timers-floating { right: 12px; bottom: calc(92px + env(safe-area-inset-bottom)); }
+  /* With a new version waiting, the banner takes the spot above the navigation. */
+  body:has(.update-banner) .timers-floating { bottom: calc(168px + env(safe-area-inset-bottom)); }
+}
+
+/* "Štampaj" is for computers; printing a recipe gives one clean page without the app around it. */
+.print-button { display: none !important; }
+@media (pointer: fine) { .print-button { display: inline-flex !important; } }
+@media print {
+  @page { margin: 16mm; }
+  body { background: #fff; zoom: 1 !important; }
+  .app-header, .app-nav, .update-banner, .timer-list, .hero-button, .detail-tools, .detail-actions, .servings-stepper button, .servings-note .link-button, .tick-hint, .ingredient-table input, .back-button { display: none !important; }
+  .app-content { padding: 0 !important; }
+  .detail-hero { max-height: 6cm; overflow: hidden; border-radius: 12px; }
+  .detail-image { max-height: 6cm; object-fit: cover; }
+  .ingredient-table label { grid-template-columns: minmax(80px, 30%) 1fr; padding: 6px 0; }
+  .ingredient-table, .step-cards li, .stat-tiles div { border-color: #ccc; box-shadow: none; }
+  .step-cards li, .ingredient-table li { break-inside: avoid; }
+  .duration { border: 0; background: none; padding: 0; color: inherit; }
+  .duration svg { display: none; }
+  .is-ticked strong, .is-ticked label > span, .is-ticked .pre-wrap { text-decoration: none !important; color: inherit !important; }
+}
+
+/* Kitchen: shopping list, weekly menu and pantry under one tab bar. */
+.kitchen-page > h1 { display: flex; align-items: center; gap: 10px; }
+.kitchen-page > h1 svg { color: #5b8c85; }
+.kitchen-page .icon-button, .menu-page .icon-button, .picker .icon-button { flex: none; width: 48px; min-height: 48px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: #5f5750; }
+.kitchen-page .icon-button:not(:disabled):hover, .picker .icon-button:not(:disabled):hover { background: #f6efe8; transform: none; }
+
+.shopping-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; margin-bottom: 16px; }
+.shopping-add label { margin: 0; }
+.shopping-add button { width: 56px; min-height: 52px; padding: 0; border-radius: 14px; }
+.shopping-items { list-style: none; margin: 0; padding: 4px 8px 4px 16px; background: #fff; border: 1px solid #eadfd2; border-radius: 18px; }
+.shopping-items li { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid #f1e8dd; }
+.shopping-items li:last-child { border-bottom: 0; }
+.shopping-items label { flex: 1; min-width: 0; display: flex; flex-direction: row; align-items: center; gap: 14px; margin: 0; padding: 12px 0; font-weight: 400; font-size: 18px; cursor: pointer; }
+.shopping-items input { flex: none; width: 26px; height: 26px; min-height: 0; margin: 0; padding: 0; accent-color: #5b8c85; }
+.shopping-text { display: flex; flex-direction: column; min-width: 0; }
+.shopping-text .muted { font-size: 14px; }
+.shopping-items .is-ticked .shopping-text > span:first-child { color: #8a817a; text-decoration: line-through; }
+.clear-bought { display: block; margin: 14px auto 0; }
+
+.week-nav { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; margin-bottom: 14px; }
+.week-nav button { width: 52px; min-height: 52px; padding: 0; border-radius: 14px; }
+.week-nav p { margin: 0; display: flex; flex-direction: column; align-items: center; line-height: 1.3; }
+.week-nav strong { font-size: 19px; }
+.menu-days { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.menu-days > li { padding: 12px 14px; background: #fff; border: 1px solid #eadfd2; border-radius: 18px; }
+.menu-days > li.is-today { border: 2px solid #5b8c85; }
+.menu-days h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 17px; }
+.today-pill { padding: 2px 10px; border-radius: 12px; background: #e2efec; color: #2f5952; font-size: 13px; font-weight: 800; }
+.menu-entry { display: flex; align-items: center; gap: 6px; }
+.menu-recipe, .picker-results button { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding: 6px; border: 0; border-radius: 12px; background: transparent; text-align: left; font-size: 17px; font-weight: 700; }
+.menu-recipe:not(:disabled):hover, .picker-results button:not(:disabled):hover { background: #fbf4ee; transform: none; }
+.menu-recipe span, .picker-results span { overflow-wrap: anywhere; }
+.menu-thumb { flex: none; width: 52px; height: 52px; border-radius: 10px; object-fit: cover; overflow: hidden; }
+.menu-add { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 4px; padding: 0 12px; border: 1.5px dashed #d9ccbd; border-radius: 12px; background: transparent; color: #9a4527; font-weight: 700; }
+.menu-to-shopping { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; margin-top: 16px; }
+
+.picker { max-height: min(640px, calc(100vh - 32px)); display: flex; flex-direction: column; }
+.picker-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.picker-head h2 { margin: 0; }
+.picker label { margin-bottom: 10px; }
+.picker-results { list-style: none; margin: 0; padding: 0; overflow-y: auto; }
+.day-choices { display: grid; gap: 8px; }
+.day-choices button { min-height: 52px; justify-content: flex-start; padding: 0 16px; border-radius: 14px; font-size: 17px; text-align: left; }
+
+.to-shopping { margin: 12px 0 0; }
+.to-shopping button { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 16px; border-radius: 14px; font-weight: 700; }
+.to-shopping p { margin: 8px 0 0; }
+@media print { .to-shopping { display: none !important; } }
+
+/* "Moj dnevnik": the member's own cooking history and note under the steps. */
+.journal { margin: 8px 0 24px; padding: 18px; background: #fff; border: 1px solid #eadfd2; border-radius: 18px; }
+.journal h2 { margin: 0; }
+.journal-private { margin: 2px 0 12px; font-size: 15px; }
+.journal-cooked { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.journal-cooked p { margin: 0; font-size: 17px; }
+.journal-cooked button { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 16px; border: 1.5px solid #5b8c85; border-radius: 14px; background: #eef5f3; color: #2f5952; font-weight: 800; }
+.journal-dates { list-style: none; margin: 10px 0 0; padding: 0; }
+.journal-dates li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; border-bottom: 1px solid #f1e8dd; color: #5f5750; }
+.journal-dates li:last-child { border-bottom: 0; }
+.journal .icon-button { flex: none; width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: #5f5750; }
+.journal-note { margin: 16px 0 10px; }
+@media print { .journal { display: none !important; } }

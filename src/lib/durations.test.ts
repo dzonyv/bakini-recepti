@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest"
+
+import { formatClock, splitDurations } from "./durations"
+
+const timers = (text: string) =>
+  splitDurations(text)
+    .filter((part) => part.seconds)
+    .map((part) => [part.text, part.seconds])
+
+describe("splitDurations", () => {
+  it("finds minutes, hours and seconds in Serbian", () => {
+    expect(timers("Peći 40 minuta, pa ostaviti 10 min.")).toEqual([
+      ["40 minuta", 2400],
+      ["10 min.", 600],
+    ])
+    expect(timers("Kuvati 2 sata na tihoj vatri.")).toEqual([["2 sata", 7200]])
+    expect(timers("Mutiti 30 sekundi.")).toEqual([["30 sekundi", 30]])
+    expect(timers("Krčkati 1,5 sat.")).toEqual([["1,5 sat", 5400]])
+  })
+
+  it("counts a range to its upper bound", () => {
+    expect(timers("Peći 20-25 minuta.")).toEqual([["20-25 minuta", 1500]])
+  })
+
+  it("understands spoken durations", () => {
+    expect(timers("Peći sat vremena, pa još pola sata sa folijom.")).toEqual([
+      ["sat vremena", 3600],
+      ["pola sata", 1800],
+    ])
+  })
+
+  it("leaves other numbers and words alone", () => {
+    expect(timers("Zagrejati rernu na 200 °C i dodati 3 jaja.")).toEqual([])
+    expect(timers("Iseći satarom 2 komada.")).toEqual([])
+    expect(timers("Ostaviti 3 dana.")).toEqual([])
+  })
+
+  it("keeps the whole text in order", () => {
+    const text = "Peći 40 minuta na 200 °C."
+    expect(
+      splitDurations(text)
+        .map((part) => part.text)
+        .join(""),
+    ).toBe(text)
+  })
+
+  it("ignores durations longer than a day", () => {
+    expect(timers("Marinirati 48 sati.")).toEqual([])
+  })
+})
+
+describe("formatClock", () => {
+  it("shows minutes and seconds, and hours when needed", () => {
+    expect(formatClock(300)).toBe("05:00")
+    expect(formatClock(59.2)).toBe("01:00")
+    expect(formatClock(3900)).toBe("1:05:00")
+    expect(formatClock(-3)).toBe("00:00")
+  })
+})

@@ -1,9 +1,10 @@
-import { useMutation, useQuery } from "convex/react"
+import { useConvex, useMutation, useQuery } from "convex/react"
 import { useCallback, useDeferredValue, useState } from "react"
 
 import { api } from "../../convex/_generated/api"
 import type { Id } from "../../convex/_generated/dataModel"
 import { convexErrorMessage } from "../lib/errors"
+import { visitBaseline } from "../lib/lastVisit"
 import FilterSheet, { activeFilterCount, NO_FILTERS, type Filters } from "./FilterSheet"
 import Icon from "./Icon"
 import { RecipeGridSkeleton } from "./LoadingSkeleton"
@@ -43,6 +44,13 @@ export default function RecipeList({
 
   const [error, setError] = useState("")
 
+  const [picking, setPicking] = useState(false)
+
+  // Read once per mount; the baseline itself stays fixed for the whole tab.
+  const [since] = useState(visitBaseline)
+
+  const convex = useConvex()
+
   // Results update live while typing; the deferred value keeps typing responsive.
   const q = useDeferredValue(text.trim())
 
@@ -63,6 +71,22 @@ export default function RecipeList({
   const activeFilters = activeFilterCount(filters)
 
   const closeFilters = useCallback(() => setFiltersOpen(false), [])
+
+  async function surprise() {
+    setPicking(true)
+
+    setError("")
+
+    try {
+      const id = await convex.query(api.recipes.random, { seed: Math.random() })
+      if (id) onOpen(id)
+      else setError("Još nema recepata. Dodajte prvi!")
+    } catch (failure) {
+      setError(convexErrorMessage(failure))
+    } finally {
+      setPicking(false)
+    }
+  }
 
   async function toggle(id: Id<"recipes">, favorite: boolean) {
     setBusy((old) => [...old, id])
@@ -85,11 +109,17 @@ export default function RecipeList({
       ) : (
         // Phones greet by name (their header has no greeting); wider screens greet in the header.
         <div className="list-greeting">
-          <span className="mobile-only">{greeting()},</span>
-          <h1>
-            <span className="mobile-only">{name ?? "dobrodošli"}</span>
-            <span className="desktop-only">Šta kuvamo danas?</span>
-          </h1>
+          <div>
+            <span className="mobile-only">{greeting()},</span>
+            <h1>
+              <span className="mobile-only">{name ?? "dobrodošli"}</span>
+              <span className="desktop-only">Šta kuvamo danas?</span>
+            </h1>
+          </div>
+          <button type="button" className="surprise" disabled={picking} onClick={() => void surprise()}>
+            <Icon name="dice" size={22} />
+            Iznenadi me
+          </button>
         </div>
       )}
       <form className="list-search" role="search" onSubmit={(event) => event.preventDefault()}>
@@ -186,6 +216,7 @@ export default function RecipeList({
                 onOpen={() => onOpen(recipe.id)}
                 onFavorite={() => void toggle(recipe.id, !recipe.isFavorite)}
                 busy={busy.includes(recipe.id)}
+                isNew={since !== null && !recipe.isMine && recipe.createdAt > since}
               />
             ))}
           </div>

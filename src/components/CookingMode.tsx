@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 
 import useWakeLock from "../lib/useWakeLock"
 import Icon from "./Icon"
+import { StepText, TimerList } from "./Timers"
 
 export type CookingIngredient = {
   key: number
@@ -40,10 +41,13 @@ export default function CookingMode({
   useEffect(() => {
     const returnFocus = document.activeElement
     const overflow = document.body.style.overflow
-    // The recipe underneath must not scroll while the cooking view covers it.
+    // The recipe underneath must not scroll while the cooking view covers it; its timers show
+    // inside the cooking view instead of floating over the buttons.
     document.body.style.overflow = "hidden"
+    document.body.classList.add("cooking-open")
     return () => {
       document.body.style.overflow = overflow
+      document.body.classList.remove("cooking-open")
       if (returnFocus instanceof HTMLElement) returnFocus.focus()
     }
   }, [])
@@ -99,10 +103,14 @@ export default function CookingMode({
             <h2>
               Korak {page} od {last}
             </h2>
-            <p className="cooking-step pre-wrap">{steps[page - 1]}</p>
+            <p className="cooking-step pre-wrap">
+              <StepText text={steps[page - 1]} label={`${title}, korak ${page}`} />
+            </p>
           </>
         )}
       </section>
+
+      <TimerList className="cooking-timers" />
 
       <footer className="cooking-actions">
         <button type="button" disabled={page === first} onClick={() => setPage(page - 1)}>

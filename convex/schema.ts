@@ -81,6 +81,46 @@ export default defineSchema({
     .index("by_user_ingredient", ["userId", "ingredientId"])
     .index("by_ingredient", ["ingredientId"]),
 
+  // A member's private shopping list. The name is copied so the line survives catalog changes;
+  // ingredientId and unit let lines from several recipes merge into one ("500 g + 250 g").
+  shoppingItems: defineTable({
+    userId: v.id("users"),
+    name: v.string(),
+    ingredientId: v.optional(v.id("ingredients")),
+    quantity: v.union(v.number(), v.null()),
+    unit: v.union(v.string(), v.null()),
+    // Titles of the recipes the line came from, for "za: Prebranac".
+    recipes: v.array(v.string()),
+    checked: v.boolean(),
+  }).index("by_user", ["userId"]),
+
+  // A member's private weekly menu: one row per recipe planned on a day ("2026-10-19").
+  mealPlan: defineTable({
+    userId: v.id("users"),
+    day: v.string(),
+    recipeId: v.id("recipes"),
+  })
+    .index("by_user_day", ["userId", "day"])
+    .index("by_recipe", ["recipeId"]),
+
+  // "Skuvao/la sam": one row each time a member cooked a recipe. Private to the member.
+  cooked: defineTable({
+    userId: v.id("users"),
+    recipeId: v.id("recipes"),
+    at: v.number(),
+  })
+    .index("by_user_recipe_at", ["userId", "recipeId", "at"])
+    .index("by_recipe", ["recipeId"]),
+
+  // A member's own note on a recipe ("manje soli, duže peći"); one per member and recipe.
+  recipeNotes: defineTable({
+    userId: v.id("users"),
+    recipeId: v.id("recipes"),
+    text: v.string(),
+  })
+    .index("by_user_recipe", ["userId", "recipeId"])
+    .index("by_recipe", ["recipeId"]),
+
   // One row per member and favorite recipe; favorites are private to each member.
   favorites: defineTable({
     userId: v.id("users"),

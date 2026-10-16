@@ -1,5 +1,6 @@
 type Difficulty = "EASY" | "MEDIUM" | "HARD"
 
+import { servingsLabel } from "../lib/servings"
 import Icon from "./Icon"
 
 import RecipeImage from "./RecipeImage"
@@ -20,6 +21,8 @@ export default function RecipeCard({
   onFavorite,
 
   busy,
+
+  isNew = false,
 }: {
   recipe: {
     title: string
@@ -42,6 +45,9 @@ export default function RecipeCard({
   onFavorite?: () => void
 
   busy?: boolean
+
+  /** Added by another member since this device's previous visit. */
+  isNew?: boolean
 }) {
   return (
     <article className="recipe-card">
@@ -55,6 +61,7 @@ export default function RecipeCard({
         {recipe.category && (
           <span className="category-badge">{recipe.category.name}</span>
         )}
+        {isNew && <span className="new-badge">Novo</span>}
         {onFavorite && (
           <button
             type="button"
@@ -78,7 +85,9 @@ export default function RecipeCard({
           <span>
             <Icon name="clock" size={18} /> {recipe.prepTimeMinutes} min
           </span>
-          <span>{recipe.servings} porcija</span>
+          <span>
+            {recipe.servings} {servingsLabel(recipe.servings)}
+          </span>
           <span className={`difficulty difficulty-${recipe.difficulty.toLowerCase()}`}>
             {difficultyLabels[recipe.difficulty]}
           </span>

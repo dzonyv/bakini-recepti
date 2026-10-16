@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "convex/react"
-import { lazy, Suspense, useState } from "react"
+import { lazy, Suspense, useCallback, useState } from "react"
 
 import { api } from "../../convex/_generated/api"
 import type { Id } from "../../convex/_generated/dataModel"
@@ -9,7 +9,11 @@ import useWakeLock, { offerKeepScreenOn } from "../lib/useWakeLock"
 import Icon from "./Icon"
 import { difficultyLabels } from "./RecipeCard"
 import RecipeImage from "./RecipeImage"
+import RecipeJournal from "./RecipeJournal"
+import { StepText } from "./Timers"
 import { useConfirm } from "./ConfirmDialog"
+import DayPicker from "./DayPicker"
+import { dayLabel } from "../lib/week"
 
 // Opened only while cooking, so it loads on demand.
 const CookingMode = lazy(() => import("./CookingMode"))
@@ -48,6 +52,42 @@ export default function RecipeDetail({
   const [cooking, setCooking] = useState(false)
 
   const [shareStatus, setShareStatus] = useState("")
+
+  const [planning, setPlanning] = useState(false)
+
+  const closePlanning = useCallback(() => setPlanning(false), [])
+
+  const addToShopping = useMutation(api.shopping.addRecipe)
+
+  const planDay = useMutation(api.mealPlan.add)
+
+  const [listStatus, setListStatus] = useState("")
+
+  async function plan(day: string) {
+    setPlanning(false)
+    setListStatus("")
+    setError("")
+    try {
+      await planDay({ day, recipeId: id as Id<"recipes"> })
+      setShareStatus(`Dodato u jelovnik: ${dayLabel(day)}.`)
+    } catch (failure) {
+      setError(convexErrorMessage(failure))
+    }
+  }
+
+  async function shop(servings: number) {
+    setListStatus("")
+    setError("")
+    try {
+      const result = await addToShopping({ recipeId: id as Id<"recipes">, servings })
+      setListStatus(
+        `Na spisak za kupovinu je dodato ${result.added} sastojaka.` +
+          (result.skipped.length ? ` Preskočeno jer je u ostavi: ${result.skipped.join(", ")}.` : ""),
+      )
+    } catch (failure) {
+      setError(convexErrorMessage(failure))
+    }
+  }
 
   useWakeLock(keepAwake)
 
@@ -194,9 +234,17 @@ export default function RecipeDetail({
                   {keepAwake ? "Ekran ostaje upaljen" : "Ne gasi ekran"}
                 </button>
               )}
+              <button type="button" onClick={() => setPlanning(true)}>
+                <Icon name="calendar" size={22} />
+                U jelovnik
+              </button>
               <button type="button" onClick={() => void share(recipe.title)}>
                 <Icon name="share" size={22} />
                 Podeli
+              </button>
+              <button type="button" className="print-button" onClick={() => window.print()}>
+                <Icon name="printer" size={22} />
+                Štampaj
               </button>
             </div>
             {shareStatus && (
@@ -273,6 +321,20 @@ export default function RecipeDetail({
               ))}
             </ul>
 
+            {recipe.ingredients.length > 0 && (
+              <div className="to-shopping">
+                <button type="button" onClick={() => void shop(shownServings)}>
+                  <Icon name="basket" size={22} />
+                  Na spisak za kupovinu
+                </button>
+                {listStatus && (
+                  <p role="status" className="muted">
+                    {listStatus}
+                  </p>
+                )}
+              </div>
+            )}
+
             <h2>Priprema</h2>
             <ol className="step-cards">
               {recipe.steps.map((step) => (
@@ -288,12 +350,18 @@ export default function RecipeDetail({
                     <span className="step-number" aria-hidden="true">
                       {ticked.has(`s${step.position}`) ? <Icon name="check" size={20} /> : step.position}
                     </span>
-                    <span className="pre-wrap">{step.instruction}</span>
+                    <span className="pre-wrap">
+                      <StepText text={step.instruction} label={`${recipe.title}, korak ${step.position}`} />
+                    </span>
                   </label>
                 </li>
               ))}
             </ol>
             <p className="muted tick-hint">Dodirnite sastojak ili korak da ga označite kao završen.</p>
+
+            <RecipeJournal recipeId={recipe.id} />
+
+            {planning && <DayPicker title="U jelovnik za…" onPick={(day) => void plan(day)} onClose={closePlanning} />}
 
             {cooking && (
               <Suspense fallback={null}>

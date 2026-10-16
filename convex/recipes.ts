@@ -28,6 +28,7 @@ function summary(
   category: Doc<"categories"> | undefined,
   isFavorite: boolean,
   image: string | null,
+  userId: Id<"users">,
 ) {
   return {
     id: recipe._id,
@@ -39,6 +40,8 @@ function summary(
     imageUrl: image,
     createdAt: recipe._creationTime,
     isFavorite,
+    // Own recipes are never marked "Novo" for their author.
+    isMine: recipe.ownerId === userId,
   }
 }
 
@@ -147,11 +150,36 @@ export const list = query({
         found
           .slice(0, limit)
           .map(async (recipe) =>
-            summary(recipe, categories.get(recipe.categoryId), favorites.has(recipe._id), await recipeImageUrl(ctx, recipe)),
+            summary(
+              recipe,
+              categories.get(recipe.categoryId),
+              favorites.has(recipe._id),
+              await recipeImageUrl(ctx, recipe),
+              user._id,
+            ),
           ),
       ),
       hasMore: found.length > limit,
     }
+  },
+})
+
+/** Recipes considered for "Iznenadi me"; a family collection stays well below this. */
+const RANDOM_SCAN = 1000
+
+/**
+ * A random recipe for "Iznenadi me". The browser sends the random number, so the query stays
+ * deterministic for Convex; `null` when there are no recipes yet.
+ */
+export const random = query({
+  args: { seed: v.number() },
+  handler: async (ctx, args) => {
+    await requireUser(ctx)
+    if (!Number.isFinite(args.seed) || args.seed < 0 || args.seed >= 1)
+      fail("VALIDATION_FAILED", "Nasumičan broj mora biti od 0 do 1.")
+    const recipes = await ctx.db.query("recipes").take(RANDOM_SCAN)
+    if (recipes.length === 0) return null
+    return recipes[Math.floor(args.seed * recipes.length)]._id
   },
 })
 
@@ -186,7 +214,7 @@ export const get = query({
       }),
     )
     return {
-      ...summary(recipe, category ?? undefined, favorite !== null, await recipeImageUrl(ctx, recipe)),
+      ...summary(recipe, category ?? undefined, favorite !== null, await recipeImageUrl(ctx, recipe), user._id),
       // What the edit form sends back: an external address, never a storage URL.
       externalImageUrl: recipe.imageId ? null : recipe.imageUrl,
       hasUploadedImage: recipe.imageId !== undefined,
@@ -242,6 +270,20 @@ export const remove = mutation({
       .withIndex("by_recipe", (q) => q.eq("recipeId", args.id))
       .collect()
     for (const favorite of favorites) await ctx.db.delete(favorite._id)
+    // So do the weekly menus that planned it.
+    const planned = await ctx.db
+      .query("mealPlan")
+      .withIndex("by_recipe", (q) => q.eq("recipeId", args.id))
+      .collect()
+    for (const entry of planned) await ctx.db.delete(entry._id)
+    // And every member's cooking history and notes for it.
+    for (const table of ["cooked", "recipeNotes"] as const) {
+      const rows = await ctx.db
+        .query(table)
+        .withIndex("by_recipe", (q) => q.eq("recipeId", args.id))
+        .collect()
+      for (const row of rows) await ctx.db.delete(row._id)
+    }
     if (current.imageId) await ctx.storage.delete(current.imageId)
     await ctx.db.delete(args.id)
   },
