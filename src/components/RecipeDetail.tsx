@@ -11,6 +11,8 @@ import { difficultyLabels } from "./RecipeCard"
 import RecipeImage from "./RecipeImage"
 import RecipeJournal from "./RecipeJournal"
 import { StepText } from "./Timers"
+import Tip, { firstUnseenTip } from "./Tip"
+import { splitDurations } from "../lib/durations"
 import { useConfirm } from "./ConfirmDialog"
 import DayPicker from "./DayPicker"
 import { dayLabel } from "../lib/week"
@@ -161,6 +163,17 @@ export default function RecipeDetail({
 
   const shownServings = recipe ? (servings ?? recipe.servings) : 0
 
+  const hasDuration = !!recipe?.steps.some((step) => splitDurations(step.instruction).some((part) => part.seconds))
+
+  // One tip per visit: the timer where a step names a time, else cooking mode. Picked once the
+  // recipe has loaded, so it does not jump while reading.
+  const [tip, setTip] = useState<"timer" | "cooking">()
+
+  if (recipe && tip === undefined) {
+    const next = firstUnseenTip<"timer" | "cooking">(hasDuration ? ["timer", "cooking"] : ["cooking"])
+    if (next) setTip(next)
+  }
+
   const amount = (quantity: number | null, unit: string | null) =>
     [
       quantity !== null && recipe ? formatQuantity(scaleQuantity(quantity, recipe.servings, shownServings)) : "",
@@ -247,6 +260,11 @@ export default function RecipeDetail({
                 Štampaj
               </button>
             </div>
+            {tip === "cooking" && recipe.steps.length > 0 && (
+              <Tip id="cooking">
+                „Kuvaj korak po korak” pokazuje jedan korak po ekranu, velikim slovima, a ekran se ne gasi.
+              </Tip>
+            )}
             {shareStatus && (
               <p role="status" className="muted">
                 {shareStatus}
@@ -336,6 +354,9 @@ export default function RecipeDetail({
             )}
 
             <h2>Priprema</h2>
+            {tip === "timer" && (
+              <Tip id="timer">dodirnite zeleno vreme u koraku, na primer „40 minuta”, i tajmer kreće sam.</Tip>
+            )}
             <ol className="step-cards">
               {recipe.steps.map((step) => (
                 <li key={step.position} className={ticked.has(`s${step.position}`) ? "is-ticked" : undefined}>

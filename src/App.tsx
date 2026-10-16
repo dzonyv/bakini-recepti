@@ -21,9 +21,11 @@ import RecipeDetail from "./components/RecipeDetail"
 import type { RecipeDetailData } from "./components/RecipeForm"
 import RecipeList from "./components/RecipeList"
 import UpdateBanner from "./components/UpdateBanner"
+import WhatsNew, { whatsNewPending } from "./components/WhatsNew"
 import { convexErrorMessage } from "./lib/errors"
 import { clerkAppearance } from "./lib/clerkAppearance"
 import { srLatin } from "./lib/latin"
+import { visitBaseline } from "./lib/lastVisit"
 import { rememberRequestedScreen, screenHash, useScreen } from "./lib/route"
 import useNewVersion from "./lib/useNewVersion"
 
@@ -36,6 +38,8 @@ const Kitchen = lazy(() => import("./components/Kitchen"))
 const AdminScreen = lazy(() => import("./components/AdminScreen"))
 
 const AccountScreen = lazy(() => import("./components/AccountScreen"))
+
+const Help = lazy(() => import("./components/Help"))
 
 /** Clerk handles accounts; Convex holds the family data and server functions. */
 export default function App({
@@ -171,6 +175,13 @@ function FamilyApp() {
 
   const [linkError, setLinkError] = useState<unknown>()
 
+  // The guide topic "Šta je novo" asked to open.
+  const [helpTopic, setHelpTopic] = useState<string>()
+
+  const [showNews, setShowNews] = useState(() => whatsNewPending(visitBaseline() === null))
+
+  const closeNews = useCallback(() => setShowNews(false), [])
+
   const confirm = useConfirm()
 
   const newVersion = useNewVersion()
@@ -283,6 +294,7 @@ function FamilyApp() {
           pending={pending ?? 0}
           onAdmin={() => setScreen({ kind: "admin" })}
           onAccount={() => setScreen({ kind: "account" })}
+          onHelp={() => setScreen({ kind: "help" })}
         />
       </header>
       <nav className="app-nav" aria-label="Glavna navigacija">
@@ -329,7 +341,7 @@ function FamilyApp() {
         <button
           type="button"
           className="mobile-only"
-          aria-current={screen.kind === "account" ? "page" : undefined}
+          aria-current={screen.kind === "account" || screen.kind === "help" ? "page" : undefined}
           onClick={() => setScreen({ kind: "account" })}
         >
           <span className="nav-icon">
@@ -384,7 +396,11 @@ function FamilyApp() {
               isAdmin={me.role === "ADMIN"}
               pending={pending ?? 0}
               onAdmin={() => setScreen({ kind: "admin" })}
+              onHelp={() => setScreen({ kind: "help" })}
             />
+          )}
+          {screen.kind === "help" && (
+            <Help isAdmin={me.role === "ADMIN"} initialTopic={helpTopic} onShow={(next) => setScreen(next)} />
           )}
           {screen.kind === "admin" &&
             (me.role === "ADMIN" ? (
@@ -412,6 +428,17 @@ function FamilyApp() {
           </Suspense>
         </QueryBoundary>
       </main>
+      {/* Not over the recipe form, which the member may have reopened to finish. */}
+      {showNews && screen.kind !== "new" && screen.kind !== "edit" && (
+        <WhatsNew
+          onClose={closeNews}
+          onHelp={(topic) => {
+            setShowNews(false)
+            setHelpTopic(topic)
+            setScreen({ kind: "help" })
+          }}
+        />
+      )}
       {/* Never inside the recipe form: a reload there would lose what the user typed. */}
       {newVersion && screen.kind !== "new" && screen.kind !== "edit" && <UpdateBanner />}
     </div>

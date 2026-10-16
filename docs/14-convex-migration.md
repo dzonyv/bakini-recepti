@@ -59,6 +59,10 @@ fotografije recepata, ostava sa predlozima i **AI nacrt recepta iz diktata**. Os
 - Dnevnik recepta (`convex/journal.ts`, tabele `cooked` i `recipeNotes`) je privatan: svaki
   zapis „Skuvao/la sam” i jedna beleška po članu i receptu (do 2000 znakova; prazna beleška se
   briše). Brisanje recepta briše i dnevnike svih članova za njega.
+- Uputstvo je u kodu: teme ekrana „Pomoć” (`#/pomoc`) su u `src/help/topics.ts` (nazivi dugmadi
+  moraju odgovarati aplikaciji), a „Šta je novo” u `src/help/whatsNew.ts`. Za izdanje sa novinama
+  koje članovi treba da znaju dodaje se nov `id` i stavke; svaki uređaj ga vidi jednom. Jednokratni
+  saveti (`src/components/Tip.tsx`) pamte se po uređaju u `localStorage`.
 - AI nacrt (`convex/aiDrafts.ts`, `convex/lib/aiDraft.ts`): član diktira ili kuca ceo recept,
   Convex akcija ga šalje OpenRouter-u i vraća nacrt koji popunjava formu na proveru; ništa se ne
   čuva bez klika na „Sačuvaj”. Tekst koji ne pominje nijedan sastojak iz kataloga ne stiže do

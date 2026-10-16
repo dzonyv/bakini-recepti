@@ -710,3 +710,43 @@ body:has(.update-banner) .timers-floating { bottom: 100px; }
 .journal .icon-button { flex: none; width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: #5f5750; }
 .journal-note { margin: 16px 0 10px; }
 @media print { .journal { display: none !important; } }
+
+/* Pomoć: the user guide as large, tappable topics with numbered steps. */
+.help-page > h1 { display: flex; align-items: center; gap: 10px; }
+.help-page > h1 svg { color: #5b8c85; }
+.help-intro { margin: -12px 0 14px; }
+.help-search { margin-bottom: 16px; }
+.help-topics { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.help-topics > li { background: #fff; border: 1px solid #eadfd2; border-radius: 18px; overflow: hidden; }
+.help-topics > li.is-open { border-color: #5b8c85; }
+.help-topics h2 { margin: 0; font-family: inherit; font-size: inherit; }
+.help-topics h2 button { width: 100%; display: flex; align-items: center; justify-content: flex-start; gap: 12px; min-height: 64px; padding: 0 16px; border: 0; border-radius: 0; background: transparent; font-size: 18px; font-weight: 800; text-align: left; }
+.help-topics h2 button > svg:first-child { flex: none; color: #5b8c85; }
+.help-topics h2 button > span { flex: 1; }
+.help-topics h2 button > svg:last-child { flex: none; color: #8a817a; transition: transform .2s ease; }
+.help-topics h2 button[aria-expanded=true] > svg:last-child { transform: rotate(180deg); }
+.help-topics h2 button:not(:disabled):hover { background: #fbf4ee; transform: none; }
+.help-body { padding: 0 16px 16px 52px; }
+.help-body ol { margin: 0; padding-left: 24px; list-style: decimal; display: grid; gap: 8px; font-size: 17px; line-height: 1.55; }
+.help-body li { display: list-item; padding-left: 4px; }
+.help-body li::marker { color: #9a4527; font-weight: 800; }
+.help-show { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; min-height: 48px; padding: 0 16px; border: 1.5px solid #5b8c85; border-radius: 14px; background: #eef5f3; color: #2f5952; font-weight: 800; }
+@media (max-width: 600px) { .help-body { padding-left: 16px; } }
+@media (prefers-reduced-motion: reduce) { .help-topics h2 button > svg:last-child { transition: none; } }
+
+/* One-time tips: a green card right where the feature is. */
+.tip { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 12px; margin: 12px 0; padding: 14px 16px; border: 1.5px solid #5b8c85; border-radius: 16px; background: #eef5f3; color: #2f5952; }
+.tip > svg { flex: none; margin-top: 2px; }
+.tip p { flex: 1 1 200px; margin: 0; font-size: 17px; line-height: 1.5; }
+.tip button { margin-left: auto; min-height: 44px; padding: 0 16px; border: 1.5px solid #5b8c85; border-radius: 12px; background: #fff; color: #2f5952; font-weight: 800; }
+@media print { .tip { display: none !important; } }
+
+/* "Šta je novo": newest features once after an update. */
+.whats-new h2 { margin-bottom: 14px; }
+.whats-new ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.whats-new li { display: flex; gap: 14px; align-items: flex-start; }
+.whats-new li > svg { flex: none; color: #b4532f; margin-top: 2px; }
+.whats-new li > span { display: flex; flex-direction: column; font-size: 17px; }
+.whats-new li .muted { font-size: 15px; }
+.whats-new-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+.whats-new-actions button { min-height: 56px; font-size: 17px; }

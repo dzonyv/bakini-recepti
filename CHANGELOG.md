@@ -31,6 +31,9 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
+- Uputstvo u aplikaciji: „Pomoć i uputstvo” (Nalog na telefonu, meni naloga na računaru) sa 15 tema u numerisanim koracima, pretragom i dugmetom „Pokaži mi” koje otvara pravi ekran. Teme za administratora vide samo administratori.
+- Saveti na licu mesta: zelena kartica se pojavi jednom, tamo gde je funkcija (tajmer, kuvanje korak po korak, gde je uputstvo). „Razumem” je sklanja na tom uređaju.
+- „Šta je novo”: posle prelaska na novu verziju jednom se prikaže kratak spisak novina, sa prečicom „Više u Pomoći”. Pri prvoj poseti se ne prikazuje.
 - „Moj dnevnik” na receptu (vidi ga samo autor): „Skuvao/la sam danas” beleži kuvanje („Skuvano 3 puta, poslednji put 12. okt. 2026.”, sa uklanjanjem pogrešnog zapisa), a „Moja beleška” čuva ličnu napomenu uz recept.
 - Kuhinja: stavka „Ostava” u navigaciji postaje „Kuhinja” sa tri kartice: Spisak, Jelovnik i Ostava.
 - Spisak za kupovinu (lični): „Na spisak za kupovinu” na receptu dodaje sastojke za izabrani broj porcija. Preskače ono što je u ostavi, a isti sastojak sa istom jedinicom spaja u jedan red („za: Prebranac, Sarma”). Stavke se mogu upisati i ručno, štiklirati i obrisati („Obriši kupljeno”).

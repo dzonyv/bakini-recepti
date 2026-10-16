@@ -1,0 +1,208 @@
+import type { IconName } from "../components/Icon"
+import type { Screen } from "../lib/route"
+
+export type HelpTopic = {
+  id: string
+
+  icon: IconName
+
+  title: string
+
+  /** Short numbered steps, using the button names exactly as the app shows them. */
+  steps: string[]
+
+  /** Extra words people may search for. */
+  keywords: string
+
+  /** "Pokaži mi" opens this screen. */
+  screen?: Screen
+
+  adminOnly?: boolean
+}
+
+/** The user guide in the "Pomoć" screen. Keep button names in sync with the app. */
+export const HELP_TOPICS: HelpTopic[] = [
+  {
+    id: "recepti",
+    icon: "search",
+    title: "Pronalaženje recepata",
+    steps: [
+      "Na ekranu „Recepti” upišite naziv jela ili sastojak u polje za pretragu, na primer „pasulj”. Kvačice (č, ć, š) nisu potrebne.",
+      "Dodirnite kategoriju ispod pretrage, na primer „Glavno jelo”, da vidite samo ta jela.",
+      "„Filteri” biraju težinu, vreme pripreme i redosled. Potvrdite sa „Prikaži recepte”.",
+      "Ne znate šta da kuvate? Dodirnite „Iznenadi me” i otvoriće se nasumičan recept.",
+      "Oznaka „Novo” stoji na receptima koje su drugi dodali od vaše prethodne posete.",
+    ],
+    keywords: "pretraga traži kategorija filter iznenadi nasumično novo",
+    screen: { kind: "list" },
+  },
+  {
+    id: "dodavanje",
+    icon: "plus",
+    title: "Dodavanje recepta",
+    steps: [
+      "Dodirnite „Dodaj” u donjoj traci (na računaru „Dodaj recept”).",
+      "Najlakše je ispričati recept: u delu „AI pomoćnik” dodirnite „Diktiraj ceo recept” i recite naziv, sastojke sa količinama i korake. Zatim dodirnite „Napravi predlog”.",
+      "Proverite šta je AI upisao i ispravite ako treba.",
+      "Fotografiju dodajte preko „Dodaj fotografiju”.",
+      "Na kraju dodirnite „Sačuvaj recept” na dnu ekrana.",
+    ],
+    keywords: "novi recept diktiranje glas ai fotografija slika sačuvaj",
+    screen: { kind: "new" },
+  },
+  {
+    id: "kuvanje",
+    icon: "chef",
+    title: "Kuvanje korak po korak",
+    steps: [
+      "Otvorite recept i dodirnite „Kuvaj korak po korak”.",
+      "Prvo vidite sastojke, pa dodirnite „Počni”. Zatim „Sledeći” i „Prethodni” vode kroz korake, jedan po jedan, velikim slovima.",
+      "Dok je ovaj prikaz otvoren, ekran telefona se ne gasi.",
+      "Na telefonu možete i bez toga: „Ne gasi ekran” na receptu drži ekran upaljenim.",
+      "Dodirnite „Gotovo” ili × kad završite.",
+    ],
+    keywords: "režim kuvanja koraci ekran se gasi ne gasi",
+  },
+  {
+    id: "tajmer",
+    icon: "clock",
+    title: "Tajmer",
+    steps: [
+      "U koracima recepta vreme je zeleno dugme, na primer „40 minuta” ili „pola sata”.",
+      "Dodirnite ga i tajmer počinje da odbrojava. Vidi se u uglu ekrana, i kad pređete na drugi ekran.",
+      "Kad vreme istekne, telefon zavibrira i oglasi se zvuk.",
+      "× zaustavlja tajmer, a kvačica sklanja tajmer koji je istekao.",
+    ],
+    keywords: "odbrojavanje minuta vreme alarm zvuk",
+  },
+  {
+    id: "porcije",
+    icon: "check",
+    title: "Porcije i označavanje",
+    steps: [
+      "Kod sastojaka su dugmad − i + za broj porcija. Količine se same preračunaju.",
+      "„Vrati” vraća broj porcija iz recepta.",
+      "Dodirnite sastojak kad ga pripremite i biće precrtan. Dodirnite korak kad ga završite i dobiće zelenu kvačicu.",
+    ],
+    keywords: "porcija količina preračunaj štikliraj precrtaj",
+  },
+  {
+    id: "omiljeni",
+    icon: "heart",
+    title: "Omiljeni recepti",
+    steps: [
+      "Dodirnite srce na kartici ili na receptu.",
+      "Svi omiljeni su na ekranu „Omiljeni” u donjoj traci. Vaši omiljeni su samo vaši.",
+    ],
+    keywords: "srce omiljeno sačuvaj",
+    screen: { kind: "favorites" },
+  },
+  {
+    id: "spisak",
+    icon: "basket",
+    title: "Spisak za kupovinu",
+    steps: [
+      "Na receptu izaberite broj porcija, pa dodirnite „Na spisak za kupovinu”.",
+      "Sastojke koje imate u ostavi aplikacija preskače. Isti sastojak iz više recepata spaja u jedan red.",
+      "Spisak je u „Kuhinja” → „Spisak”. Tu možete upisati i bilo šta drugo, na primer „hleb”.",
+      "U prodavnici dodirnite stavku kad je kupite, a na kraju „Obriši kupljeno”.",
+    ],
+    keywords: "kupovina prodavnica nabavka spisak",
+    screen: { kind: "shopping" },
+  },
+  {
+    id: "jelovnik",
+    icon: "calendar",
+    title: "Nedeljni jelovnik",
+    steps: [
+      "Na receptu dodirnite „U jelovnik” i izaberite dan.",
+      "Ili otvorite „Kuhinja” → „Jelovnik” i kod dana dodirnite „Dodaj recept”.",
+      "Strelice menjaju nedelju.",
+      "„Sve na spisak za kupovinu” stavlja sastojke cele nedelje na spisak.",
+    ],
+    keywords: "plan nedelja dan ručak večera meni",
+    screen: { kind: "menu" },
+  },
+  {
+    id: "ostava",
+    icon: "home",
+    title: "Ostava",
+    steps: [
+      "U „Kuhinja” → „Ostava” dodajte sastojke koje imate kod kuće.",
+      "Ispod se pojavljuju recepti koje možete skuvati, sa onim što vam još nedostaje.",
+      "Sastojci iz ostave se ne dodaju na spisak za kupovinu.",
+    ],
+    keywords: "kod kuće imam šta mogu da skuvam",
+    screen: { kind: "pantry" },
+  },
+  {
+    id: "dnevnik",
+    icon: "book",
+    title: "Moj dnevnik",
+    steps: [
+      "Na dnu recepta je „Moj dnevnik”, koji vidite samo vi.",
+      "„Skuvao/la sam danas” beleži da ste skuvali recept, pa vidite koliko puta i kada poslednji put.",
+      "U „Moja beleška” zapišite svoju napomenu, na primer „manje soli”, i dodirnite „Sačuvaj belešku”.",
+    ],
+    keywords: "beleška napomena skuvao istorija",
+  },
+  {
+    id: "deljenje",
+    icon: "share",
+    title: "Deljenje i štampanje",
+    steps: [
+      "„Podeli” na receptu šalje link preko Vibera, WhatsApp-a ili poruke. Na računaru kopira link.",
+      "Link otvara isti recept kod člana porodice koji ima nalog.",
+      "Na računaru „Štampaj” daje jednu čistu stranu sa sastojcima i koracima.",
+    ],
+    keywords: "podeli pošalji link viber whatsapp štampa papir",
+  },
+  {
+    id: "slova",
+    icon: "textSize",
+    title: "Veličina slova",
+    steps: [
+      "Otvorite „Nalog” (na računaru krug sa inicijalima gore desno).",
+      "U „Veličina slova” izaberite „Normalna”, „Veća” ili „Najveća”.",
+      "Izbor važi samo na tom uređaju.",
+    ],
+    keywords: "slova veća sitno ne vidim",
+    screen: { kind: "account" },
+  },
+  {
+    id: "pocetni-ekran",
+    icon: "leaf",
+    title: "Na početni ekran telefona",
+    steps: [
+      "Android (Chrome): meni ⋮ gore desno → „Dodaj na početni ekran” → „Dodaj”.",
+      "iPhone (Safari): dugme za deljenje (kvadrat sa strelicom) → „Dodaj na početni ekran” → „Dodaj”.",
+      "Aplikacija se zatim otvara preko ikonice lista, kao prava aplikacija.",
+    ],
+    keywords: "ikonica instaliraj aplikacija telefon prečica",
+  },
+  {
+    id: "nova-verzija",
+    icon: "refresh",
+    title: "Nova verzija aplikacije",
+    steps: [
+      "Kad stigne nova verzija, pri dnu ekrana se pojavi „Nova verzija je dostupna”.",
+      "Dodirnite „Osveži”. Ostajete prijavljeni.",
+      "Posle osvežavanja „Šta je novo” ukratko pokazuje novine.",
+    ],
+    keywords: "ažuriranje osveži novo",
+  },
+  {
+    id: "administracija",
+    icon: "shield",
+    title: "Za administratora: novi članovi",
+    steps: [
+      "Novi član posle registracije čeka odobrenje. Broj članova koji čekaju vidi se kod „Nalog”.",
+      "Otvorite „Nalog” → „Administracija” → „Članovi” i dodirnite „Odobri”.",
+      "„Onemogući” zatvara pristup, a „Aktiviraj” ga vraća.",
+      "U „Kategorije” i „Sastojci” uređujete katalog.",
+    ],
+    keywords: "odobri član nalog admin kategorije sastojci",
+    screen: { kind: "admin" },
+    adminOnly: true,
+  },
+]

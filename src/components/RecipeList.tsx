@@ -9,6 +9,7 @@ import FilterSheet, { activeFilterCount, NO_FILTERS, type Filters } from "./Filt
 import Icon from "./Icon"
 import { RecipeGridSkeleton } from "./LoadingSkeleton"
 import RecipeCard from "./RecipeCard"
+import Tip from "./Tip"
 
 const PAGE = 24
 
@@ -121,6 +122,12 @@ export default function RecipeList({
             Iznenadi me
           </button>
         </div>
+      )}
+      {!favoritesOnly && (
+        <Tip id="help">
+          uputstvo za sve u aplikaciji je pod „Nalog” (na računaru krug sa inicijalima gore desno) → „Pomoć i
+          uputstvo”.
+        </Tip>
       )}
       <form className="list-search" role="search" onSubmit={(event) => event.preventDefault()}>
         <label className="search-field">

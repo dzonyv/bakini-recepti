@@ -28,6 +28,7 @@ export default function AccountMenu({
   pending = 0,
   onAdmin,
   onAccount,
+  onHelp,
 }: {
   name: string
 
@@ -41,6 +42,8 @@ export default function AccountMenu({
 
   /** Opens the account page with the text size setting. */
   onAccount: () => void
+
+  onHelp: () => void
 }) {
   const clerk = useClerk()
 
@@ -117,6 +120,17 @@ export default function AccountMenu({
           >
             <Icon name="textSize" size={22} />
             Veličina slova
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false)
+              onHelp()
+            }}
+          >
+            <Icon name="help" size={22} />
+            Pomoć i uputstvo
           </button>
           {isAdmin && (
             <button
