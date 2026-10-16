@@ -1,3 +1,4 @@
+import { srRS } from "@clerk/localizations"
 import { act, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { getFunctionName } from "convex/server"
@@ -1014,5 +1015,14 @@ describe("Serbian Latin localization", () => {
   it("transliterates Cyrillic, including two-letter sounds", () => {
     expect(toLatin("Копирај љубав, њива, џем")).toBe("Kopiraj ljubav, njiva, džem")
     expect(JSON.stringify(srLatin)).not.toMatch(/[Ѐ-ӿ]/)
+  })
+
+  it("fills the sign-in strings Clerk leaves in English and keeps its own translations", () => {
+    expect(srLatin.formFieldInputPlaceholder__emailAddress).toBe("Unesite e-mail adresu")
+    expect(srLatin.signIn?.protectCheck?.title).toBe("Provera zahteva")
+    expect(srLatin.reverification?.password?.subtitle).toBe("Unesite trenutnu lozinku da biste nastavili.")
+    expect(srLatin.reverification?.alternativeMethods?.blockButton__emailCode).toContain("{{identifier}}")
+    // Present in Clerk's sr-RS, so untouched (only transliterated).
+    expect(srLatin.signIn?.start?.title).toBe(toLatin(String(srRS.signIn?.start?.title)))
   })
 })

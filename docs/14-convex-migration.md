@@ -135,8 +135,10 @@ domen; na prijavi se vidi oznaka „Development mode”).
 `vercel.json` određuje build: Vercel instalira zavisnosti sa pnpm 11, a `npx convex deploy`
 objavljuje Convex funkcije i šemu na produkciju, pa pokreće `pnpm build` sa `VITE_CONVEX_URL`
 produkcije. Grade se samo produkcijski deploy-i (`main`); preview build-ovi se preskaču jer bi
-inače menjali produkcijsku Convex bazu. Ista datoteka postavlja bezbednosna zaglavlja; CSP je
-za sada `Report-Only` (greške se vide u konzoli browsera) dok se ne potvrdi da ništa ne blokira.
+inače menjali produkcijsku Convex bazu. Ista datoteka postavlja bezbednosna zaglavlja, uključujući
+obavezni Content-Security-Policy (Clerk dev instanca i njena zaštita od botova, Cloudflare
+Turnstile, Convex HTTP/WebSocket, Google Fonts). Nova spoljna adresa (npr. Clerk na sopstvenom
+domenu) mora se dodati u CSP, inače je browser blokira; prekršaji se vide u konzoli browsera.
 
 Jednom, ručno:
 
@@ -160,7 +162,7 @@ Jednom, ručno:
 
 | Faza | Procena |
 |---|---|
-| Sopstveni domen: Clerk produkcijska instanca, DNS, povezivanje postojećih naloga po potvrđenom e-mailu, CSP bez `Report-Only` | pola dana |
+| Sopstveni domen: Clerk produkcijska instanca, DNS, povezivanje postojećih naloga po potvrđenom e-mailu, Clerk domen u CSP-u | pola dana |
 | Zakazani izvoz podataka (backup) | pola dana |
 
 Uklanjanje Spring Boot backend-a sa `main` grane i prelazak `AGENTS.md`, CI-ja i dokumentacije
