@@ -31,6 +31,7 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
+- „Moj dnevnik” na receptu (vidi ga samo autor): „Skuvao/la sam danas” beleži kuvanje („Skuvano 3 puta, poslednji put 12. okt. 2026.”, sa uklanjanjem pogrešnog zapisa), a „Moja beleška” čuva ličnu napomenu uz recept.
 - Kuhinja: stavka „Ostava” u navigaciji postaje „Kuhinja” sa tri kartice: Spisak, Jelovnik i Ostava.
 - Spisak za kupovinu (lični): „Na spisak za kupovinu” na receptu dodaje sastojke za izabrani broj porcija. Preskače ono što je u ostavi, a isti sastojak sa istom jedinicom spaja u jedan red („za: Prebranac, Sarma”). Stavke se mogu upisati i ručno, štiklirati i obrisati („Obriši kupljeno”).
 - Nedeljni jelovnik (lični): recepti po danima od ponedeljka do nedelje, sa prelaskom na prethodnu i sledeću nedelju. Recept se dodaje sa recepta („U jelovnik”, izbor dana) ili iz jelovnika (pretraga), a „Sve na spisak za kupovinu” prebacuje sastojke cele nedelje na spisak.

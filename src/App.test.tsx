@@ -1044,6 +1044,69 @@ describe("recipe photos", () => {
   })
 })
 
+describe("recipe journal", () => {
+  beforeEach(() => {
+    results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }
+    results["recipes:get:r1"] = {
+      ...summary,
+      description: null,
+      ownerName: "Bakina kuhinja",
+      canEdit: false,
+      version: 0,
+      ingredients: [],
+      steps: [{ position: 1, instruction: "Skuvati." }],
+    }
+    window.history.replaceState(null, "", "/#/recept/r1")
+  })
+
+  it("shows the member's own history and records a new cooking", async () => {
+    results["journal:forRecipe"] = {
+      cooked: [
+        { id: "c2", at: new Date(2026, 9, 12, 18).getTime() },
+        { id: "c1", at: new Date(2026, 9, 1, 18).getTime() },
+      ],
+      note: "",
+    }
+    const mark = vi.fn(() => Promise.resolve("c3"))
+    const remove = vi.fn(() => Promise.resolve())
+    mutations["journal:markCooked"] = mark
+    mutations["journal:removeCooked"] = remove
+    const user = userEvent.setup()
+    render(<SignedInApp />)
+
+    const journal = screen.getByRole("region", { name: "Moj dnevnik" })
+    expect(journal).toHaveTextContent("Ovo vidite samo vi.")
+    expect(journal).toHaveTextContent("Skuvano 2 puta, poslednji put 12. okt. 2026.")
+
+    await user.click(within(journal).getByRole("button", { name: "Skuvao/la sam danas" }))
+    expect(mark).toHaveBeenCalledWith({ recipeId: "r1" })
+    expect(await within(journal).findByText("Zabeleženo. Prijatno!")).toBeInTheDocument()
+
+    await user.click(within(journal).getByRole("button", { name: "Ukloni zapis od 1. okt. 2026." }))
+    expect(remove).toHaveBeenCalledWith({ id: "c1" })
+  })
+
+  it("saves a private note only after it changes", async () => {
+    results["journal:forRecipe"] = { cooked: [], note: "Manje soli." }
+    const save = vi.fn(() => Promise.resolve())
+    mutations["journal:saveNote"] = save
+    const user = userEvent.setup()
+    render(<SignedInApp />)
+
+    const journal = screen.getByRole("region", { name: "Moj dnevnik" })
+    expect(journal).toHaveTextContent("Još niste zabeležili da ste ovo skuvali.")
+    const field = within(journal).getByLabelText("Moja beleška")
+    expect(field).toHaveValue("Manje soli.")
+    expect(within(journal).queryByRole("button", { name: "Sačuvaj belešku" })).not.toBeInTheDocument()
+
+    await user.type(field, " Duže peći.")
+    await user.click(within(journal).getByRole("button", { name: "Sačuvaj belešku" }))
+
+    expect(save).toHaveBeenCalledWith({ recipeId: "r1", text: "Manje soli. Duže peći." })
+    expect(await within(journal).findByText("Beleška je sačuvana.")).toBeInTheDocument()
+  })
+})
+
 describe("kitchen", () => {
   beforeEach(() => {
     results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }

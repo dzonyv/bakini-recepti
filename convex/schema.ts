@@ -103,6 +103,24 @@ export default defineSchema({
     .index("by_user_day", ["userId", "day"])
     .index("by_recipe", ["recipeId"]),
 
+  // "Skuvao/la sam": one row each time a member cooked a recipe. Private to the member.
+  cooked: defineTable({
+    userId: v.id("users"),
+    recipeId: v.id("recipes"),
+    at: v.number(),
+  })
+    .index("by_user_recipe_at", ["userId", "recipeId", "at"])
+    .index("by_recipe", ["recipeId"]),
+
+  // A member's own note on a recipe ("manje soli, duže peći"); one per member and recipe.
+  recipeNotes: defineTable({
+    userId: v.id("users"),
+    recipeId: v.id("recipes"),
+    text: v.string(),
+  })
+    .index("by_user_recipe", ["userId", "recipeId"])
+    .index("by_recipe", ["recipeId"]),
+
   // One row per member and favorite recipe; favorites are private to each member.
   favorites: defineTable({
     userId: v.id("users"),

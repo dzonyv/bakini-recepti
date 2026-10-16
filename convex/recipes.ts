@@ -276,6 +276,14 @@ export const remove = mutation({
       .withIndex("by_recipe", (q) => q.eq("recipeId", args.id))
       .collect()
     for (const entry of planned) await ctx.db.delete(entry._id)
+    // And every member's cooking history and notes for it.
+    for (const table of ["cooked", "recipeNotes"] as const) {
+      const rows = await ctx.db
+        .query(table)
+        .withIndex("by_recipe", (q) => q.eq("recipeId", args.id))
+        .collect()
+      for (const row of rows) await ctx.db.delete(row._id)
+    }
     if (current.imageId) await ctx.storage.delete(current.imageId)
     await ctx.db.delete(args.id)
   },

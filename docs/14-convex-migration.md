@@ -56,6 +56,9 @@ fotografije recepata, ostava sa predlozima i **AI nacrt recepta iz diktata**. Os
   ostavu i spaja isti sastojak sa istom jedinicom dok nije kupljen (`convex/lib/shopping.ts`).
   Jelovnik (`convex/mealPlan.ts`, tabela `mealPlan`) ima jedan red po receptu i danu
   (`YYYY-MM-DD`, najviše 6 recepata dnevno); brisanje recepta ga uklanja iz svih jelovnika.
+- Dnevnik recepta (`convex/journal.ts`, tabele `cooked` i `recipeNotes`) je privatan: svaki
+  zapis „Skuvao/la sam” i jedna beleška po članu i receptu (do 2000 znakova; prazna beleška se
+  briše). Brisanje recepta briše i dnevnike svih članova za njega.
 - AI nacrt (`convex/aiDrafts.ts`, `convex/lib/aiDraft.ts`): član diktira ili kuca ceo recept,
   Convex akcija ga šalje OpenRouter-u i vraća nacrt koji popunjava formu na proveru; ništa se ne
   čuva bez klika na „Sačuvaj”. Tekst koji ne pominje nijedan sastojak iz kataloga ne stiže do
