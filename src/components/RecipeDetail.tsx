@@ -9,6 +9,7 @@ import useWakeLock, { offerKeepScreenOn } from "../lib/useWakeLock"
 import Icon from "./Icon"
 import { difficultyLabels } from "./RecipeCard"
 import RecipeImage from "./RecipeImage"
+import RecipeJournal from "./RecipeJournal"
 import { StepText } from "./Timers"
 import { useConfirm } from "./ConfirmDialog"
 import DayPicker from "./DayPicker"
@@ -357,6 +358,8 @@ export default function RecipeDetail({
               ))}
             </ol>
             <p className="muted tick-hint">Dodirnite sastojak ili korak da ga označite kao završen.</p>
+
+            <RecipeJournal recipeId={recipe.id} />
 
             {planning && <DayPicker title="U jelovnik za…" onPick={(day) => void plan(day)} onClose={closePlanning} />}
 
