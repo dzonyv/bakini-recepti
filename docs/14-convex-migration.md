@@ -126,11 +126,42 @@ Nalozi i ključevi su tvoji; ništa od ovoga ne ide u git (`.env.local` je ignor
 - `convex/_generated/` je commit-ovan (Convex preporuka), pa testovi i typecheck rade i bez
   povezanog projekta.
 
+## Objavljivanje (Vercel + Convex prod, Clerk dev instanca)
+
+Prva faza objavljivanja, dok porodica testira: aplikacija je na `*.vercel.app`, Convex koristi
+produkcijsku deployment, a Clerk ostaje razvojna instanca (Clerk produkcija traži sopstveni
+domen; na prijavi se vidi oznaka „Development mode”).
+
+`vercel.json` određuje build: Vercel instalira zavisnosti sa pnpm 11, a `npx convex deploy`
+objavljuje Convex funkcije i šemu na produkciju, pa pokreće `pnpm build` sa `VITE_CONVEX_URL`
+produkcije. Grade se samo produkcijski deploy-i (`main`); preview build-ovi se preskaču jer bi
+inače menjali produkcijsku Convex bazu. Ista datoteka postavlja bezbednosna zaglavlja; CSP je
+za sada `Report-Only` (greške se vide u konzoli browsera) dok se ne potvrdi da ništa ne blokira.
+
+Jednom, ručno:
+
+1. Convex dashboard → projekat → Production → Settings → Generate Production Deploy Key.
+2. Vrednosti na Convex produkciji (iste kao na dev deployment-u, ključ nikad u repozitorijum):
+
+   ```bash
+   npx convex env set --prod CLERK_JWT_ISSUER_DOMAIN https://<frontend-api>.clerk.accounts.dev
+   npx convex env set --prod ADMIN_EMAIL <administrator e-mail>
+   npx convex env set --prod OPENROUTER_API_KEY <ključ>
+   ```
+
+3. Vercel → Add New Project → GitHub repozitorijum; Environment Variables (Production):
+   `CONVEX_DEPLOY_KEY` (iz koraka 1) i `VITE_CLERK_PUBLISHABLE_KEY` (`pk_test_…`, isti kao lokalno).
+   Ostalo (install, build, izlazni folder) čita se iz `vercel.json`.
+4. Posle prvog deploy-a, katalog kategorija i sastojaka (i demo recepti):
+   `npx convex run --prod seed:run`.
+5. Prvi se prijavljuje administrator (`ADMIN_EMAIL`), pa odobrava ostale članove.
+
 ## Preostale faze (predlog, nije implementirano)
 
 | Faza | Procena |
 |---|---|
-| Produkcija: Convex prod, Clerk prod sa domenom, Vercel, backup izvoz | 1–2 dana |
+| Sopstveni domen: Clerk produkcijska instanca, DNS, povezivanje postojećih naloga po potvrđenom e-mailu, CSP bez `Report-Only` | pola dana |
+| Zakazani izvoz podataka (backup) | pola dana |
 
 Uklanjanje Spring Boot backend-a sa `main` grane i prelazak `AGENTS.md`, CI-ja i dokumentacije
 na Clerk + Convex je završeno.
