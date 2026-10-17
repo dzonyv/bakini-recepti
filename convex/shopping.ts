@@ -2,6 +2,7 @@ import { v } from "convex/values"
 
 import { mutation, query } from "./_generated/server"
 import { fail, requireUser } from "./lib/access"
+import { MAX_SERVINGS, roundQuantity } from "./lib/quantity"
 import { addRecipeToShopping, MAX_ITEMS, shoppingItemsOf } from "./lib/shopping"
 
 const MAX_NAME = 100
@@ -9,8 +10,6 @@ const MAX_NAME = 100
 const MAX_UNIT = 20
 
 const MAX_QUANTITY = 100000
-
-const MAX_SERVINGS = 99
 
 /** The caller's shopping list: lines still to buy first, in the order they were added. */
 export const list = query({
@@ -55,7 +54,7 @@ export const add = mutation({
     return await ctx.db.insert("shoppingItems", {
       userId: user._id,
       name,
-      quantity,
+      quantity: quantity === null ? null : roundQuantity(quantity),
       unit,
       recipes: [],
       checked: false,

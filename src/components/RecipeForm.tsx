@@ -1,4 +1,4 @@
-import { useConvex, useMutation, useQuery } from "convex/react"
+import { useMutation, useQuery } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
 import { ConvexError } from "convex/values"
 import { useEffect, useRef, useState, type FormEvent } from "react"
@@ -7,6 +7,7 @@ import { api } from "../../convex/_generated/api"
 import type { Id } from "../../convex/_generated/dataModel"
 import { normalize } from "../../convex/lib/normalize"
 import { convexErrorMessage } from "../lib/errors"
+import { MAX_SERVINGS } from "../lib/servings"
 import { prepareImage } from "../lib/prepareImage"
 import { appendTranscript } from "../lib/useSpeechRecognition"
 import Icon from "./Icon"
@@ -104,8 +105,6 @@ export default function RecipeForm({
 
   const removeRecipeImage = useMutation(api.images.removeRecipeImage)
 
-  const convex = useConvex()
-
   const confirm = useConfirm()
 
   const [imageFile, setImageFile] = useState<File>()
@@ -118,6 +117,10 @@ export default function RecipeForm({
 
   // Set once the recipe text is saved; a later image failure then retries without duplicating it.
   const [savedId, setSavedId] = useState<Id<"recipes">>()
+
+  // The version this form wrote. A retry builds on it, so an edit made meanwhile in another tab
+  // is reported as a conflict instead of being overwritten.
+  const [savedVersion, setSavedVersion] = useState(0)
 
   useEffect(() => {
     if (!imageFile) {
@@ -316,16 +319,19 @@ export default function RecipeForm({
       let id = savedId
 
       if (id) {
-        // Retrying after an image failure: save later edits on top of the current version.
-        const current = await convex.query(api.recipes.get, { id })
+        // Retrying after an image failure: save later edits on top of the version this form wrote.
+        await update({ id, version: savedVersion, recipe })
 
-        await update({ id, version: current.version, recipe })
+        setSavedVersion(savedVersion + 1)
       } else {
         id = initial
           ? await update({ id: initial.id, version: initial.version, recipe })
           : await create({ recipe })
 
         setSavedId(id)
+
+        // A new recipe starts at version 0; an update raises the version by one.
+        setSavedVersion(initial ? initial.version + 1 : 0)
       }
 
       try {
@@ -465,15 +471,15 @@ export default function RecipeForm({
                   type="number"
                   inputMode="numeric"
                   min={1}
-                  max={1000}
+                  max={MAX_SERVINGS}
                   value={form.servings}
                   onChange={(e) => field("servings", e.target.value)}
                 />
                 <button
                   type="button"
                   aria-label="Jedna porcija više"
-                  disabled={Number(form.servings) >= 1000}
-                  onClick={() => field("servings", String(Math.min(1000, (Number(form.servings) || 0) + 1)))}
+                  disabled={Number(form.servings) >= MAX_SERVINGS}
+                  onClick={() => field("servings", String(Math.min(MAX_SERVINGS, (Number(form.servings) || 0) + 1)))}
                 >
                   <Icon name="plus" size={22} />
                 </button>

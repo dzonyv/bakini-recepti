@@ -69,6 +69,29 @@ describe("recipes", () => {
     expect(await errorCode(t.query(api.recipes.list, { limit: 0 }))).toBe("VALIDATION_FAILED")
   })
 
+  it("pages past a hundred results with an offset, in every sort order", async () => {
+    const base = await seededWithMember()
+    await base.run(async (ctx) => {
+      const { _id, _creationTime, ...recipe } = (await ctx.db.query("recipes").first())!
+      for (let index = 0; index < 130; index++)
+        await ctx.db.insert("recipes", { ...recipe, title: `Kopija ${String(index).padStart(3, "0")}`, prepTimeMinutes: index + 1 })
+    })
+    const t = base.withIdentity(member)
+
+    for (const sort of ["newest", "title", "quickest"] as const) {
+      const seen: string[] = []
+      for (let offset = 0; ; offset += 24) {
+        const page = await t.query(api.recipes.list, { sort, limit: 24, offset })
+        seen.push(...page.items.map((item) => item.id))
+        if (!page.hasMore) break
+      }
+      expect(seen).toHaveLength(133)
+      expect(new Set(seen).size).toBe(133)
+    }
+    expect(await errorCode(t.query(api.recipes.list, { offset: -1 }))).toBe("VALIDATION_FAILED")
+    expect(await errorCode(t.query(api.recipes.list, { offset: 1.5 }))).toBe("VALIDATION_FAILED")
+  })
+
   it("returns a full detail and treats unknown ids as not found", async () => {
     const t = (await seededWithMember()).withIdentity(member)
     const [first] = (await t.query(api.recipes.list, { q: "prebranac" })).items

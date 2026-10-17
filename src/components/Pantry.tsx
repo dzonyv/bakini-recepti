@@ -5,6 +5,7 @@ import { api } from "../../convex/_generated/api"
 import type { Id } from "../../convex/_generated/dataModel"
 import { normalize } from "../../convex/lib/normalize"
 import { convexErrorMessage } from "../lib/errors"
+import usePages from "../lib/usePages"
 import Icon from "./Icon"
 import RecipeImage from "./RecipeImage"
 import { useConfirm } from "./ConfirmDialog"
@@ -18,9 +19,9 @@ export default function Pantry({ onOpen }: { onOpen: (id: string) => void }) {
 
   const items = useQuery(api.pantry.list)
 
-  const [limit, setLimit] = useState(PAGE)
+  const [pages, setPages] = useState(1)
 
-  const suggestions = useQuery(api.pantry.suggestions, { limit })
+  const suggestions = usePages(api.pantry.suggestions, {}, PAGE, pages, (item) => item.recipeId)
 
   const setItem = useMutation(api.pantry.set)
 
@@ -193,7 +194,7 @@ export default function Pantry({ onOpen }: { onOpen: (id: string) => void }) {
           </div>
           {suggestions.hasMore && (
             <div className="pagination">
-              <button type="button" onClick={() => setLimit((value) => value + PAGE)}>
+              <button type="button" onClick={() => setPages((value) => value + 1)}>
                 Još predloga
               </button>
             </div>

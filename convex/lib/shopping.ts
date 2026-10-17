@@ -1,20 +1,13 @@
 import type { Doc, Id } from "../_generated/dataModel"
 import type { MutationCtx } from "../_generated/server"
 import { fail } from "./access"
+import { roundQuantity, scaleQuantity } from "./quantity"
 
 /** A shopping list never needs more lines than this. */
 export const MAX_ITEMS = 300
 
 /** Recipe titles remembered per line ("za: Prebranac, Sarma"). */
 const MAX_SOURCES = 5
-
-/** Same rounding as the recipe screen: whole numbers from 100, one decimal from 10, else two. */
-export function scaleQuantity(quantity: number, servings: number, target: number) {
-  if (servings <= 0 || target === servings) return quantity
-  const value = (quantity * target) / servings
-  const digits = value >= 100 ? 0 : value >= 10 ? 1 : 2
-  return Number(value.toFixed(digits))
-}
 
 function sameUnit(left: string | null, right: string | null) {
   return (left ?? "").trim().toLowerCase() === (right ?? "").trim().toLowerCase()
@@ -65,7 +58,7 @@ export async function addRecipeToShopping(
     if (existing) {
       const merged = {
         quantity:
-          existing.quantity === null ? quantity : quantity === null ? existing.quantity : Number((existing.quantity + quantity).toFixed(2)),
+          existing.quantity === null ? quantity : quantity === null ? existing.quantity : roundQuantity(existing.quantity + quantity),
         recipes: existing.recipes.includes(recipe.title)
           ? existing.recipes
           : [...existing.recipes, recipe.title].slice(-MAX_SOURCES),

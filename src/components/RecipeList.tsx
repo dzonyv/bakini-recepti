@@ -5,6 +5,7 @@ import { api } from "../../convex/_generated/api"
 import type { Id } from "../../convex/_generated/dataModel"
 import { convexErrorMessage } from "../lib/errors"
 import { visitBaseline } from "../lib/lastVisit"
+import usePages from "../lib/usePages"
 import FilterSheet, { activeFilterCount, NO_FILTERS, type Filters } from "./FilterSheet"
 import Icon from "./Icon"
 import { RecipeGridSkeleton } from "./LoadingSkeleton"
@@ -39,7 +40,7 @@ export default function RecipeList({
 
   const [filtersOpen, setFiltersOpen] = useState(false)
 
-  const [limit, setLimit] = useState(PAGE)
+  const [pages, setPages] = useState(1)
 
   const [busy, setBusy] = useState<string[]>([])
 
@@ -59,15 +60,20 @@ export default function RecipeList({
 
   const setFavorite = useMutation(api.favorites.set)
 
-  const result = useQuery(api.recipes.list, {
-    q: q || undefined,
-    categorySlug: category || undefined,
-    difficulty: filters.difficulty || undefined,
-    maxPrepTime: filters.maxPrepTime || undefined,
-    favoritesOnly: favoritesOnly || undefined,
-    sort: filters.sort,
-    limit,
-  })
+  const result = usePages(
+    api.recipes.list,
+    {
+      q: q || undefined,
+      categorySlug: category || undefined,
+      difficulty: filters.difficulty || undefined,
+      maxPrepTime: filters.maxPrepTime || undefined,
+      favoritesOnly: favoritesOnly || undefined,
+      sort: filters.sort,
+    },
+    PAGE,
+    pages,
+    (recipe) => recipe.id,
+  )
 
   const activeFilters = activeFilterCount(filters)
 
@@ -138,7 +144,7 @@ export default function RecipeList({
             value={text}
             onChange={(event) => {
               setText(event.target.value)
-              setLimit(PAGE)
+              setPages(1)
             }}
             placeholder="Recept ili sastojak…"
             maxLength={100}
@@ -163,7 +169,7 @@ export default function RecipeList({
           aria-pressed={category === ""}
           onClick={() => {
             setCategory("")
-            setLimit(PAGE)
+            setPages(1)
           }}
         >
           Sve
@@ -176,7 +182,7 @@ export default function RecipeList({
             aria-pressed={category === item.slug}
             onClick={() => {
               setCategory(item.slug)
-              setLimit(PAGE)
+              setPages(1)
             }}
           >
             {item.name}
@@ -189,7 +195,7 @@ export default function RecipeList({
           onClose={closeFilters}
           onApply={(next) => {
             setFilters(next)
-            setLimit(PAGE)
+            setPages(1)
             setFiltersOpen(false)
           }}
         />
@@ -231,7 +237,7 @@ export default function RecipeList({
             <div className="pagination">
               <button
                 type="button"
-                onClick={() => setLimit((value) => value + PAGE)}
+                onClick={() => setPages((value) => value + 1)}
               >
                 Učitaj još
               </button>

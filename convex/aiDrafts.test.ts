@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { api, internal } from "./_generated/api"
 import { extractJson, modelList } from "./aiDrafts"
 import type { Id } from "./_generated/dataModel"
-import { checkTranscript, mapDraft, matchCategory, type DraftCatalog } from "./lib/aiDraft"
+import { checkTranscript, mapDraft, matchCategory, mentions, type DraftCatalog } from "./lib/aiDraft"
 import schema from "./schema"
 import { modules } from "./test.setup"
 
@@ -77,6 +77,31 @@ describe("draft mapping", () => {
     expect(draft.ingredients.map((item) => item.name)).toEqual(["Pasulj", "Crni luk"])
     expect(draft.warnings).toContain("Sastojak „Nepostojeći sastojak” nije pronađen u katalogu.")
     expect(draft.unknownFields).toEqual([])
+  })
+
+  it("drops every ingredient the dictation never mentions and says so", () => {
+    const draft = mapDraft(
+      {
+        ...goodDraft,
+        ingredients: [
+          { name: "Pasulj", quantity: 500, unit: "g", note: null },
+          { name: "Šećer", quantity: 1, unit: "kašika", note: null },
+        ],
+      },
+      TRANSCRIPT,
+      catalog,
+    )
+
+    expect(draft.ingredients.map((item) => item.name)).toEqual(["Pasulj"])
+    expect(draft.warnings).toContain("Sastojak „Šećer” nije pomenut u diktatu, pa nije unet.")
+  })
+
+  it("recognizes an ingredient in another grammatical case without loose matches", () => {
+    expect(mentions("dodati dva jaja i malo mleka", "Jaje")).toBe(true)
+    expect(mentions("dodati dva jaja i malo mleka", "Mleko")).toBe(true)
+    expect(mentions("dodati malo secera", "Šećer")).toBe(true)
+    expect(mentions("seceno povrce", "Šećer")).toBe(false)
+    expect(mentions("dodati so", "Pasulj")).toBe(false)
   })
 
   it("recognizes a category from its name or a near form, but never guesses", () => {
@@ -301,6 +326,51 @@ describe("createDraft action", () => {
     vi.stubEnv("OPENROUTER_API_KEY", "")
     expect(await code(ask())).toBe("AI_UNAVAILABLE")
     expect(await t.run((ctx) => ctx.db.query("aiUsage").collect())).toHaveLength(used)
+  })
+
+  it("times out a reply whose body stalls after the headers", async () => {
+    const t = await setup()
+    vi.spyOn(console, "warn").mockImplementation(() => {})
+    // Headers arrive at once; the body sends one chunk and then nothing.
+    const stalled = () =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode('{"choices":'))
+          },
+        }),
+      )
+    const fetchMock = vi.fn(() => Promise.resolve(stalled()))
+    vi.stubGlobal("fetch", fetchMock)
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] })
+    try {
+      const result = code(t.withIdentity(mira).action(api.aiDrafts.createDraft, { transcript: TRANSCRIPT }))
+      for (let attempt = 0; attempt < 2; attempt++) {
+        await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(attempt + 1))
+        await vi.advanceTimersByTimeAsync(45_000)
+      }
+      expect(await result).toBe("AI_TIMEOUT")
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("reports a reply body that breaks while reading as unavailable", async () => {
+    const t = await setup()
+    vi.spyOn(console, "warn").mockImplementation(() => {})
+    const broken = () =>
+      new Response(
+        new ReadableStream({
+          pull(controller) {
+            controller.error(new TypeError("connection reset"))
+          },
+        }),
+      )
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(broken())))
+
+    expect(await code(t.withIdentity(mira).action(api.aiDrafts.createDraft, { transcript: TRANSCRIPT }))).toBe(
+      "AI_UNAVAILABLE",
+    )
   })
 
   it("requires an approved account", async () => {

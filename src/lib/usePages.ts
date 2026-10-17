@@ -1,0 +1,88 @@
+import { useQueries } from "convex/react"
+import type { FunctionArgs, FunctionReference, FunctionReturnType } from "convex/server"
+import { useMemo, useRef } from "react"
+
+/** A query that returns one page of results after skipping `offset` of them. */
+type PagedQuery = FunctionReference<
+  "query",
+  "public",
+  {
+    offset?: number
+
+    limit?: number
+  },
+  {
+    items: unknown[]
+
+    hasMore: boolean
+  }
+>
+
+type Item<Query extends PagedQuery> = FunctionReturnType<Query>["items"][number]
+
+/**
+ * Loads `pages` pages of `pageSize` results, each as its own live query, and joins them. The
+ * server caps one request at 100 results, so "Učitaj još" adds a page instead of a larger
+ * limit. Returns undefined until the first page arrives; an item that moved to a later page
+ * while the list changed is shown once.
+ */
+export default function usePages<Query extends PagedQuery>(
+  query: Query,
+  args: Omit<FunctionArgs<Query>, "offset" | "limit">,
+  pageSize: number,
+  pages: number,
+  key: (item: Item<Query>) => string,
+):
+  | {
+      items: Item<Query>[]
+
+      hasMore: boolean
+    }
+  | undefined {
+  // useQueries resubscribes whenever its object changes, so it changes only with the request.
+  const argsKey = JSON.stringify(args)
+  const latestArgs = useRef(args)
+  latestArgs.current = args
+
+  const requests = useMemo(() => {
+    const result: Record<
+      string,
+      {
+        query: Query
+
+        args: FunctionArgs<Query>
+      }
+    > = {}
+    for (let page = 0; page < pages; page++)
+      result[page] = {
+        query,
+        args: { ...latestArgs.current, offset: page * pageSize, limit: pageSize } as FunctionArgs<Query>,
+      }
+    return result
+    // argsKey stands for the arguments' content; their object is new on every render.
+  }, [query, argsKey, pageSize, pages])
+
+  const results = useQueries(requests)
+
+  const loaded: FunctionReturnType<Query>[] = []
+  for (let page = 0; page < pages; page++) {
+    const result = results[page] as FunctionReturnType<Query> | Error | undefined
+    // Same as useQuery: a failed page reaches the nearest error boundary.
+    if (result instanceof Error) throw result
+    if (result === undefined) break
+    loaded.push(result)
+  }
+  if (loaded.length === 0) return undefined
+
+  const seen = new Set<string>()
+  const items: Item<Query>[] = []
+  for (const page of loaded)
+    for (const item of page.items as Item<Query>[]) {
+      const id = key(item)
+      if (seen.has(id)) continue
+      seen.add(id)
+      items.push(item)
+    }
+  // While a later page is still loading, its button stays hidden.
+  return { items, hasMore: loaded.length === pages && loaded[pages - 1].hasMore }
+}

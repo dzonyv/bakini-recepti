@@ -40,6 +40,8 @@ export default function RecipeJournal({ recipeId }: { recipeId: string }) {
 
   const [showAll, setShowAll] = useState(false)
 
+  const [savingNote, setSavingNote] = useState(false)
+
   async function run(action: () => Promise<unknown>, done?: string) {
     setError("")
     setStatus("")
@@ -117,12 +119,16 @@ export default function RecipeJournal({ recipeId }: { recipeId: string }) {
         <button
           type="button"
           className="primary"
-          onClick={() =>
+          disabled={savingNote}
+          onClick={() => {
+            const sent = draft
+            setSavingNote(true)
             void run(async () => {
-              await saveNote({ recipeId: id, text: draft })
-              setDraft(undefined)
-            }, "Beleška je sačuvana.")
-          }
+              await saveNote({ recipeId: id, text: sent })
+              // Text typed while saving stays in the field as an unsaved draft.
+              setDraft((current) => (current === sent ? undefined : current))
+            }, "Beleška je sačuvana.").finally(() => setSavingNote(false))
+          }}
         >
           Sačuvaj belešku
         </button>

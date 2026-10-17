@@ -76,6 +76,26 @@ describe("shopping list", () => {
     ])
   })
 
+  it("adds up small amounts without rounding them away", async () => {
+    const { t, recipe, ingredient } = await setup()
+    const as = t.withIdentity(mira)
+    const prebranac = recipe("Prebranac")
+    await t.run(async (ctx) =>
+      ctx.db.patch(prebranac._id, {
+        ingredients: [{ ingredientId: ingredient("so"), quantity: 0.001, unit: "kg", note: null }],
+      }),
+    )
+
+    await as.mutation(api.shopping.addRecipe, { recipeId: prebranac._id, servings: prebranac.servings })
+    await as.mutation(api.shopping.addRecipe, { recipeId: prebranac._id, servings: prebranac.servings })
+    expect((await as.query(api.shopping.list, {})).find((item) => item.name === "So")).toMatchObject({ quantity: 0.002 })
+
+    // Scaled down, a small amount keeps three decimals instead of becoming zero.
+    for (const item of await as.query(api.shopping.list, {})) await as.mutation(api.shopping.remove, { id: item.id })
+    await as.mutation(api.shopping.addRecipe, { recipeId: prebranac._id, servings: 1 })
+    expect((await as.query(api.shopping.list, {})).find((item) => item.name === "So")!.quantity).toBe(0.001)
+  })
+
   it("starts a new line once the old one is bought", async () => {
     const { t, recipe } = await setup()
     const as = t.withIdentity(mira)

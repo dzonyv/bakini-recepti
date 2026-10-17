@@ -4,13 +4,14 @@ import type { Doc, Id } from "../_generated/dataModel"
 import type { MutationCtx } from "../_generated/server"
 import { difficulty } from "../schema"
 import { fail } from "./access"
+import { hasAtMostThreeDecimals, MAX_SERVINGS, roundQuantity } from "./quantity"
 
-// Same limits as the Spring Boot version, so recipes move between them unchanged.
+// The Spring Boot limits, except servings: scaling and the shopping list stop at 99.
 export const LIMITS = {
   title: 160,
   description: 2000,
   prepTimeMinutes: 10080,
-  servings: 1000,
+  servings: MAX_SERVINGS,
   ingredients: 200,
   quantity: 9999999.999,
   unit: 32,
@@ -79,12 +80,12 @@ export async function cleanRecipeInput(ctx: MutationCtx, input: RecipeInput, cur
     if (
       quantity !== null &&
       (!Number.isFinite(quantity) || quantity <= 0 || quantity > LIMITS.quantity ||
-        Math.round(quantity * 1000) !== quantity * 1000)
+        !hasAtMostThreeDecimals(quantity))
     )
       fail("VALIDATION_FAILED", "Količina mora biti pozitivan broj sa najviše tri decimale.")
     ingredients.push({
       ingredientId: line.ingredientId as Id<"ingredients">,
-      quantity,
+      quantity: quantity === null ? null : roundQuantity(quantity),
       unit: text(line.unit, LIMITS.unit, "Jedinica"),
       note: text(line.note, LIMITS.note, "Napomena"),
     })
@@ -103,7 +104,11 @@ export async function cleanRecipeInput(ctx: MutationCtx, input: RecipeInput, cur
     description: text(input.description, LIMITS.description, "Opis"),
     categoryId: category._id,
     prepTimeMinutes: wholeNumber(input.prepTimeMinutes, LIMITS.prepTimeMinutes, "Vreme pripreme"),
-    servings: wholeNumber(input.servings, LIMITS.servings, "Broj porcija"),
+    // A recipe saved before the limit of 99 may keep its own number of servings.
+    servings:
+      current && input.servings === current.servings && current.servings > LIMITS.servings
+        ? current.servings
+        : wholeNumber(input.servings, LIMITS.servings, "Broj porcija"),
     difficulty: input.difficulty,
     imageUrl,
     ingredients,
