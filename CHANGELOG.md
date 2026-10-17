@@ -8,6 +8,7 @@ Semantic Versioning nakon prvog release-a.
 
 ### Changed
 
+- Tajmeri: isti tajmer iz koraka više ne može da se pokrene dvaput (dugme u koraku dok tajmer radi pokazuje preostalo vreme, a ponovni dodir istakne postojeći), istovremeno radi najviše 5 tajmera, a natpis je „Korak 7 · 40 minuta” sa nazivom recepta ispod. Na telefonu su tajmeri jedan panel preko cele širine iznad navigacije koji pokazuje tajmer koji prvi ističe, a „+ još” rasklapa ostale.
 - Na telefonu je naslov „BakiniRecepti” u zaglavlju centriran; kartice recepata pišu „4 porcije” umesto „4 porcija”.
 - Administracija → Članovi: sopstveni nalog je uvek na vrhu, ostali članovi su poređani od najnovije registracije, a onemogućeni nalozi su na dnu (umesto abecednog reda).
 - Forma recepta: pre kucanja prikazuje se 10 predloga sastojaka (ostali kroz pretragu) odmah ispod polja za pretragu. Administracija: bez ponovljenog naslova ispod kartica, a broj aktivnih administratora više ne dodiruje prvi red.

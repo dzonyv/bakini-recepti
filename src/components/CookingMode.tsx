@@ -104,7 +104,7 @@ export default function CookingMode({
               Korak {page} od {last}
             </h2>
             <p className="cooking-step pre-wrap">
-              <StepText text={steps[page - 1]} label={`${title}, korak ${page}`} />
+              <StepText text={steps[page - 1]} title={title} step={page} />
             </p>
           </>
         )}

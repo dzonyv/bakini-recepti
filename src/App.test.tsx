@@ -772,7 +772,7 @@ describe("surprise, new recipes and timers", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(31_000)
     })
-    expect(within(timers).getByRole("alert")).toHaveTextContent("Vreme je isteklo!")
+    expect(within(timers).getByRole("alert")).toHaveTextContent("Isteklo!")
     expect(vibrate).toHaveBeenCalled()
 
     await user.click(within(timers).getByRole("button", { name: /U redu/ }))
@@ -790,6 +790,47 @@ describe("surprise, new recipes and timers", () => {
     await user.click(screen.getByRole("button", { name: /Zaustavi tajmer/ }))
 
     expect(screen.queryByRole("timer")).not.toBeInTheDocument()
+  })
+
+  it("starts each duration once, shows its time left and folds the other timers away", async () => {
+    window.history.replaceState(null, "", "/#/recept/r1")
+    const user = userEvent.setup()
+    render(<SignedInApp />)
+
+    await user.click(screen.getByRole("button", { name: "Pokreni tajmer: 40 minuta" }))
+    const running = screen.getByRole("button", { name: "Tajmer 40 minuta već radi: 40:00" })
+    expect(screen.getByRole("list", { name: "Tajmeri" })).toHaveTextContent("Korak 1 · 40 minuta")
+
+    // The second timer ends first, so it is the one shown; the other waits behind a toggle.
+    await user.click(screen.getByRole("button", { name: "Pokreni tajmer: 30 sekundi" }))
+    const timers = screen.getByRole("list", { name: "Tajmeri" })
+    expect(within(timers).getAllByRole("listitem")).toHaveLength(1)
+    expect(timers).toHaveTextContent("Korak 1 · 30 sekundi")
+    expect(screen.getByRole("button", { name: "+ još 1 tajmer" })).toHaveAttribute("aria-expanded", "false")
+
+    // Asking for the hidden timer again starts nothing new: the panel unfolds and highlights it.
+    await user.click(running)
+    expect(within(timers).getAllByRole("listitem")).toHaveLength(2)
+    expect(within(timers).getAllByRole("listitem")[1]).toHaveClass("is-flashed")
+    expect(screen.getByRole("button", { name: "Prikaži samo prvi" })).toHaveAttribute("aria-expanded", "true")
+  })
+
+  it("runs at most five timers at once", async () => {
+    results["recipes:get:r1"] = {
+      ...detail,
+      steps: [{ position: 1, instruction: "Redom: 2 minuta, 3 minuta, 4 minuta, 5 minuta, 6 minuta i 7 minuta." }],
+    }
+    window.history.replaceState(null, "", "/#/recept/r1")
+    const user = userEvent.setup()
+    render(<SignedInApp />)
+
+    for (const minutes of [2, 3, 4, 5, 6, 7])
+      await user.click(screen.getByRole("button", { name: `Pokreni tajmer: ${minutes} minuta` }))
+
+    expect(screen.getByText(/Najviše 5 tajmera istovremeno/)).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Pokreni tajmer: 7 minuta" })).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "+ još 4 tajmera" }))
+    expect(screen.getAllByRole("timer")).toHaveLength(5)
   })
 
   it("prints the recipe", async () => {

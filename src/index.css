@@ -610,24 +610,38 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 /* Timers: durations in steps are buttons; running timers float above the bottom navigation. */
 .duration { display: inline-flex; align-items: center; gap: 4px; min-height: 0; padding: 1px 8px; margin: 0 1px; border: 1.5px solid #5b8c85; border-radius: 10px; background: #eef5f3; color: #2f5952; font: inherit; font-weight: 800; line-height: 1.4; vertical-align: baseline; }
 .duration:not(:disabled):hover { background: #dcebe7; }
-.timer-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.timers-floating { position: fixed; right: 16px; bottom: 20px; z-index: 16; width: min(320px, calc(100vw - 32px)); }
+.duration.is-running { background: #2f5952; border-color: #2f5952; color: #fff; }
+.duration.is-running:not(:disabled):hover { background: #26493f; }
+.duration-left { margin-left: 4px; padding-left: 6px; border-left: 1px solid rgba(255, 255, 255, .5); font-variant-numeric: tabular-nums; }
+/* One panel: the most urgent timer, unfolding to the others. Phones: full width above the
+   navigation; computers: the bottom right corner. */
+.timers-floating { position: fixed; right: 16px; bottom: 20px; z-index: 16; width: min(360px, calc(100vw - 32px)); }
 body.cooking-open .timers-floating { display: none; }
 body:has(.update-banner) .timers-floating { bottom: 100px; }
+body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
+.timer-panel { display: grid; gap: 8px; }
+.timers-floating.timer-panel { max-height: calc(100vh - 220px); overflow-y: auto; }
+.timer-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .cooking-timers { max-width: 760px; width: 100%; margin: 0 auto 12px; }
 .timer { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; background: #fff; border: 1.5px solid #5b8c85; border-radius: 16px; box-shadow: 0 10px 28px rgba(45, 32, 22, .14); color: #2f5952; }
 .timer-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.timer-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: #5f5750; }
-.timer strong { font-size: 22px; font-variant-numeric: tabular-nums; color: #2d2d2d; }
+.timer-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 800; color: #2d2d2d; }
+.timer-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: #5f5750; }
+.timer-time { flex: none; font-size: 24px; font-variant-numeric: tabular-nums; color: #2d2d2d; }
 .timer button { flex: none; width: 44px; min-height: 44px; padding: 0; border-radius: 12px; }
 .timer.is-done { border-color: #b4532f; background: #fbede5; animation: timer-done 1s ease-in-out infinite alternate; }
-.timer.is-done strong { color: #9a4527; font-size: 18px; }
+.timer.is-done .timer-time { color: #9a4527; font-size: 18px; }
+.timer.is-flashed { animation: timer-flash .4s ease-in-out 4 alternate; }
+.timer-toggle { justify-self: center; min-height: 40px; padding: 0 16px; border: 1.5px solid #5b8c85; border-radius: 20px; background: #fff; color: #2f5952; font-weight: 800; box-shadow: 0 6px 18px rgba(45, 32, 22, .12); }
+.timer-notice { margin: 0; padding: 10px 14px; border-radius: 14px; background: #fbede5; color: #9a4527; font-weight: 700; box-shadow: 0 6px 18px rgba(45, 32, 22, .12); }
 @keyframes timer-done { to { box-shadow: 0 0 0 6px rgba(180, 83, 47, .25); } }
-@media (prefers-reduced-motion: reduce) { .timer.is-done { animation: none; } }
+@keyframes timer-flash { to { box-shadow: 0 0 0 6px rgba(91, 140, 133, .45); } }
+@media (prefers-reduced-motion: reduce) { .timer.is-done, .timer.is-flashed { animation: none; } }
 @media (max-width: 600px) {
-  .timers-floating { right: 12px; bottom: calc(92px + env(safe-area-inset-bottom)); }
+  .timers-floating { left: 16px; right: 16px; width: auto; bottom: calc(92px + env(safe-area-inset-bottom)); }
   /* With a new version waiting, the banner takes the spot above the navigation. */
   body:has(.update-banner) .timers-floating { bottom: calc(168px + env(safe-area-inset-bottom)); }
+  body:has(.timers-floating .timer) .app-content { padding-bottom: 220px; }
 }
 
 /* "Štampaj" is for computers; printing a recipe gives one clean page without the app around it. */
@@ -636,7 +650,7 @@ body:has(.update-banner) .timers-floating { bottom: 100px; }
 @media print {
   @page { margin: 16mm; }
   body { background: #fff; zoom: 1 !important; }
-  .app-header, .app-nav, .update-banner, .timer-list, .hero-button, .detail-tools, .detail-actions, .servings-stepper button, .servings-note .link-button, .tick-hint, .ingredient-table input, .back-button { display: none !important; }
+  .app-header, .app-nav, .update-banner, .timer-panel, .hero-button, .detail-tools, .detail-actions, .servings-stepper button, .servings-note .link-button, .tick-hint, .ingredient-table input, .back-button { display: none !important; }
   .app-content { padding: 0 !important; }
   .detail-hero { max-height: 6cm; overflow: hidden; border-radius: 12px; }
   .detail-image { max-height: 6cm; object-fit: cover; }
