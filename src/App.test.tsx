@@ -9,6 +9,7 @@ import { SignedInApp } from "./App"
 import { formatQuantity } from "./components/RecipeDetail"
 import { greeting } from "./components/RecipeList"
 import { srLatin, toLatin } from "./lib/latin"
+import { isoDay } from "./lib/week"
 
 // Convex and Clerk are replaced by in-memory fakes keyed by function name.
 const results: Record<string, unknown> = {}
@@ -1288,14 +1289,40 @@ describe("recipe journal", () => {
 
     const journal = screen.getByRole("region", { name: "Moj dnevnik" })
     expect(journal).toHaveTextContent("Ovo vidite samo vi.")
-    expect(journal).toHaveTextContent("Skuvano 2 puta, poslednji put 12. okt. 2026.")
+    expect(journal).toHaveTextContent("Skuvano 2 puta, poslednji put pon, 12. okt. 2026.")
+    expect(within(journal).queryByText("Danas skuvano")).not.toBeInTheDocument()
 
-    await user.click(within(journal).getByRole("button", { name: "Skuvao/la sam danas" }))
-    expect(mark).toHaveBeenCalledWith({ recipeId: "r1" })
-    expect(await within(journal).findByText("Zabeleženo. Prijatno!")).toBeInTheDocument()
+    await user.click(within(journal).getByRole("button", { name: "Zabeleži da sam danas skuvao/la" }))
+    expect(mark).toHaveBeenCalledWith({ recipeId: "r1", day: isoDay(new Date()) })
 
-    await user.click(within(journal).getByRole("button", { name: "Ukloni zapis od 1. okt. 2026." }))
+    await user.click(within(journal).getByRole("button", { name: "Ukloni zapis od čet, 1. okt. 2026." }))
     expect(remove).toHaveBeenCalledWith({ id: "c1" })
+  })
+
+  it("shows a day already recorded as done and lets it be undone", async () => {
+    const now = new Date()
+    results["journal:forRecipe"] = {
+      cooked: [
+        // An entry from before days were stored still counts by its local date.
+        { id: "c2", at: now.getTime(), day: null },
+        { id: "c1", at: new Date(2026, 9, 1, 18).getTime(), day: "2026-10-01" },
+      ],
+      note: "",
+    }
+    const mark = vi.fn(() => Promise.resolve("c3"))
+    const remove = vi.fn(() => Promise.resolve())
+    mutations["journal:markCooked"] = mark
+    mutations["journal:removeCooked"] = remove
+    const user = userEvent.setup()
+    render(<SignedInApp />)
+
+    const journal = screen.getByRole("region", { name: "Moj dnevnik" })
+    expect(within(journal).getByRole("status")).toHaveTextContent("Danas skuvano")
+    expect(within(journal).queryByRole("button", { name: /Zabeleži/ })).not.toBeInTheDocument()
+
+    await user.click(within(journal).getByRole("button", { name: "Poništi" }))
+    expect(remove).toHaveBeenCalledWith({ id: "c2" })
+    expect(mark).not.toHaveBeenCalled()
   })
 
   it("saves a private note only after it changes", async () => {

@@ -103,13 +103,17 @@ export default defineSchema({
     .index("by_user_day", ["userId", "day"])
     .index("by_recipe", ["recipeId"]),
 
-  // "Skuvao/la sam": one row each time a member cooked a recipe. Private to the member.
+  // "Skuvao/la sam": at most one row per member, recipe and day. Private to the member.
   cooked: defineTable({
     userId: v.id("users"),
     recipeId: v.id("recipes"),
     at: v.number(),
+    // The member's local day ("YYYY-MM-DD"). Optional until journal:backfillCookedDays has run
+    // on every deployment; rows from before then get it from that migration.
+    day: v.optional(v.string()),
   })
     .index("by_user_recipe_at", ["userId", "recipeId", "at"])
+    .index("by_user_recipe_day", ["userId", "recipeId", "day"])
     .index("by_recipe", ["recipeId"]),
 
   // A member's own note on a recipe ("manje soli, duže peći"); one per member and recipe.

@@ -4,14 +4,17 @@ import { useState } from "react"
 import { api } from "../../convex/_generated/api"
 import type { Id } from "../../convex/_generated/dataModel"
 import { convexErrorMessage } from "../lib/errors"
+import { isoDay } from "../lib/week"
 import Icon from "./Icon"
 
 const MONTHS = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "avg", "sep", "okt", "nov", "dec"]
 
-/** "12. okt. 2026." */
+const WEEKDAYS = ["ned", "pon", "uto", "sre", "čet", "pet", "sub"]
+
+/** "pet, 12. okt. 2026." */
 function cookedOn(at: number) {
   const date = new Date(at)
-  return `${date.getDate()}. ${MONTHS[date.getMonth()]}. ${date.getFullYear()}.`
+  return `${WEEKDAYS[date.getDay()]}, ${date.getDate()}. ${MONTHS[date.getMonth()]}. ${date.getFullYear()}.`
 }
 
 /** "1 put", "3 puta", "5 puta". */
@@ -42,6 +45,8 @@ export default function RecipeJournal({ recipeId }: { recipeId: string }) {
 
   const [savingNote, setSavingNote] = useState(false)
 
+  const [marking, setMarking] = useState(false)
+
   async function run(action: () => Promise<unknown>, done?: string) {
     setError("")
     setStatus("")
@@ -59,6 +64,10 @@ export default function RecipeJournal({ recipeId }: { recipeId: string }) {
 
   const shown = showAll ? journal.cooked : journal.cooked.slice(0, 3)
 
+  // Entries saved before days were stored count by their local date.
+  const today = isoDay(new Date())
+  const cookedToday = journal.cooked.find((entry) => (entry.day ?? isoDay(new Date(entry.at))) === today)
+
   return (
     <section className="journal" aria-labelledby="journal-title">
       <h2 id="journal-title">Moj dnevnik</h2>
@@ -75,10 +84,36 @@ export default function RecipeJournal({ recipeId }: { recipeId: string }) {
             </>
           )}
         </p>
-        <button type="button" onClick={() => void run(() => markCooked({ recipeId: id }), "Zabeleženo. Prijatno!")}>
-          <Icon name="check" size={22} />
-          Skuvao/la sam danas
-        </button>
+        {cookedToday ? (
+          // Already recorded: a state, not a button, with a way back for a tap by mistake.
+          <div className="journal-today">
+            <span role="status">
+              <Icon name="check" size={22} />
+              Danas skuvano
+            </span>
+            <button
+              type="button"
+              className="link-button"
+              disabled={marking}
+              onClick={() => void run(() => removeCooked({ id: cookedToday.id as Id<"cooked"> }))}
+            >
+              Poništi
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="journal-mark"
+            disabled={marking}
+            onClick={() => {
+              setMarking(true)
+              void run(() => markCooked({ recipeId: id, day: today })).finally(() => setMarking(false))
+            }}
+          >
+            <Icon name="plus" size={22} />
+            Zabeleži da sam danas skuvao/la
+          </button>
+        )}
       </div>
       {journal.cooked.length > 0 && (
         <ul className="journal-dates">

@@ -21,6 +21,9 @@ async function setup(status: "ACTIVE" | "PENDING" = "ACTIVE") {
   return { t, ...ids }
 }
 
+/** Today's UTC day, always accepted as the member's local day. */
+const today = () => new Date().toISOString().slice(0, 10)
+
 async function code(promise: Promise<unknown>) {
   try {
     await promise
@@ -37,9 +40,9 @@ describe("recipe journal", () => {
       const { t, recipeId } = await setup()
       const as = t.withIdentity(mira)
       vi.setSystemTime(new Date("2026-10-01T18:00:00Z"))
-      const first = await as.mutation(api.journal.markCooked, { recipeId })
+      const first = await as.mutation(api.journal.markCooked, { recipeId, day: "2026-10-01" })
       vi.setSystemTime(new Date("2026-10-12T18:00:00Z"))
-      await as.mutation(api.journal.markCooked, { recipeId })
+      await as.mutation(api.journal.markCooked, { recipeId, day: "2026-10-12" })
 
       expect((await as.query(api.journal.forRecipe, { recipeId })).cooked.map((entry) => entry.at)).toEqual([
         Date.parse("2026-10-12T18:00:00Z"),
@@ -51,6 +54,72 @@ describe("recipe journal", () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it("records a day once, whatever the number of taps", async () => {
+    vi.useFakeTimers()
+    try {
+      const { t, recipeId } = await setup()
+      const as = t.withIdentity(mira)
+      vi.setSystemTime(new Date("2026-10-17T10:00:00Z"))
+
+      const first = await as.mutation(api.journal.markCooked, { recipeId, day: "2026-10-17" })
+      expect(await as.mutation(api.journal.markCooked, { recipeId, day: "2026-10-17" })).toBe(first)
+      // An older app sends no day: the family's day (Belgrade) is the same one.
+      expect(await as.mutation(api.journal.markCooked, { recipeId })).toBe(first)
+      expect((await as.query(api.journal.forRecipe, { recipeId })).cooked).toEqual([
+        { id: first, at: Date.parse("2026-10-17T10:00:00Z"), day: "2026-10-17" },
+      ])
+
+      // Another member keeps their own day.
+      await t.withIdentity(pera).mutation(api.journal.markCooked, { recipeId, day: "2026-10-17" })
+      expect(await t.run(async (ctx) => (await ctx.db.query("cooked").collect()).length)).toBe(2)
+
+      // Across midnight in another time zone the next local day is still today somewhere.
+      await as.mutation(api.journal.markCooked, { recipeId, day: "2026-10-18" })
+      expect((await as.query(api.journal.forRecipe, { recipeId })).cooked).toHaveLength(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("accepts only today's day in a valid form", async () => {
+    vi.useFakeTimers()
+    try {
+      const { t, recipeId } = await setup()
+      const as = t.withIdentity(mira)
+      vi.setSystemTime(new Date("2026-10-17T10:00:00Z"))
+
+      for (const day of ["2026-10-15", "2026-10-19", "17.10.2026.", "2026-02-30", ""])
+        expect(await code(as.mutation(api.journal.markCooked, { recipeId, day }))).toBe("VALIDATION_FAILED")
+      expect(await t.run(async (ctx) => (await ctx.db.query("cooked").collect()).length)).toBe(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("gives older entries their Belgrade day and keeps one entry per day", async () => {
+    const { t, miraId, recipeId } = await setup()
+    const peraId = await t.run(async (ctx) =>
+      (await ctx.db.query("users").collect()).find((user) => user.tokenIdentifier === pera.tokenIdentifier)!._id,
+    )
+    await t.run(async (ctx) => {
+      // 23:30 UTC on the 16th is already the 17th in Belgrade.
+      for (const at of ["2026-10-16T23:30:00Z", "2026-10-17T10:00:00Z", "2026-10-17T12:00:00Z", "2026-10-12T18:00:00Z"])
+        await ctx.db.insert("cooked", { userId: miraId, recipeId, at: Date.parse(at) })
+      await ctx.db.insert("cooked", { userId: peraId, recipeId, at: Date.parse("2026-10-17T10:00:00Z") })
+    })
+
+    expect(await t.mutation(internal.journal.backfillCookedDays, {})).toEqual({ checked: 5, removed: 2, done: true })
+
+    const rows = await t.run(async (ctx) => ctx.db.query("cooked").collect())
+    expect(rows.map((row) => [row.userId === miraId ? "mira" : "pera", row.day, new Date(row.at).toISOString()])).toEqual([
+      ["mira", "2026-10-17", "2026-10-16T23:30:00.000Z"],
+      ["mira", "2026-10-12", "2026-10-12T18:00:00.000Z"],
+      ["pera", "2026-10-17", "2026-10-17T10:00:00.000Z"],
+    ])
+    // Running it again changes nothing.
+    expect(await t.mutation(internal.journal.backfillCookedDays, {})).toEqual({ checked: 3, removed: 0, done: true })
   })
 
   it("saves, replaces and deletes the member's note", async () => {
@@ -76,7 +145,7 @@ describe("recipe journal", () => {
 
   it("is private to its author", async () => {
     const { t, recipeId } = await setup()
-    const entry = await t.withIdentity(mira).mutation(api.journal.markCooked, { recipeId })
+    const entry = await t.withIdentity(mira).mutation(api.journal.markCooked, { recipeId, day: today() })
     await t.withIdentity(mira).mutation(api.journal.saveNote, { recipeId, text: "Samo za mene." })
 
     expect(await t.withIdentity(pera).query(api.journal.forRecipe, { recipeId })).toEqual({ cooked: [], note: "" })
@@ -86,7 +155,7 @@ describe("recipe journal", () => {
   it("disappears with the recipe", async () => {
     const { t, miraId, recipeId } = await setup()
     await t.run(async (ctx) => ctx.db.patch(recipeId, { ownerId: miraId }))
-    await t.withIdentity(mira).mutation(api.journal.markCooked, { recipeId })
+    await t.withIdentity(mira).mutation(api.journal.markCooked, { recipeId, day: today() })
     await t.withIdentity(pera).mutation(api.journal.saveNote, { recipeId, text: "Perina beleška." })
 
     await t.withIdentity(mira).mutation(api.recipes.remove, { id: recipeId })
@@ -100,7 +169,7 @@ describe("recipe journal", () => {
     const { t, recipeId } = await setup("PENDING")
 
     expect(await code(t.query(api.journal.forRecipe, { recipeId }))).toBe("UNAUTHENTICATED")
-    expect(await code(t.withIdentity({ tokenIdentifier: "clerk|x" }).mutation(api.journal.markCooked, { recipeId }))).toBe(
+    expect(await code(t.withIdentity({ tokenIdentifier: "clerk|x" }).mutation(api.journal.markCooked, { recipeId, day: today() }))).toBe(
       "NOT_REGISTERED",
     )
     expect(await code(t.withIdentity(mira).mutation(api.journal.saveNote, { recipeId, text: "x" }))).toBe("ACCOUNT_PENDING")
