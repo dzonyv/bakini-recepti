@@ -22,14 +22,12 @@ već čekirano stanje. Vlasnik projekta je odlučio da se recept beleži najviš
 - Postojeći redovi dobijaju `day` internom migracijom `journal:backfillCookedDays` (zona
   `Europe/Belgrade`). Ona ujedno briše ponovljene redove istog člana, recepta i dana, a zadržava
   najraniji.
-- `day` je u šemi opciono dok migracija ne prođe na svakoj deployment-u; tek onda može postati
-  obavezno.
+- `day` je bilo opciono dok migracija nije prošla na produkciji; od tada je obavezno, a
+  migracija je uklonjena iz koda.
 
 ## Posledice
 
 - Na ekranu je beleženje radnja („Zabeleži da sam danas skuvao/la”), a zabeležen dan je stanje
-  („Danas skuvano”) uz „Poništi”.
+  („Danas skuvano”); slučajan zapis briše × pored datuma u istoriji.
 - Član koji putuje kroz vremenske zone može za isti trenutak dobiti različit „današnji” dan;
   to je prihvatljivo za porodični dnevnik.
-- Preostali korak: posle migracije na produkciji `day` postaje obavezno polje (predlog, nije
-  implementirano).

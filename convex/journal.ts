@@ -1,7 +1,6 @@
 import { v } from "convex/values"
 
-import { internal } from "./_generated/api"
-import { internalMutation, mutation, query } from "./_generated/server"
+import { mutation, query } from "./_generated/server"
 import { fail, requireUser } from "./lib/access"
 import { DAY_MS, dayIn, parseDay } from "./lib/day"
 
@@ -25,7 +24,7 @@ export const forRecipe = query({
       .withIndex("by_user_recipe", (q) => q.eq("userId", user._id).eq("recipeId", args.recipeId))
       .unique()
     return {
-      cooked: cooked.map((entry) => ({ id: entry._id, at: entry.at, day: entry.day ?? null })),
+      cooked: cooked.map((entry) => ({ id: entry._id, at: entry.at, day: entry.day })),
       note: note?.text ?? "",
     }
   },
@@ -87,34 +86,5 @@ export const saveNote = mutation({
     }
     if (existing) await ctx.db.patch(existing._id, { text })
     else await ctx.db.insert("recipeNotes", { userId: user._id, recipeId: args.recipeId, text })
-  },
-})
-
-/**
- * One-time migration: gives every older "Skuvao/la sam" entry its day in `timeZone` (the
- * family's, Europe/Belgrade by default) and removes repeated entries of the same member, recipe
- * and day, keeping the earliest. Runs in batches and schedules itself until done; run it once
- * per deployment from the Convex dashboard.
- */
-export const backfillCookedDays = internalMutation({
-  args: { timeZone: v.optional(v.string()), cursor: v.optional(v.union(v.string(), v.null())) },
-  handler: async (ctx, args) => {
-    const timeZone = args.timeZone ?? DEFAULT_TIME_ZONE
-    const page = await ctx.db.query("cooked").paginate({ numItems: 200, cursor: args.cursor ?? null })
-    let removed = 0
-    for (const entry of page.page) {
-      const day = entry.day ?? dayIn(entry.at, timeZone)
-      const first = await ctx.db
-        .query("cooked")
-        .withIndex("by_user_recipe_day", (q) => q.eq("userId", entry.userId).eq("recipeId", entry.recipeId).eq("day", day))
-        .first()
-      if (first && first._id !== entry._id) {
-        await ctx.db.delete(entry._id)
-        removed++
-      } else if (!entry.day) await ctx.db.patch(entry._id, { day })
-    }
-    if (!page.isDone)
-      await ctx.scheduler.runAfter(0, internal.journal.backfillCookedDays, { timeZone, cursor: page.continueCursor })
-    return { checked: page.page.length, removed, done: page.isDone }
   },
 })

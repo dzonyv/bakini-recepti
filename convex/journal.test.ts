@@ -98,30 +98,6 @@ describe("recipe journal", () => {
     }
   })
 
-  it("gives older entries their Belgrade day and keeps one entry per day", async () => {
-    const { t, miraId, recipeId } = await setup()
-    const peraId = await t.run(async (ctx) =>
-      (await ctx.db.query("users").collect()).find((user) => user.tokenIdentifier === pera.tokenIdentifier)!._id,
-    )
-    await t.run(async (ctx) => {
-      // 23:30 UTC on the 16th is already the 17th in Belgrade.
-      for (const at of ["2026-10-16T23:30:00Z", "2026-10-17T10:00:00Z", "2026-10-17T12:00:00Z", "2026-10-12T18:00:00Z"])
-        await ctx.db.insert("cooked", { userId: miraId, recipeId, at: Date.parse(at) })
-      await ctx.db.insert("cooked", { userId: peraId, recipeId, at: Date.parse("2026-10-17T10:00:00Z") })
-    })
-
-    expect(await t.mutation(internal.journal.backfillCookedDays, {})).toEqual({ checked: 5, removed: 2, done: true })
-
-    const rows = await t.run(async (ctx) => ctx.db.query("cooked").collect())
-    expect(rows.map((row) => [row.userId === miraId ? "mira" : "pera", row.day, new Date(row.at).toISOString()])).toEqual([
-      ["mira", "2026-10-17", "2026-10-16T23:30:00.000Z"],
-      ["mira", "2026-10-12", "2026-10-12T18:00:00.000Z"],
-      ["pera", "2026-10-17", "2026-10-17T10:00:00.000Z"],
-    ])
-    // Running it again changes nothing.
-    expect(await t.mutation(internal.journal.backfillCookedDays, {})).toEqual({ checked: 3, removed: 0, done: true })
-  })
-
   it("saves, replaces and deletes the member's note", async () => {
     const { t, recipeId } = await setup()
     const as = t.withIdentity(mira)
