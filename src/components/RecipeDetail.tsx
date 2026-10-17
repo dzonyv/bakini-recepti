@@ -373,7 +373,7 @@ export default function RecipeDetail({
                       {ticked.has(`s${step.position}`) ? <Icon name="check" size={20} /> : step.position}
                     </span>
                     <span className="pre-wrap">
-                      <StepText text={step.instruction} label={`${recipe.title}, korak ${step.position}`} />
+                      <StepText text={step.instruction} title={recipe.title} step={step.position} />
                     </span>
                   </label>
                 </li>

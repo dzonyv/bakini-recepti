@@ -69,7 +69,9 @@ export const HELP_TOPICS: HelpTopic[] = [
     title: "Tajmer",
     steps: [
       "U koracima recepta vreme je zeleno dugme, na primer „40 minuta” ili „pola sata”.",
-      "Dodirnite ga i tajmer počinje da odbrojava. Vidi se u uglu ekrana, i kad pređete na drugi ekran.",
+      "Dodirnite ga i tajmer počinje da odbrojava. Vidi se iznad donje navigacije (na računaru u uglu ekrana), i kad pređete na drugi ekran.",
+      "Dok tajmer radi, dugme u koraku pokazuje preostalo vreme; ponovni dodir ne pokreće isti tajmer dvaput.",
+      "Kad radi više tajmera, vidi se onaj koji prvi ističe; „+ još” prikazuje ostale. Istovremeno može raditi najviše 5.",
       "Kad vreme istekne, telefon zavibrira i oglasi se zvuk.",
       "× zaustavlja tajmer, a kvačica sklanja tajmer koji je istekao.",
     ],
