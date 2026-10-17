@@ -65,10 +65,8 @@ fotografije recepata, ostava sa predlozima i **AI nacrt recepta iz diktata**. Os
 - Dnevnik recepta (`convex/journal.ts`, tabele `cooked` i `recipeNotes`) je privatan: najviše
   jedan zapis „skuvano” po članu, receptu i lokalnom danu (`day`, ADR 0018) i jedna beleška po
   članu i receptu (do 2000 znakova; prazna beleška se briše). Brisanje recepta briše i dnevnike
-  svih članova za njega. Stariji zapisi dobijaju `day` internom migracijom
-  `journal:backfillCookedDays`, koja spaja i ponovljene zapise istog dana. Pokreće se jednom po
-  deployment-u iz Convex dashboard-a (Functions → `journal:backfillCookedDays`, bez argumenata);
-  posle toga `day` može postati obavezno polje (predlog, nije implementirano).
+  svih članova za njega. `day` je obavezno polje; stariji zapisi su ga dobili jednokratnom
+  migracijom `journal:backfillCookedDays` (uklonjena kada je polje postalo obavezno).
 - Uputstvo je u kodu: teme ekrana „Pomoć” (`#/pomoc`) su u `src/help/topics.ts` (nazivi dugmadi
   moraju odgovarati aplikaciji), a „Šta je novo” u `src/help/whatsNew.ts`. Za izdanje sa novinama
   koje članovi treba da znaju dodaje se nov `id` i stavke; svaki uređaj ga vidi jednom. Jednokratni

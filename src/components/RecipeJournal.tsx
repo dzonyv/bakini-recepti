@@ -64,9 +64,8 @@ export default function RecipeJournal({ recipeId }: { recipeId: string }) {
 
   const shown = showAll ? journal.cooked : journal.cooked.slice(0, 3)
 
-  // Entries saved before days were stored count by their local date.
   const today = isoDay(new Date())
-  const cookedToday = journal.cooked.find((entry) => (entry.day ?? isoDay(new Date(entry.at))) === today)
+  const cookedToday = journal.cooked.some((entry) => entry.day === today)
 
   return (
     <section className="journal" aria-labelledby="journal-title">
@@ -85,21 +84,11 @@ export default function RecipeJournal({ recipeId }: { recipeId: string }) {
           )}
         </p>
         {cookedToday ? (
-          // Already recorded: a state, not a button, with a way back for a tap by mistake.
-          <div className="journal-today">
-            <span role="status">
-              <Icon name="check" size={22} />
-              Danas skuvano
-            </span>
-            <button
-              type="button"
-              className="link-button"
-              disabled={marking}
-              onClick={() => void run(() => removeCooked({ id: cookedToday.id as Id<"cooked"> }))}
-            >
-              Poništi
-            </button>
-          </div>
+          // Already recorded: a state, not a button. A tap by mistake is removed with × in the list.
+          <span role="status" className="journal-today">
+            <Icon name="check" size={22} />
+            Danas skuvano
+          </span>
         ) : (
           <button
             type="button"

@@ -1275,8 +1275,8 @@ describe("recipe journal", () => {
   it("shows the member's own history and records a new cooking", async () => {
     results["journal:forRecipe"] = {
       cooked: [
-        { id: "c2", at: new Date(2026, 9, 12, 18).getTime() },
-        { id: "c1", at: new Date(2026, 9, 1, 18).getTime() },
+        { id: "c2", at: new Date(2026, 9, 12, 18).getTime(), day: "2026-10-12" },
+        { id: "c1", at: new Date(2026, 9, 1, 18).getTime(), day: "2026-10-01" },
       ],
       note: "",
     }
@@ -1299,12 +1299,11 @@ describe("recipe journal", () => {
     expect(remove).toHaveBeenCalledWith({ id: "c1" })
   })
 
-  it("shows a day already recorded as done and lets it be undone", async () => {
+  it("shows a day already recorded as done; × in the list removes it", async () => {
     const now = new Date()
     results["journal:forRecipe"] = {
       cooked: [
-        // An entry from before days were stored still counts by its local date.
-        { id: "c2", at: now.getTime(), day: null },
+        { id: "c2", at: now.getTime(), day: isoDay(now) },
         { id: "c1", at: new Date(2026, 9, 1, 18).getTime(), day: "2026-10-01" },
       ],
       note: "",
@@ -1320,7 +1319,9 @@ describe("recipe journal", () => {
     expect(within(journal).getByRole("status")).toHaveTextContent("Danas skuvano")
     expect(within(journal).queryByRole("button", { name: /Zabeleži/ })).not.toBeInTheDocument()
 
-    await user.click(within(journal).getByRole("button", { name: "Poništi" }))
+    expect(within(journal).queryByRole("button", { name: "Poništi" })).not.toBeInTheDocument()
+
+    await user.click(within(journal).getAllByRole("button", { name: /^Ukloni zapis od/ })[0])
     expect(remove).toHaveBeenCalledWith({ id: "c2" })
     expect(mark).not.toHaveBeenCalled()
   })
