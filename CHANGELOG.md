@@ -83,6 +83,7 @@ Semantic Versioning nakon prvog release-a.
 
 ### Fixed
 
+- Lista recepata, omiljeni i predlozi iz ostave posle prethodne izmene odmah su prikazivali „Došlo je do greške”: učitavanje po stranicama se pretplaćivalo iznova pri svakom prikazu. Sada se pretplata menja samo kada se promene pretraga, filteri ili broj stranica.
 - Ponovno čuvanje recepta posle neuspele fotografije više ne prepisuje izmenu napravljenu u međuvremenu u drugoj kartici; umesto toga prikazuje poruku o sukobu.
 - „Učitaj još” u listi recepata, omiljenima i predlozima iz ostave radi i posle 96 rezultata.
 - Količine sa tri decimale (npr. `1,001`) se ponovo mogu sačuvati; spisak za kupovinu sabira i preračunava male količine na tri decimale, pa `0,001 kg` + `0,001 kg` daje `0,002 kg` umesto `0`.

@@ -1,5 +1,5 @@
 import { useQueries } from "convex/react"
-import type { FunctionArgs, FunctionReference, FunctionReturnType } from "convex/server"
+import { getFunctionName, type FunctionArgs, type FunctionReference, type FunctionReturnType } from "convex/server"
 import { useMemo, useRef } from "react"
 
 /** A query that returns one page of results after skipping `offset` of them. */
@@ -40,9 +40,12 @@ export default function usePages<Query extends PagedQuery>(
     }
   | undefined {
   // useQueries resubscribes whenever its object changes, so it changes only with the request.
+  // Both inputs are new objects on every render (`api.recipes.list` is a fresh proxy each
+  // time), so they are compared by function name and content, like useQuery does.
+  const queryName = getFunctionName(query)
   const argsKey = JSON.stringify(args)
-  const latestArgs = useRef(args)
-  latestArgs.current = args
+  const latest = useRef({ query, args })
+  latest.current = { query, args }
 
   const requests = useMemo(() => {
     const result: Record<
@@ -55,12 +58,11 @@ export default function usePages<Query extends PagedQuery>(
     > = {}
     for (let page = 0; page < pages; page++)
       result[page] = {
-        query,
-        args: { ...latestArgs.current, offset: page * pageSize, limit: pageSize } as FunctionArgs<Query>,
+        query: latest.current.query,
+        args: { ...latest.current.args, offset: page * pageSize, limit: pageSize } as FunctionArgs<Query>,
       }
     return result
-    // argsKey stands for the arguments' content; their object is new on every render.
-  }, [query, argsKey, pageSize, pages])
+  }, [queryName, argsKey, pageSize, pages])
 
   const results = useQueries(requests)
 
