@@ -20,6 +20,7 @@ import type * as journal from "../journal.js";
 import type * as lib_access from "../lib/access.js";
 import type * as lib_aiDraft from "../lib/aiDraft.js";
 import type * as lib_normalize from "../lib/normalize.js";
+import type * as lib_quantity from "../lib/quantity.js";
 import type * as lib_recipeImage from "../lib/recipeImage.js";
 import type * as lib_recipeInput from "../lib/recipeInput.js";
 import type * as lib_shopping from "../lib/shopping.js";
@@ -49,6 +50,7 @@ declare const fullApi: ApiFromModules<{
   "lib/access": typeof lib_access;
   "lib/aiDraft": typeof lib_aiDraft;
   "lib/normalize": typeof lib_normalize;
+  "lib/quantity": typeof lib_quantity;
   "lib/recipeImage": typeof lib_recipeImage;
   "lib/recipeInput": typeof lib_recipeInput;
   "lib/shopping": typeof lib_shopping;

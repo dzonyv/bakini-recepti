@@ -26,6 +26,15 @@ vi.mock("convex/react", () => ({
     if (value instanceof Error) throw value
     return value
   },
+  // Paged lists: each page is looked up as "name@offset" first, then by name alone.
+  useQueries: (queries: Record<string, { query: unknown; args: { offset?: number } }>) =>
+    Object.fromEntries(
+      Object.entries(queries).map(([key, { query, args }]) => {
+        const name = getFunctionName(query as never)
+        queryArgs[name] = args
+        return [key, results[`${name}@${args.offset ?? 0}`] ?? results[name]]
+      }),
+    ),
   useConvex: () => ({
     query: (reference: unknown, args?: { id?: string }) => {
       const name = getFunctionName(reference as never)
@@ -357,9 +366,31 @@ describe("favorites and filters", () => {
       difficulty: "MEDIUM",
       maxPrepTime: 60,
       sort: "title",
+      offset: 0,
       limit: 24,
     })
     expect(screen.getByRole("button", { name: "Filteri, uključeno: 3" })).toBeInTheDocument()
+  })
+
+  it("keeps loading pages of 24 past a hundred recipes", async () => {
+    const page = (offset: number, hasMore: boolean) => ({
+      items: Array.from({ length: 24 }, (_, index) => ({
+        ...(results["recipes:list"] as { items: object[] }).items[0],
+        id: `p${offset + index}`,
+        title: `Recept ${offset + index}`,
+      })),
+      hasMore,
+    })
+    for (const offset of [0, 24, 48, 72, 96]) results[`recipes:list@${offset}`] = page(offset, offset < 96)
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    for (let click = 0; click < 4; click++) await user.click(screen.getByRole("button", { name: "Učitaj još" }))
+
+    expect(queryArgs["recipes:list"]).toMatchObject({ offset: 96, limit: 24 })
+    expect(screen.getByRole("button", { name: "Recept 119" })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Učitaj još" })).not.toBeInTheDocument()
+    for (const offset of [0, 24, 48, 72, 96]) delete results[`recipes:list@${offset}`]
   })
 
   it("resets filters and closes the sheet without applying on Escape", async () => {
@@ -1017,7 +1048,7 @@ describe("recipe photos", () => {
     expect(removeRecipeImage).toHaveBeenCalledWith({ recipeId: "r1" })
   })
 
-  it("keeps the saved text when the photo upload fails and retries on the current version", async () => {
+  it("keeps the saved text when the photo upload fails and retries on the version it wrote", async () => {
     const update = vi.fn(() => Promise.resolve("r1"))
     mutations["recipes:update"] = update
     mutations["images:generateUploadUrl"] = vi.fn(() => Promise.resolve("https://upload.example.test/u1"))
@@ -1036,11 +1067,42 @@ describe("recipe photos", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Recept je sačuvan, ali fotografija nije.")
     expect(screen.getByRole("button", { name: "Nastavi bez fotografije" })).toBeInTheDocument()
 
-    results["recipes:get:r1"] = { ...detail, version: 3 }
     await user.click(screen.getByRole("button", { name: "Sačuvaj recept" }))
 
+    expect(update).toHaveBeenNthCalledWith(1, expect.objectContaining({ id: "r1", version: 2 }))
     expect(update).toHaveBeenLastCalledWith(expect.objectContaining({ id: "r1", version: 3 }))
     expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it("reports a conflict instead of overwriting an edit made elsewhere after a photo failure", async () => {
+    const update = vi
+      .fn()
+      .mockResolvedValueOnce("r1")
+      .mockRejectedValueOnce(
+        new ConvexError({
+          code: "VERSION_CONFLICT",
+          message: "Recept je u međuvremenu izmenjen. Učitajte najnoviju verziju.",
+        }),
+      )
+    mutations["recipes:update"] = update
+    mutations["images:generateUploadUrl"] = vi.fn(() => Promise.resolve("https://upload.example.test/u1"))
+    mutations["images:setRecipeImage"] = vi.fn(() => Promise.resolve(null))
+    const fetchMock = vi.fn().mockResolvedValue(new Response("", { status: 500 }))
+    vi.stubGlobal("fetch", fetchMock)
+    const user = userEvent.setup()
+
+    await openEditor(user)
+    await user.upload(screen.getByLabelText(/Izaberite fotografiju/), new File(["x"], "a.jpg", { type: "image/jpeg" }))
+    await user.click(screen.getByRole("button", { name: "Sačuvaj recept" }))
+    expect(await screen.findByRole("alert")).toHaveTextContent("Recept je sačuvan, ali fotografija nije.")
+
+    // Another tab turned version 3 into 4 meanwhile; the form still sends the version it wrote.
+    results["recipes:get:r1"] = { ...detail, version: 4, title: "Tuđa izmena" }
+    await user.click(screen.getByRole("button", { name: "Sačuvaj recept" }))
+
+    expect(update).toHaveBeenLastCalledWith(expect.objectContaining({ version: 3 }))
+    expect(await screen.findByText(/u međuvremenu izmenjen/)).toBeInTheDocument()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -1105,6 +1167,29 @@ describe("recipe journal", () => {
     expect(save).toHaveBeenCalledWith({ recipeId: "r1", text: "Manje soli. Duže peći." })
     expect(await within(journal).findByText("Beleška je sačuvana.")).toBeInTheDocument()
   })
+
+  it("keeps text typed while a slow note save is still running", async () => {
+    results["journal:forRecipe"] = { cooked: [], note: "" }
+    let finish = () => {}
+    const save = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)))
+    mutations["journal:saveNote"] = save
+    const user = userEvent.setup()
+    render(<SignedInApp />)
+
+    const journal = screen.getByRole("region", { name: "Moj dnevnik" })
+    const field = within(journal).getByLabelText("Moja beleška")
+    await user.type(field, "Manje soli.")
+    await user.click(within(journal).getByRole("button", { name: "Sačuvaj belešku" }))
+    expect(within(journal).getByRole("button", { name: "Sačuvaj belešku" })).toBeDisabled()
+
+    await user.type(field, " Duže peći.")
+    results["journal:forRecipe"] = { cooked: [], note: "Manje soli." }
+    await act(async () => finish())
+
+    expect(field).toHaveValue("Manje soli. Duže peći.")
+    expect(save).toHaveBeenCalledTimes(1)
+    expect(within(journal).getByRole("button", { name: "Sačuvaj belešku" })).toBeEnabled()
+  })
 })
 
 describe("kitchen", () => {
@@ -1155,6 +1240,28 @@ describe("kitchen", () => {
     expect(add).toHaveBeenCalledWith({ name: "Mleko" })
     expect(setChecked).toHaveBeenCalledWith({ id: "s1", checked: true })
     expect(clearChecked).toHaveBeenCalled()
+  })
+
+  it("keeps the next line typed while an added line is still saving and sends it once", async () => {
+    let finish = (_id: string) => {}
+    const add = vi.fn(() => new Promise<string>((resolve) => (finish = resolve)))
+    mutations["shopping:add"] = add
+    window.history.replaceState(null, "", "/#/spisak")
+    const user = userEvent.setup()
+    render(<SignedInApp />)
+
+    const field = await screen.findByLabelText("Nova stavka")
+    await user.type(field, "Hleb{Enter}")
+    await user.click(screen.getByRole("button", { name: "Dodaj na spisak" }))
+    await user.type(field, "{Enter}")
+    expect(add).toHaveBeenCalledTimes(1)
+
+    await user.clear(field)
+    await user.type(field, "Jaja")
+    await act(async () => finish("s3"))
+
+    expect(field).toHaveValue("Jaja")
+    expect(screen.getByRole("button", { name: "Dodaj na spisak" })).toBeEnabled()
   })
 
   it("explains an empty shopping list", async () => {

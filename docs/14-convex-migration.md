@@ -21,13 +21,19 @@ fotografije recepata, ostava sa predlozima i **AI nacrt recepta iz diktata**. Os
   latinicu (`src/lib/latin.ts`).
 - Recept menja i briše samo autor; demo recepte niko. Izmena šalje verziju koju je korisnik
   otvorio, pa izmena sa drugog uređaja u međuvremenu daje poruku i ponudu da se učita najnovija
-  verzija umesto tihog prepisivanja. Validacija (dužine, opsezi, količine sa najviše tri
-  decimale, aktivna kategorija) je u `convex/lib/recipeInput.ts`, sa istim granicama kao Spring
-  verzija; forma prihvata i decimalni zarez (`0,5`).
+  verzija umesto tihog prepisivanja. Ako posle čuvanja teksta ne uspe fotografija, ponovni pokušaj
+  šalje verziju koju je forma upisala, pa i tada izmena iz druge kartice daje poruku o sukobu.
+  Validacija (dužine, opsezi, količine sa najviše tri decimale, aktivna kategorija) je u
+  `convex/lib/recipeInput.ts`, sa granicama Spring verzije osim broja porcija: najviše 99, kao
+  preračunavanje i spisak (recept sačuvan ranije sa više porcija zadržava svoj broj dok se ne
+  promeni). Pravila za količine i porcije su na jednom mestu (`convex/lib/quantity.ts`): tri
+  decimale u podacima, a preračunata količina nikad ne pada na nulu. Forma prihvata i decimalni
+  zarez (`0,5`).
 - Favoriti su privatni za svakog člana (`favorites` tabela) i brišu se zajedno sa receptom.
   Lista filtrira po kategoriji, težini, vremenu pripreme (od–do) i favoritima i sortira po
   vremenu dodavanja, vremenu pripreme (preko indeksa) ili nazivu (abecedno, u memoriji, do 2000
-  recepata).
+  recepata). Lista i predlozi iz ostave dolaze u stranicama po 24 (`offset` + `limit`, najviše
+  100 po pozivu); „Učitaj još” dodaje stranicu kao zaseban živi upit (`src/lib/usePages.ts`).
 - Administracija (`convex/adminUsers.ts`, `convex/catalogAdmin.ts`, svaka funkcija počinje sa
   `requireAdmin`): odobravanje i odbijanje naloga, onemogućavanje i ponovno aktiviranje,
   postavljanje za administratora (najviše 2 aktivna); svoj nalog, nalozi drugih administratora
@@ -63,7 +69,9 @@ fotografije recepata, ostava sa predlozima i **AI nacrt recepta iz diktata**. Os
   Convex akcija ga šalje OpenRouter-u i vraća nacrt koji popunjava formu na proveru; ništa se ne
   čuva bez klika na „Sačuvaj”. Tekst koji ne pominje nijedan sastojak iz kataloga ne stiže do
   modela i ne troši kvotu; model mora da vrati `isRecipe`, sme da koristi samo kategorije i
-  sastojke iz kataloga koje diktat pominje, a nacrt znatno duži od diktata se odbacuje. Kvote
+  sastojke iz kataloga koje diktat pominje (svaki sastojak se proverava posebno, uz promenu
+  padeža, a nepomenuti se izbacuju uz upozorenje), a nacrt znatno duži od diktata se odbacuje.
+  Rok od 45 sekundi važi i za čitanje celog odgovora. Kvote
   (`AI_PER_USER_PER_HOUR`, podrazumevano 5, i `AI_GLOBAL_PER_DAY`, 100) čuvaju se u tabeli
   `aiUsage`. Modeli se probaju redom: `google/gemma-4-31b-it:free`,
   `nvidia/nemotron-3-super-120b-a12b:free`, `google/gemma-4-26b-a4b-it:free` (svi vraćaju JSON;

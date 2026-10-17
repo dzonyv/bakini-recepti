@@ -67,6 +67,7 @@ describe("recipe editing", () => {
       { ...valid, title: "x".repeat(161) },
       { ...valid, prepTimeMinutes: 0 },
       { ...valid, servings: 1.5 },
+      { ...valid, servings: 100 },
       { ...valid, ingredients: [] },
       { ...valid, ingredients: [{ ...valid.ingredients[0], quantity: 1.2345 }] },
       { ...valid, ingredients: [{ ...valid.ingredients[0], quantity: -1 }] },
@@ -77,6 +78,53 @@ describe("recipe editing", () => {
       expect(await code(t.withIdentity(author).mutation(api.recipes.create, { recipe }))).toBe("VALIDATION_FAILED")
 
     expect((await t.withIdentity(author).query(api.recipes.list, {})).items).toHaveLength(3)
+  })
+
+  it("accepts quantities with up to three decimals despite floating point", async () => {
+    const { t, category, ingredient } = await setup()
+    const valid = input(category, ingredient)
+
+    for (const quantity of [1.001, 0.125, 2.675, 9999999.999]) {
+      const id = await t.withIdentity(author).mutation(api.recipes.create, {
+        recipe: { ...valid, ingredients: [{ ...valid.ingredients[0], quantity }] },
+      })
+      expect((await t.withIdentity(author).query(api.recipes.get, { id })).ingredients[0].quantity).toBe(quantity)
+    }
+    expect(
+      await code(
+        t.withIdentity(author).mutation(api.recipes.create, {
+          recipe: { ...valid, ingredients: [{ ...valid.ingredients[0], quantity: 1.0005 }] },
+        }),
+      ),
+    ).toBe("VALIDATION_FAILED")
+  })
+
+  it("lets a recipe saved with more than 99 servings keep them, but not raise them", async () => {
+    const { t, category, ingredient } = await setup()
+    const id = await t.withIdentity(author).mutation(api.recipes.create, { recipe: input(category, ingredient) })
+    await t.run(async (ctx) => ctx.db.patch(id, { servings: 150 }))
+
+    await t.withIdentity(author).mutation(api.recipes.update, {
+      id,
+      version: 0,
+      recipe: { ...input(category, ingredient), servings: 150, title: "Čorba za slavu" },
+    })
+    expect(await t.withIdentity(author).query(api.recipes.get, { id })).toMatchObject({ servings: 150, version: 1 })
+
+    expect(
+      await code(
+        t.withIdentity(author).mutation(api.recipes.update, {
+          id,
+          version: 1,
+          recipe: { ...input(category, ingredient), servings: 151 },
+        }),
+      ),
+    ).toBe("VALIDATION_FAILED")
+    await t.withIdentity(author).mutation(api.recipes.update, {
+      id,
+      version: 1,
+      recipe: { ...input(category, ingredient), servings: 99 },
+    })
   })
 
   it("rejects an inactive category for new recipes but lets an edit keep it", async () => {

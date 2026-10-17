@@ -23,6 +23,8 @@ export default function ShoppingList() {
 
   const [error, setError] = useState("")
 
+  const [adding, setAdding] = useState(false)
+
   async function run(action: () => Promise<unknown>) {
     setError("")
     try {
@@ -35,11 +37,13 @@ export default function ShoppingList() {
   function submit(event: FormEvent) {
     event.preventDefault()
     const text = name.trim()
-    if (!text) return
+    if (!text || adding) return
+    setAdding(true)
     void run(async () => {
       await add({ name: text })
-      setName("")
-    })
+      // The field stays open while adding; keep whatever was typed after sending.
+      setName((current) => (current.trim() === text ? "" : current))
+    }).finally(() => setAdding(false))
   }
 
   const bought = items?.filter((item) => item.checked).length ?? 0
@@ -59,7 +63,7 @@ export default function ShoppingList() {
             onChange={(event) => setName(event.target.value)}
           />
         </label>
-        <button type="submit" className="primary" aria-label="Dodaj na spisak">
+        <button type="submit" className="primary" aria-label="Dodaj na spisak" disabled={adding}>
           <Icon name="plus" size={24} />
         </button>
       </form>

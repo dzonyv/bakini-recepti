@@ -75,12 +75,17 @@ export const list = query({
     favoritesOnly: v.optional(v.boolean()),
     sort: v.optional(sortOrder),
     limit: v.optional(v.number()),
+    /** Results to skip: "Učitaj još" asks for the next page of `limit` results. */
+    offset: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx)
     const limit = args.limit ?? DEFAULT_LIMIT
     if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT)
       fail("VALIDATION_FAILED", `Broj recepata mora biti između 1 i ${MAX_LIMIT}.`)
+    const offset = args.offset ?? 0
+    if (!Number.isInteger(offset) || offset < 0 || offset >= TITLE_SORT_SCAN)
+      fail("VALIDATION_FAILED", `Preskočiti se može od 0 do ${TITLE_SORT_SCAN - 1} recepata.`)
     const text = normalize(args.q ?? "")
     if (text.length > MAX_QUERY_LENGTH) fail("VALIDATION_FAILED", "Pretraga je predugačka.")
     const minPrepTime = prepTime(args.minPrepTime, "Najkraće vreme")
@@ -136,8 +141,8 @@ export const list = query({
         recipe.ingredients.some((line) => (ingredientNames.get(line.ingredientId) ?? "").includes(text)))
 
     const found: Doc<"recipes">[] = []
-    // A title sort needs every match before ordering; other sorts stop after one extra match.
-    const stopAt = sort === "title" ? TITLE_SORT_SCAN : limit + 1
+    // A title sort needs every match before ordering; other sorts stop one match past the page.
+    const stopAt = sort === "title" ? TITLE_SORT_SCAN : offset + limit + 1
     for await (const recipe of source) {
       if (!matches(recipe)) continue
       found.push(recipe)
@@ -148,7 +153,7 @@ export const list = query({
     return {
       items: await Promise.all(
         found
-          .slice(0, limit)
+          .slice(offset, offset + limit)
           .map(async (recipe) =>
             summary(
               recipe,
@@ -159,7 +164,7 @@ export const list = query({
             ),
           ),
       ),
-      hasMore: found.length > limit,
+      hasMore: found.length > offset + limit,
     }
   },
 })

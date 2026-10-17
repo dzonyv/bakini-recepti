@@ -1,6 +1,7 @@
 import type { Id } from "../_generated/dataModel"
 import { fail } from "./access"
 import { normalize, slugify } from "./normalize"
+import { hasAtMostThreeDecimals, MAX_SERVINGS } from "./quantity"
 
 export const MIN_TRANSCRIPT = 20
 
@@ -56,11 +57,18 @@ export type RecipeDraft = {
 
 const INJECTION_MARKERS = ["ignore previous instructions", "system prompt", "zanemari prethodna uputstva"]
 
-/** A catalog ingredient counts as mentioned when a word of 3+ letters from its name appears. */
+/**
+ * A catalog ingredient counts as mentioned when a word of 3+ letters from its name appears. A
+ * final vowel may change with the grammatical case ("jaje" → "jaja", "mleko" → "mleka"), so it
+ * is left out of the comparison when the rest still has 3+ letters.
+ */
 export function mentions(normalizedTranscript: string, ingredientName: string) {
   return slugify(ingredientName)
     .split("-")
-    .some((word) => word.length >= 3 && normalizedTranscript.includes(word))
+    .some((word) => {
+      const stem = /[aeiou]$/.test(word) && word.length > 3 ? word.slice(0, -1) : word
+      return stem.length >= 3 && normalizedTranscript.includes(stem)
+    })
 }
 
 /**
@@ -99,7 +107,7 @@ function wholeNumber(value: unknown, max: number) {
 }
 
 function quantity(value: unknown) {
-  return typeof value === "number" && value > 0 && value <= 9999999.999 && Math.round(value * 1000) === value * 1000
+  return typeof value === "number" && value > 0 && value <= 9999999.999 && hasAtMostThreeDecimals(value)
     ? value
     : null
 }
@@ -154,6 +162,11 @@ export function mapDraft(raw: unknown, transcript: string, catalog: DraftCatalog
       continue
     }
     if (ingredients.some((item) => item.ingredientId === match.id)) continue
+    // The model may only restate the dictation; an ingredient never said is invented.
+    if (!mentions(normalizedTranscript, match.name)) {
+      warnings.push(`Sastojak „${match.name}” nije pomenut u diktatu, pa nije unet.`)
+      continue
+    }
     ingredients.push({
       ingredientId: match.id,
       name: match.name,
@@ -162,7 +175,7 @@ export function mapDraft(raw: unknown, transcript: string, catalog: DraftCatalog
       note: nullableText(line.note, 255),
     })
   }
-  if (ingredients.length === 0 || !ingredients.some((item) => mentions(normalizedTranscript, item.name))) invalid()
+  if (ingredients.length === 0) invalid()
 
   const steps = rawSteps.map((step) => text(step, 2000)).filter(Boolean)
   const title = text(draft.title, 160)
@@ -181,7 +194,7 @@ export function mapDraft(raw: unknown, transcript: string, catalog: DraftCatalog
     ? (draft.difficulty as RecipeDraft["difficulty"])
     : null
   const prepTimeMinutes = wholeNumber(draft.prepTimeMinutes, 10080)
-  const servings = wholeNumber(draft.servings, 1000)
+  const servings = wholeNumber(draft.servings, MAX_SERVINGS)
   const unknownFields = [
     ...(description === null ? ["description"] : []),
     ...(category ? [] : ["categoryId"]),

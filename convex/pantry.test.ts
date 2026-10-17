@@ -84,6 +84,12 @@ describe("pantry", () => {
     expect(page.items).toHaveLength(2)
     expect(page.hasMore).toBe(true)
     expect(await code(t.withIdentity(mira).query(api.pantry.suggestions, { limit: 0 }))).toBe("VALIDATION_FAILED")
+
+    const next = await t.withIdentity(mira).query(api.pantry.suggestions, { limit: 2, offset: 2 })
+    expect(next.items.map((item) => item.recipeId)).not.toContain(page.items[0].recipeId)
+    expect(next.items.map((item) => item.recipeId)).not.toContain(page.items[1].recipeId)
+    expect(next.hasMore).toBe(false)
+    expect(await code(t.withIdentity(mira).query(api.pantry.suggestions, { offset: -1 }))).toBe("VALIDATION_FAILED")
   })
 
   it("leaves pantries when an unused ingredient is deleted from the catalog", async () => {

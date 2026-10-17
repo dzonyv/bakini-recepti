@@ -80,6 +80,12 @@ Semantic Versioning nakon prvog release-a.
 
 ### Fixed
 
+- Ponovno čuvanje recepta posle neuspele fotografije više ne prepisuje izmenu napravljenu u međuvremenu u drugoj kartici; umesto toga prikazuje poruku o sukobu.
+- „Učitaj još” u listi recepata, omiljenima i predlozima iz ostave radi i posle 96 rezultata.
+- Količine sa tri decimale (npr. `1,001`) se ponovo mogu sačuvati; spisak za kupovinu sabira i preračunava male količine na tri decimale, pa `0,001 kg` + `0,001 kg` daje `0,002 kg` umesto `0`.
+- Beleška u dnevniku i nova stavka na spisku više ne brišu tekst dopisan dok se prethodni unos čuva, a ista stavka se ne šalje dvaput.
+- AI nacrt izbacuje sastojke koji nisu pomenuti u diktatu i to navodi u upozorenju; „jaja” i „mleka” se prepoznaju kao „Jaje” i „Mleko”. Rok od 45 sekundi sada važi i dok se odgovor preuzima.
+- Broj porcija recepta je najviše 99, isto kao pri preračunavanju i dodavanju na spisak; recepti sačuvani sa više porcija zadržavaju svoj broj.
 - Merge u `main` nije pokretao objavljivanje na Vercel-u (Ignored Build Step je preskakao i produkcijski build); odluka se sada donosi i po grani `main`, a log ispisuje vrednosti po kojima je doneta.
 - Prijava i registracija su delom bile na engleskom („Enter your email address”, provera zahteva, potvrda lozinke pri izmeni naloga): dodati su srpski tekstovi koje Clerk-ov prevod nema. CSP sada dozvoljava i Clerk-ovu zaštitu od botova i posle provere na produkciji je obavezan (više nije samo izveštaj).
 - AI nacrt recepta često nije uspevao („AI nije sastavio pouzdan nacrt”, „AI pomoćnik je vratio prazan odgovor”): besplatni modeli troše budžet na razmišljanje, pa je odgovor bio prazan ili odsečen. Sada se koriste stalni modeli koji vraćaju JSON, sa kratkim razmišljanjem i većim budžetom, modelu se šalju samo sastojci iz diktata, a neuspeo odgovor se jednom ponavlja sa drugim modelom bez dodatne potrošnje kvote.

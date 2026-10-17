@@ -67,12 +67,19 @@ export const clear = mutation({
  * recipes with at least one ingredient at home are suggested.
  */
 export const suggestions = query({
-  args: { limit: v.optional(v.number()) },
+  args: {
+    limit: v.optional(v.number()),
+    /** Suggestions to skip: "Još predloga" asks for the next page of `limit` suggestions. */
+    offset: v.optional(v.number()),
+  },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx)
     const limit = args.limit ?? DEFAULT_LIMIT
     if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT)
       fail("VALIDATION_FAILED", `Broj predloga mora biti između 1 i ${MAX_LIMIT}.`)
+    const offset = args.offset ?? 0
+    if (!Number.isInteger(offset) || offset < 0 || offset >= SUGGESTION_SCAN)
+      fail("VALIDATION_FAILED", `Preskočiti se može od 0 do ${SUGGESTION_SCAN - 1} predloga.`)
 
     const pantry = new Set((await pantryOf(ctx, user._id)).map((item) => item.ingredientId))
     if (pantry.size === 0) return { items: [], hasMore: false }
@@ -109,7 +116,7 @@ export const suggestions = query({
 
     return {
       items: await Promise.all(
-        ranked.slice(0, limit).map(async ({ recipe, matched, total, missing }) => ({
+        ranked.slice(offset, offset + limit).map(async ({ recipe, matched, total, missing }) => ({
           recipeId: recipe._id,
           title: recipe.title,
           imageUrl: await recipeImageUrl(ctx, recipe),
@@ -119,7 +126,7 @@ export const suggestions = query({
           missingIngredients: missing,
         })),
       ),
-      hasMore: ranked.length > limit,
+      hasMore: ranked.length > offset + limit,
     }
   },
 })

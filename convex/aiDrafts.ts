@@ -177,6 +177,33 @@ const INVALID: Failure = {
   reason: "reply is not JSON",
 }
 
+/**
+ * Reads a reply body as text, stopping early once it is longer than `maxChars` (then null) and
+ * failing as soon as `signal` aborts, so a stalled body cannot outlive the timeout.
+ */
+async function readText(response: Response, maxChars: number, signal: AbortSignal): Promise<string | null> {
+  if (!response.body) return ""
+  const reader = response.body.getReader()
+  const aborted = new Promise<never>((_, reject) => {
+    const stop = () => reject(signal.reason ?? new Error("aborted"))
+    if (signal.aborted) stop()
+    else signal.addEventListener("abort", stop, { once: true })
+  })
+  aborted.catch(() => {})
+  const decoder = new TextDecoder()
+  let text = ""
+  try {
+    for (;;) {
+      const { done, value } = await Promise.race([reader.read(), aborted])
+      if (done) return text + decoder.decode()
+      text += decoder.decode(value, { stream: true })
+      if (text.length > maxChars) return null
+    }
+  } finally {
+    void reader.cancel().catch(() => {})
+  }
+}
+
 /** One request to OpenRouter; returns the parsed JSON or why it failed. */
 async function askModel(
   apiKey: string,
@@ -186,9 +213,9 @@ async function askModel(
 ): Promise<{ json: unknown } | Failure> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
-  let response: Response
+  let body: string | null
   try {
-    response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       signal: controller.signal,
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
@@ -208,6 +235,21 @@ async function askModel(
         ],
       }),
     })
+    if (response.status === 429)
+      return {
+        code: "AI_LIMIT",
+        message: "Besplatni AI modeli su trenutno zauzeti. Pokušajte za nekoliko minuta.",
+        reason: "rate limited",
+      }
+    // Only the status is logged: the body could echo the request.
+    if (!response.ok)
+      return {
+        code: "AI_UNAVAILABLE",
+        message: "AI pomoćnik trenutno nije dostupan. Recept unesite ručno.",
+        reason: `status ${response.status}`,
+      }
+    // The timeout also covers reading the body: a reply can stall after its headers.
+    body = await readText(response, MAX_RESPONSE_CHARS, controller.signal)
   } catch (error) {
     if (controller.signal.aborted)
       return {
@@ -223,21 +265,7 @@ async function askModel(
   } finally {
     clearTimeout(timer)
   }
-  if (response.status === 429)
-    return {
-      code: "AI_LIMIT",
-      message: "Besplatni AI modeli su trenutno zauzeti. Pokušajte za nekoliko minuta.",
-      reason: "rate limited",
-    }
-  // Only the status is logged: the body could echo the request.
-  if (!response.ok)
-    return {
-      code: "AI_UNAVAILABLE",
-      message: "AI pomoćnik trenutno nije dostupan. Recept unesite ručno.",
-      reason: `status ${response.status}`,
-    }
-  const body = await response.text()
-  if (body.length > MAX_RESPONSE_CHARS) return { ...EMPTY, reason: "reply too long" }
+  if (body === null) return { ...EMPTY, reason: "reply too long" }
   let reply: {
     model?: unknown
 

@@ -159,7 +159,8 @@ export default function RecipeDetail({
     }
   }
 
-  const shownServings = recipe ? (servings ?? recipe.servings) : 0
+  // A recipe saved before the limit of 99 servings is shown and shopped for at most 99.
+  const shownServings = recipe ? Math.min(servings ?? recipe.servings, MAX_SERVINGS) : 0
 
   const amount = (quantity: number | null, unit: string | null) =>
     [
