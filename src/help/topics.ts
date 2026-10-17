@@ -143,7 +143,8 @@ export const HELP_TOPICS: HelpTopic[] = [
     title: "Moj dnevnik",
     steps: [
       "Na dnu recepta je „Moj dnevnik”, koji vidite samo vi.",
-      "„Skuvao/la sam danas” beleži da ste skuvali recept, pa vidite koliko puta i kada poslednji put.",
+      "„Zabeleži da sam danas skuvao/la” beleži da ste skuvali recept, pa vidite koliko puta i kada poslednji put.",
+      "Recept se beleži jednom dnevno; posle toga piše „Danas skuvano”, a „Poništi” briše slučajan zapis.",
       "U „Moja beleška” zapišite svoju napomenu, na primer „manje soli”, i dodirnite „Sačuvaj belešku”.",
     ],
     keywords: "beleška napomena skuvao istorija",

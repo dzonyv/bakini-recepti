@@ -8,6 +8,7 @@ Semantic Versioning nakon prvog release-a.
 
 ### Changed
 
+- Moj dnevnik: beleženje je jasno dugme „Zabeleži da sam danas skuvao/la”, a zabeležen dan se prikazuje kao „Danas skuvano” uz „Poništi”. Recept se beleži najviše jednom dnevno (proverava server); ranije ponovljeni zapisi istog dana spajaju se migracijom. Datumi u istoriji imaju i dan u nedelji („pet, 17. okt. 2026.”).
 - Tajmeri: isti tajmer iz koraka više ne može da se pokrene dvaput (dugme u koraku dok tajmer radi pokazuje preostalo vreme, a ponovni dodir istakne postojeći), istovremeno radi najviše 5 tajmera, a natpis je „Korak 7 · 40 minuta” sa nazivom recepta ispod. Na telefonu su tajmeri jedan panel preko cele širine iznad navigacije koji pokazuje tajmer koji prvi ističe, a „+ još” rasklapa ostale.
 - Na telefonu je naslov „BakiniRecepti” u zaglavlju centriran; kartice recepata pišu „4 porcije” umesto „4 porcija”.
 - Administracija → Članovi: sopstveni nalog je uvek na vrhu, ostali članovi su poređani od najnovije registracije, a onemogućeni nalozi su na dnu (umesto abecednog reda).
