@@ -33,6 +33,8 @@ Semantic Versioning nakon prvog release-a.
 
 ### Added
 
+- Footer na dnu svakog ekrana (i na prijavi i ekranu za čekanje odobrenja): „© 2026 BakiniRecepti · v1.0.0 · Razvio Nikola Vlačić”; ime vodi na GitHub profil u novoj kartici, a verzija se čita iz `package.json`. Na kratkim ekranima footer stoji na dnu prozora, a na telefonu iznad donje navigacije i panela tajmera.
+
 - Uputstvo u aplikaciji: „Pomoć i uputstvo” (Nalog na telefonu, meni naloga na računaru) sa 15 tema u numerisanim koracima, pretragom i dugmetom „Pokaži mi” koje otvara pravi ekran. Teme za administratora vide samo administratori.
 - Saveti na licu mesta: zelena kartica se pojavi jednom, tamo gde je funkcija (tajmer, kuvanje korak po korak, gde je uputstvo). „Razumem” je sklanja na tom uređaju.
 - „Šta je novo”: posle prelaska na novu verziju jednom se prikaže kratak spisak novina, sa prečicom „Više u Pomoći”. Pri prvoj poseti se ne prikazuje.

@@ -98,6 +98,16 @@ describe("family app", () => {
 
     expect(screen.getByRole("status")).toHaveTextContent("čeka odobrenje")
     expect(screen.queryByText("Prebranac iz rerne")).not.toBeInTheDocument()
+    expect(screen.getByRole("link", { name: /Nikola Vlačić/ })).toHaveAttribute("href", "https://github.com/dzonyv")
+  })
+
+  it("shows who made the app under the recipe screens", async () => {
+    results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }
+
+    render(<SignedInApp />)
+
+    await screen.findByRole("button", { name: "Prebranac iz rerne" })
+    expect(within(screen.getByRole("main")).getByText(/Razvio/)).toBeInTheDocument()
   })
 
   it("lets a pending member sign out from the waiting screen", async () => {

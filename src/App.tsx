@@ -11,6 +11,7 @@ import { ConvexProviderWithClerk } from "convex/react-clerk"
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 
 import { api } from "../convex/_generated/api"
+import Footer from "./components/Footer"
 import Icon from "./components/Icon"
 import AccountMenu from "./components/AccountMenu"
 import ConfirmProvider, { useConfirm } from "./components/ConfirmDialog"
@@ -102,6 +103,7 @@ function Shell({
         )}
         {children}
       </div>
+      <Footer />
     </main>
   )
 }
@@ -359,6 +361,8 @@ function FamilyApp() {
         </button>
       </nav>
       <main className="app-content" ref={content} tabIndex={-1}>
+        {/* Grows to fill short screens, so the footer stays at the bottom of the window. */}
+        <div className="app-screen">
         <QueryBoundary resetKey={screen.kind + ("id" in screen ? screen.id : "")}>
           <Suspense fallback={<ScreenLoading />}>
           {(screen.kind === "list" || screen.kind === "favorites") && (
@@ -427,6 +431,8 @@ function FamilyApp() {
           )}
           </Suspense>
         </QueryBoundary>
+        </div>
+        <Footer />
       </main>
       {/* Not over the recipe form, which the member may have reopened to finish. */}
       {showNews && screen.kind !== "new" && screen.kind !== "edit" && (

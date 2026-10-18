@@ -767,3 +767,16 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .whats-new li .muted { font-size: 15px; }
 .whats-new-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
 .whats-new-actions button { min-height: 56px; font-size: 17px; }
+
+/* Footer: who made the app and the release. Short screens keep it at the bottom of the window;
+   on phones it sits above the fixed bottom navigation thanks to the content's bottom padding. */
+.app-shell { display: flex; flex-direction: column; }
+.app-content { flex: 1 0 auto; width: 100%; display: flex; flex-direction: column; }
+.app-screen { flex: 1 0 auto; }
+.app-footer { margin-top: 40px; padding: 16px 0 4px; border-top: 1px solid #eadfd2; text-align: center; font-size: 14px; color: #66615d; }
+.app-footer a { color: #9a4527; font-weight: 700; text-decoration: none; padding: 6px 2px; }
+.app-footer a:hover { text-decoration: underline; }
+.app-footer a:focus-visible { outline: 2px solid #9a4527; outline-offset: 2px; border-radius: 4px; }
+.auth-shell .app-footer { margin-top: 32px; }
+@media (max-width: 600px) { .app-footer { margin-top: 32px; font-size: 13px; } }
+@media print { .app-footer { display: none; } }

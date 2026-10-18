@@ -4,6 +4,7 @@ import tailwindcss from "@tailwindcss/vite"
 import path from "node:path"
 import os from "node:os"
 
+import packageJson from "./package.json"
 import siteConfiguration from "./.figma/make/site.json"
 
 // Vite config — https://vitejs.dev/config/
@@ -16,6 +17,8 @@ export default defineConfig(({ mode }) => {
   return {
     define: {
       "import.meta.env.VITE_APP_VERSION": JSON.stringify(appVersion),
+      // Release shown in the footer; bump "version" in package.json when releasing.
+      "import.meta.env.VITE_APP_RELEASE": JSON.stringify(packageJson.version),
     },
     base: process.env.FIGMA_PUBLIC_URL
       ? `${process.env.FIGMA_PUBLIC_URL}/`
