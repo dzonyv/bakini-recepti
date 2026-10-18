@@ -8,4 +8,7 @@ interface ImportMetaEnv {
 
   /** Build identifier (commit or build time) set by vite.config.ts; matches `version.json`. */
   readonly VITE_APP_VERSION?: string
+
+  /** Release from package.json (for example 1.0.0), set by vite.config.ts and shown in the footer. */
+  readonly VITE_APP_RELEASE?: string
 }
