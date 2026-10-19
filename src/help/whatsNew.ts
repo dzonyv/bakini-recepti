@@ -27,16 +27,41 @@ export const WHATS_NEW: WhatsNewRelease[] = [
   {
     version: "1.1.0",
     items: [
-      { icon: "bulb", title: "Novosti uvek pri ruci", text: "Dodirnite broj verzije na dnu ekrana i pogledajte šta je stiglo u svakoj verziji.", topic: "nova-verzija" },
+      {
+        icon: "bulb",
+        title: "Novosti uvek pri ruci",
+        text: "Dodirnite broj verzije na dnu ekrana i pogledajte šta je stiglo u svakoj verziji.",
+        topic: "nova-verzija",
+      },
     ],
   },
   {
     version: "1.0.0",
     items: [
-      { icon: "basket", title: "Spisak za kupovinu", text: "Sastojci sa recepta jednim dodirom, bez onoga što imate u ostavi.", topic: "spisak" },
-      { icon: "calendar", title: "Nedeljni jelovnik", text: "Rasporedite jela po danima, pa celu nedelju na spisak.", topic: "jelovnik" },
-      { icon: "clock", title: "Tajmer iz koraka", text: "Dodirnite vreme u koraku i tajmer kreće sam.", topic: "tajmer" },
-      { icon: "book", title: "Moj dnevnik", text: "Zabeležite kad ste kuvali i svoju napomenu uz recept.", topic: "dnevnik" },
+      {
+        icon: "basket",
+        title: "Spisak za kupovinu",
+        text: "Sastojci sa recepta jednim dodirom, bez onoga što imate u ostavi.",
+        topic: "spisak",
+      },
+      {
+        icon: "calendar",
+        title: "Nedeljni jelovnik",
+        text: "Rasporedite jela po danima, pa celu nedelju na spisak.",
+        topic: "jelovnik",
+      },
+      {
+        icon: "clock",
+        title: "Tajmer iz koraka",
+        text: "Dodirnite vreme u koraku i tajmer kreće sam.",
+        topic: "tajmer",
+      },
+      {
+        icon: "book",
+        title: "Moj dnevnik",
+        text: "Zabeležite kad ste kuvali i svoju napomenu uz recept.",
+        topic: "dnevnik",
+      },
     ],
   },
 ]

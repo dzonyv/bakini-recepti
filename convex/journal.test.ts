@@ -13,8 +13,20 @@ async function setup(status: "ACTIVE" | "PENDING" = "ACTIVE") {
   const t = convexTest(schema, modules)
   await t.mutation(internal.seed.run, {})
   const ids = await t.run(async (ctx) => {
-    const miraId = await ctx.db.insert("users", { tokenIdentifier: mira.tokenIdentifier, email: "mira@example.test", displayName: "Mira", role: "USER", status })
-    await ctx.db.insert("users", { tokenIdentifier: pera.tokenIdentifier, email: "pera@example.test", displayName: "Pera", role: "USER", status: "ACTIVE" })
+    const miraId = await ctx.db.insert("users", {
+      tokenIdentifier: mira.tokenIdentifier,
+      email: "mira@example.test",
+      displayName: "Mira",
+      role: "USER",
+      status,
+    })
+    await ctx.db.insert("users", {
+      tokenIdentifier: pera.tokenIdentifier,
+      email: "pera@example.test",
+      displayName: "Pera",
+      role: "USER",
+      status: "ACTIVE",
+    })
     const recipe = (await ctx.db.query("recipes").first())!
     return { miraId, recipeId: recipe._id }
   })
@@ -137,7 +149,10 @@ describe("recipe journal", () => {
     await t.withIdentity(mira).mutation(api.recipes.remove, { id: recipeId })
 
     expect(
-      await t.run(async (ctx) => (await ctx.db.query("cooked").collect()).length + (await ctx.db.query("recipeNotes").collect()).length),
+      await t.run(
+        async (ctx) =>
+          (await ctx.db.query("cooked").collect()).length + (await ctx.db.query("recipeNotes").collect()).length,
+      ),
     ).toBe(0)
   })
 
@@ -145,9 +160,13 @@ describe("recipe journal", () => {
     const { t, recipeId } = await setup("PENDING")
 
     expect(await code(t.query(api.journal.forRecipe, { recipeId }))).toBe("UNAUTHENTICATED")
-    expect(await code(t.withIdentity({ tokenIdentifier: "clerk|x" }).mutation(api.journal.markCooked, { recipeId, day: today() }))).toBe(
-      "NOT_REGISTERED",
+    expect(
+      await code(
+        t.withIdentity({ tokenIdentifier: "clerk|x" }).mutation(api.journal.markCooked, { recipeId, day: today() }),
+      ),
+    ).toBe("NOT_REGISTERED")
+    expect(await code(t.withIdentity(mira).mutation(api.journal.saveNote, { recipeId, text: "x" }))).toBe(
+      "ACCOUNT_PENDING",
     )
-    expect(await code(t.withIdentity(mira).mutation(api.journal.saveNote, { recipeId, text: "x" }))).toBe("ACCOUNT_PENDING")
   })
 })

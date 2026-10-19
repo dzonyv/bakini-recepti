@@ -27,8 +27,7 @@ export default function useNewVersion(
         const response = await fetch(`${import.meta.env.BASE_URL}version.json`, { cache: "no-store" })
         if (!response.ok) return
         const data: unknown = await response.json()
-        const version =
-          typeof data === "object" && data !== null && "version" in data ? data.version : undefined
+        const version = typeof data === "object" && data !== null && "version" in data ? data.version : undefined
         if (!cancelled && typeof version === "string" && version !== current) setAvailable(true)
       } catch {
         // Offline or a half-finished deploy: the next check tries again.

@@ -8,8 +8,7 @@ export default function UpdateBanner() {
         <Icon name="refresh" size={20} />
       </span>
       <p>
-        <strong>Nova verzija</strong>{" "}
-        <span>je dostupna</span>
+        <strong>Nova verzija</strong> <span>je dostupna</span>
       </p>
       <button type="button" className="primary" onClick={() => window.location.reload()}>
         Osveži

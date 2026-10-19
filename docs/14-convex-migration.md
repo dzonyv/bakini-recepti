@@ -156,11 +156,11 @@ Prva faza objavljivanja, dok porodica testira: aplikacija je na `*.vercel.app`, 
 produkcijsku deployment, a Clerk ostaje razvojna instanca (Clerk produkcija traži sopstveni
 domen; na prijavi se vidi oznaka „Development mode”).
 
-`vercel.json` određuje build: Vercel instalira zavisnosti sa pnpm 11, a `npx convex deploy`
-objavljuje Convex funkcije i šemu na produkciju, pa pokreće `pnpm build` sa `VITE_CONVEX_URL`
-produkcije. Grade se samo deploy-i sa grane `main` (ili sa `VERCEL_ENV=production`); preview build-ovi
-ostalih grana se preskaču jer bi inače menjali produkcijsku Convex bazu, a `CONVEX_DEPLOY_KEY`
-postoji samo u Production okruženju Vercel-a. Ista datoteka postavlja bezbednosna zaglavlja, uključujući
+`vercel.json` određuje build: Vercel instalira zavisnosti sa pnpm 11, a `scripts/vercel-build.mjs`
+pokreće `npx convex deploy`, koji objavljuje Convex funkcije i šemu, pa pokreće `pnpm build` sa
+`VITE_CONVEX_URL` te Convex deployment-e. Na grani `main` (`VERCEL_ENV=production`) to je produkcija.
+Ostale grane dobijaju preview (vidi „Preview okruženja” ispod); skripta u preview build-u odbija
+produkcijski ključ, pa grana nikad ne menja porodične podatke. Ista datoteka postavlja bezbednosna zaglavlja, uključujući
 obavezni Content-Security-Policy (Clerk dev instanca i njena zaštita od botova, Cloudflare
 Turnstile, Convex HTTP/WebSocket, Google Fonts). Nova spoljna adresa (npr. Clerk na sopstvenom
 domenu) mora se dodati u CSP, inače je browser blokira; prekršaji se vide u konzoli browsera.
@@ -216,6 +216,26 @@ npx convex import --prod --replace-all bakinirecepti-<datum>.zip
 ```
 
 Za proveru kopije bez rizika ista komanda bez `--prod` vraća podatke u lični dev deployment.
+
+## Preview okruženja
+
+Svaki PR dobija Vercel preview link sa sopstvenom, praznom Convex bazom (Convex preview
+deployment, beta), u koju se pri nastanku upišu demo recepti (`seed:run`). Prijava ide preko iste
+Clerk dev instance kao produkcija. Na besplatnom Convex planu preview baza se briše posle 5 dana;
+novi push na granu je ponovo napravi.
+
+Jednokratno podešavanje:
+
+1. Convex dashboard → projekat → Settings → **Generate Preview Deploy Key**.
+2. Vercel → projekat → Settings → Environment Variables: `CONVEX_DEPLOY_KEY` = taj ključ, samo za
+   okruženje **Preview**. Produkcijski ključ ostaje samo u okruženju **Production**.
+3. Convex dashboard → projekat → Settings → **Environment Variables (default za preview)**:
+   `CLERK_JWT_ISSUER_DOMAIN` (ista vrednost kao u produkciji) i `ADMIN_EMAIL` (da prvi nalog na
+   preview-u postane administrator). `OPENROUTER_API_KEY` je opcion; bez njega AI nacrt ne radi.
+4. Ponovo pokrenuti deploy PR-a u Vercel-u (Redeploy).
+
+Bez ključa iz koraka 2 preview build pada sa porukom da `CONVEX_DEPLOY_KEY` nije podešen;
+produkcija time nije pogođena.
 
 ## Preostale faze (predlog, nije implementirano)
 

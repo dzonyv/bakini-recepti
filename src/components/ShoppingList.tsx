@@ -89,13 +89,17 @@ export default function ShoppingList() {
                   <input
                     type="checkbox"
                     checked={item.checked}
-                    onChange={() => void run(() => setChecked({ id: item.id as Id<"shoppingItems">, checked: !item.checked }))}
+                    onChange={() =>
+                      void run(() => setChecked({ id: item.id as Id<"shoppingItems">, checked: !item.checked }))
+                    }
                   />
                   <span className="shopping-text">
                     <span>
                       {(item.quantity !== null || item.unit) && (
                         <strong>
-                          {[item.quantity !== null ? formatQuantity(item.quantity) : "", item.unit ?? ""].filter(Boolean).join(" ")}{" "}
+                          {[item.quantity !== null ? formatQuantity(item.quantity) : "", item.unit ?? ""]
+                            .filter(Boolean)
+                            .join(" ")}{" "}
                         </strong>
                       )}
                       {item.name}

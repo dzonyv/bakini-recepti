@@ -32,9 +32,7 @@ export async function shrinkImage(file: File, maxBytes: number): Promise<File> {
     context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
 
     for (const quality of QUALITIES) {
-      const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, "image/jpeg", quality),
-      )
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality))
 
       if (blob && blob.size <= maxBytes)
         return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".jpg", {

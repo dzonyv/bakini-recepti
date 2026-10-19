@@ -34,10 +34,12 @@ export const ensure = mutation({
       sameEmail(email, process.env.ADMIN_EMAIL) &&
       existing?.status !== "DISABLED" &&
       existing?.role !== "ADMIN" &&
-      (await ctx.db
-        .query("users")
-        .withIndex("by_role_status", (q) => q.eq("role", "ADMIN").eq("status", "ACTIVE"))
-        .collect()).length < MAX_ACTIVE_ADMINS
+      (
+        await ctx.db
+          .query("users")
+          .withIndex("by_role_status", (q) => q.eq("role", "ADMIN").eq("status", "ACTIVE"))
+          .collect()
+      ).length < MAX_ACTIVE_ADMINS
 
     if (existing) {
       const changes = {
@@ -81,7 +83,9 @@ export const approveByEmail = internalMutation({
   args: { email: v.string() },
   handler: async (ctx, { email }) => {
     const users = await ctx.db.query("users").collect()
-    const user = users.find((candidate) => sameEmail(candidate.email, email) && !candidate.tokenIdentifier.startsWith("seed:"))
+    const user = users.find(
+      (candidate) => sameEmail(candidate.email, email) && !candidate.tokenIdentifier.startsWith("seed:"),
+    )
     if (!user) fail("NOT_FOUND", "Nalog sa tom adresom ne postoji.")
     if (user.status === "PENDING") await ctx.db.patch(user._id, { status: "ACTIVE" })
     return user._id

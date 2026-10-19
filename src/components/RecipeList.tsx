@@ -131,8 +131,7 @@ export default function RecipeList({
       )}
       {!favoritesOnly && (
         <Tip id="help">
-          uputstvo za sve u aplikaciji je pod „Nalog” (na računaru krug sa inicijalima gore desno) → „Pomoć i
-          uputstvo”.
+          uputstvo za sve u aplikaciji je pod „Nalog” (na računaru krug sa inicijalima gore desno) → „Pomoć i uputstvo”.
         </Tip>
       )}
       <form className="list-search" role="search" onSubmit={(event) => event.preventDefault()}>
@@ -161,7 +160,11 @@ export default function RecipeList({
         >
           <Icon name="filter" size={20} />
           Filteri
-          {activeFilters > 0 && <span className="nav-badge" aria-hidden="true">{activeFilters}</span>}
+          {activeFilters > 0 && (
+            <span className="nav-badge" aria-hidden="true">
+              {activeFilters}
+            </span>
+          )}
         </button>
         <button
           type="button"
@@ -210,9 +213,7 @@ export default function RecipeList({
       ) : result.items.length === 0 ? (
         <div className="panel empty">
           <Icon name="leaf" size={50} />
-          <h2>
-            {favoritesOnly ? "Još nema omiljenih" : "Nema recepata za ovaj izbor"}
-          </h2>
+          <h2>{favoritesOnly ? "Još nema omiljenih" : "Nema recepata za ovaj izbor"}</h2>
           <p>
             {favoritesOnly
               ? "Dodajte recept u omiljene pritiskom na srce."
@@ -235,10 +236,7 @@ export default function RecipeList({
           </div>
           {result.hasMore && (
             <div className="pagination">
-              <button
-                type="button"
-                onClick={() => setPages((value) => value + 1)}
-              >
+              <button type="button" onClick={() => setPages((value) => value + 1)}>
                 Učitaj još
               </button>
             </div>

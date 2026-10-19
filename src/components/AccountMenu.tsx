@@ -89,9 +89,7 @@ export default function AccountMenu({
         onClick={() => setOpen((value) => !value)}
       >
         {photo ? <img src={photo} alt="" /> : <span aria-hidden="true">{initials(name)}</span>}
-        {isAdmin && pending > 0 && (
-          <span className="account-dot" aria-hidden="true" />
-        )}
+        {isAdmin && pending > 0 && <span className="account-dot" aria-hidden="true" />}
       </button>
       {open && (
         <div className="account-menu" role="menu" aria-label="Moj nalog">
@@ -146,12 +144,7 @@ export default function AccountMenu({
               {pending > 0 && <span className="nav-badge">{pending}</span>}
             </button>
           )}
-          <button
-            type="button"
-            role="menuitem"
-            className="danger"
-            onClick={() => void clerk.signOut()}
-          >
+          <button type="button" role="menuitem" className="danger" onClick={() => void clerk.signOut()}>
             <Icon name="arrowLeft" size={22} />
             Odjavi se
           </button>

@@ -101,7 +101,8 @@ function write(path, text) {
 /** @param {string} command */
 function run(command) {
   // Untracked files stay out of the release commit, so only changes to tracked ones block it.
-  if (git("status", "--porcelain", "--untracked-files=no")) throw new Error("Prvo commitujte ili sklonite izmene u radnom folderu.")
+  if (git("status", "--porcelain", "--untracked-files=no"))
+    throw new Error("Prvo commitujte ili sklonite izmene u radnom folderu.")
   const branch = git("rev-parse", "--abbrev-ref", "HEAD")
   const current = JSON.parse(read("package.json")).version
 

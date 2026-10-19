@@ -7,6 +7,12 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ## [Unreleased]
 
+### Changed
+
+- Broj verzije u footeru izgleda isto kao ime autora: bez podvlačenja, a podvuče se tek kad se pređe mišem.
+- Svaki PR dobija Vercel preview sa sopstvenom Convex bazom i demo receptima, odvojenom od porodičnih podataka (podešavanje u `docs/14-convex-migration.md`, „Preview okruženja”).
+- Format koda: oxfmt 0.72.0 sa podešavanjima u `.oxfmtrc.json`; CI proverava format, a `pnpm format` više ne menja ceo repozitorijum.
+
 ## [1.1.0] - 2026-10-20
 
 ### Added

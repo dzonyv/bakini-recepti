@@ -667,7 +667,10 @@ describe("cooking helpers", () => {
 
   it("hides the screen-on option on a computer even where the browser could do it", () => {
     Object.defineProperty(navigator, "wakeLock", { value: { request: vi.fn() }, configurable: true })
-    vi.stubGlobal("matchMedia", vi.fn((query: string) => ({ matches: false, media: query })))
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({ matches: false, media: query })),
+    )
     render(<SignedInApp />)
 
     expect(screen.queryByRole("button", { name: "Ne gasi ekran" })).not.toBeInTheDocument()
@@ -1079,7 +1082,9 @@ describe("recipe photos", () => {
     expect(await screen.findByRole("img", { name: "Pregled izabrane fotografije" })).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Sačuvaj recept" }))
 
-    expect(update).toHaveBeenCalledWith(expect.objectContaining({ recipe: expect.objectContaining({ imageUrl: null }) }))
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({ recipe: expect.objectContaining({ imageUrl: null }) }),
+    )
     expect(fetchMock).toHaveBeenCalledWith(
       "https://upload.example.test/u1",
       expect.objectContaining({ method: "POST", headers: { "Content-Type": "image/jpeg" } }),
@@ -1516,7 +1521,9 @@ describe("kitchen", () => {
 
     await user.click(screen.getByRole("button", { name: "Sve na spisak za kupovinu" }))
     expect(toShopping).toHaveBeenCalled()
-    expect(await screen.findByText(/dodato 7 sastojaka iz 1 recepata\. Preskočeno jer je u ostavi: So\./)).toBeInTheDocument()
+    expect(
+      await screen.findByText(/dodato 7 sastojaka iz 1 recepata\. Preskočeno jer je u ostavi: So\./),
+    ).toBeInTheDocument()
   })
 
   it("puts a recipe on the shopping list for the chosen servings and plans it on a day", async () => {
@@ -1766,7 +1773,12 @@ describe("AI draft and dictation", () => {
 
 describe("account menu", () => {
   beforeEach(() => {
-    results["users:me"] = { displayName: "Nikola Vlačić", email: "nikola@example.test", status: "ACTIVE", role: "ADMIN" }
+    results["users:me"] = {
+      displayName: "Nikola Vlačić",
+      email: "nikola@example.test",
+      status: "ACTIVE",
+      role: "ADMIN",
+    }
     results["adminUsers:list"] = { activeAdmins: 1, maxActiveAdmins: 2, pending: 2, users: [] }
     clerkUser.user = null
   })

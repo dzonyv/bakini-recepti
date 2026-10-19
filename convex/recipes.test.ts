@@ -36,7 +36,11 @@ describe("recipes", () => {
   it("seeds idempotently", async () => {
     const t = await seededWithMember()
 
-    expect(await t.mutation(internal.seed.run, {})).toMatchObject({ categories: 6, ingredients: 32, recipesInserted: 0 })
+    expect(await t.mutation(internal.seed.run, {})).toMatchObject({
+      categories: 6,
+      ingredients: 32,
+      recipesInserted: 0,
+    })
   })
 
   it("lists newest first and matches title, category and ingredients without diacritics", async () => {
@@ -74,7 +78,11 @@ describe("recipes", () => {
     await base.run(async (ctx) => {
       const { _id, _creationTime, ...recipe } = (await ctx.db.query("recipes").first())!
       for (let index = 0; index < 130; index++)
-        await ctx.db.insert("recipes", { ...recipe, title: `Kopija ${String(index).padStart(3, "0")}`, prepTimeMinutes: index + 1 })
+        await ctx.db.insert("recipes", {
+          ...recipe,
+          title: `Kopija ${String(index).padStart(3, "0")}`,
+          prepTimeMinutes: index + 1,
+        })
     })
     const t = base.withIdentity(member)
 
@@ -153,7 +161,9 @@ describe("recipes", () => {
 
     expect(await errorCode(pending.query(api.recipes.random, { seed: 0 }))).toBe("UNAUTHENTICATED")
     expect(
-      await errorCode(pending.withIdentity({ tokenIdentifier: "clerk|stranger" }).query(api.recipes.random, { seed: 0 })),
+      await errorCode(
+        pending.withIdentity({ tokenIdentifier: "clerk|stranger" }).query(api.recipes.random, { seed: 0 }),
+      ),
     ).toBe("NOT_REGISTERED")
     expect(await errorCode(pending.withIdentity(member).query(api.recipes.random, { seed: 0 }))).toBe("ACCOUNT_PENDING")
   })
@@ -162,8 +172,9 @@ describe("recipes", () => {
     const pending = await seededWithMember("PENDING")
 
     expect(await errorCode(pending.query(api.recipes.list, {}))).toBe("UNAUTHENTICATED")
-    expect(await errorCode(pending.withIdentity({ tokenIdentifier: "clerk|stranger" }).query(api.recipes.list, {})))
-      .toBe("NOT_REGISTERED")
+    expect(
+      await errorCode(pending.withIdentity({ tokenIdentifier: "clerk|stranger" }).query(api.recipes.list, {})),
+    ).toBe("NOT_REGISTERED")
     expect(await errorCode(pending.withIdentity(member).query(api.recipes.list, {}))).toBe("ACCOUNT_PENDING")
     expect(await errorCode(pending.withIdentity(member).query(api.categories.list, {}))).toBe("ACCOUNT_PENDING")
   })

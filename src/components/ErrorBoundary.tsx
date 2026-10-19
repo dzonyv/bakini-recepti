@@ -2,9 +2,12 @@ import { Component, type ReactNode } from "react"
 
 // Without a boundary, one unexpected render error (e.g. an unexpected response shape)
 // unmounts the whole app and leaves a blank page.
-export default class ErrorBoundary extends Component<{ children: ReactNode }, {
-  failed: boolean
-}> {
+export default class ErrorBoundary extends Component<
+  { children: ReactNode },
+  {
+    failed: boolean
+  }
+> {
   state = { failed: false }
 
   static getDerivedStateFromError() {

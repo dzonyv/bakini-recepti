@@ -16,7 +16,15 @@ async function setup() {
   const t = convexTest(schema, modules)
   await t.mutation(internal.seed.run, {})
   const insert = (token: string, name: string, role: "USER" | "ADMIN", status: Status) =>
-    t.run((ctx) => ctx.db.insert("users", { tokenIdentifier: token, email: `${name}@example.test`, displayName: name, role, status }))
+    t.run((ctx) =>
+      ctx.db.insert("users", {
+        tokenIdentifier: token,
+        email: `${name}@example.test`,
+        displayName: name,
+        role,
+        status,
+      }),
+    )
   const ids = {
     admin: await insert(admin.tokenIdentifier, "Ana", "ADMIN", "ACTIVE"),
     member: await insert(member.tokenIdentifier, "Mira", "USER", "ACTIVE"),
@@ -88,8 +96,12 @@ describe("admin users", () => {
   it("protects the admin's own account, other admins and system accounts", async () => {
     const { t, ids, insert } = await setup()
     const otherAdmin = await insert("clerk|admin2", "Vera", "ADMIN", "ACTIVE")
-    const demoOwner = await t.run(async (ctx) =>
-      (await ctx.db.query("users").withIndex("by_token", (q) => q.eq("tokenIdentifier", "seed:demo-recipes")).unique())!._id,
+    const demoOwner = await t.run(
+      async (ctx) =>
+        (await ctx.db
+          .query("users")
+          .withIndex("by_token", (q) => q.eq("tokenIdentifier", "seed:demo-recipes"))
+          .unique())!._id,
     )
     const setStatus = (userId: Id<"users">) =>
       t.withIdentity(admin).mutation(api.adminUsers.setStatus, { userId, status: "DISABLED" })
@@ -117,7 +129,9 @@ describe("admin users", () => {
     expect(
       await code(t.withIdentity(member).mutation(api.adminUsers.setStatus, { userId: ids.pending, status: "ACTIVE" })),
     ).toBe("FORBIDDEN")
-    expect(await code(t.withIdentity(member).mutation(api.adminUsers.promote, { userId: ids.member }))).toBe("FORBIDDEN")
+    expect(await code(t.withIdentity(member).mutation(api.adminUsers.promote, { userId: ids.member }))).toBe(
+      "FORBIDDEN",
+    )
     expect(await code(t.query(api.adminUsers.list, {}))).toBe("UNAUTHENTICATED")
   })
 })
@@ -129,7 +143,12 @@ describe("admin catalog", () => {
 
     const id = await as.mutation(api.catalogAdmin.createCategory, { name: "  Zimnica   i  turšija " })
     let created = (await as.query(api.catalogAdmin.categories, {})).find((item) => item.id === id)!
-    expect(created).toMatchObject({ name: "Zimnica i turšija", slug: "zimnica-i-tursija", active: true, displayOrder: 70 })
+    expect(created).toMatchObject({
+      name: "Zimnica i turšija",
+      slug: "zimnica-i-tursija",
+      active: true,
+      displayOrder: 70,
+    })
 
     expect(await code(as.mutation(api.catalogAdmin.createCategory, { name: "ZIMNICA I TURŠIJA" }))).toBe("CONFLICT")
     expect(await code(as.mutation(api.catalogAdmin.createCategory, { name: " !! " }))).toBe("VALIDATION_FAILED")

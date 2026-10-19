@@ -99,7 +99,12 @@ describe("recipe images", () => {
         servings: 8,
         difficulty: "HARD",
         imageUrl: before.externalImageUrl,
-        ingredients: before.ingredients.map(({ ingredientId }) => ({ ingredientId, quantity: null, unit: null, note: null })),
+        ingredients: before.ingredients.map(({ ingredientId }) => ({
+          ingredientId,
+          quantity: null,
+          unit: null,
+          note: null,
+        })),
         steps: ["Uviti sarmu."],
       },
     })
@@ -149,14 +154,20 @@ describe("recipe images", () => {
     const otherRecipe = await t.run(async (ctx) => {
       const recipe = (await ctx.db.get(recipeId))!
       const { _id, _creationTime, ...copy } = recipe
-      return await ctx.db.insert("recipes", { ...copy, imageId: undefined, ownerId: (await ctx.db
-        .query("users")
-        .withIndex("by_token", (q) => q.eq("tokenIdentifier", other.tokenIdentifier))
-        .unique())!._id })
+      return await ctx.db.insert("recipes", {
+        ...copy,
+        imageId: undefined,
+        ownerId: (await ctx.db
+          .query("users")
+          .withIndex("by_token", (q) => q.eq("tokenIdentifier", other.tokenIdentifier))
+          .unique())!._id,
+      })
     })
 
     expect(
-      await code(t.withIdentity(other).mutation(api.images.setRecipeImage, { recipeId: otherRecipe, storageId: photo })),
+      await code(
+        t.withIdentity(other).mutation(api.images.setRecipeImage, { recipeId: otherRecipe, storageId: photo }),
+      ),
     ).toBe("NOT_FOUND")
     await t.withIdentity(other).mutation(api.images.removeRecipeImage, { recipeId: otherRecipe })
 

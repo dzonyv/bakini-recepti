@@ -79,8 +79,7 @@ export async function cleanRecipeInput(ctx: MutationCtx, input: RecipeInput, cur
     const quantity = line.quantity
     if (
       quantity !== null &&
-      (!Number.isFinite(quantity) || quantity <= 0 || quantity > LIMITS.quantity ||
-        !hasAtMostThreeDecimals(quantity))
+      (!Number.isFinite(quantity) || quantity <= 0 || quantity > LIMITS.quantity || !hasAtMostThreeDecimals(quantity))
     )
       fail("VALIDATION_FAILED", "Količina mora biti pozitivan broj sa najviše tri decimale.")
     ingredients.push({

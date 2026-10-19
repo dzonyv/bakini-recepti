@@ -48,7 +48,8 @@ export const add = mutation({
     if (quantity !== null && (!Number.isFinite(quantity) || quantity <= 0 || quantity > MAX_QUANTITY))
       fail("VALIDATION_FAILED", `Količina mora biti veća od 0 i najviše ${MAX_QUANTITY}.`)
     const unit = args.unit?.trim() || null
-    if (unit !== null && unit.length > MAX_UNIT) fail("VALIDATION_FAILED", `Jedinica može imati najviše ${MAX_UNIT} znakova.`)
+    if (unit !== null && unit.length > MAX_UNIT)
+      fail("VALIDATION_FAILED", `Jedinica može imati najviše ${MAX_UNIT} znakova.`)
     if ((await shoppingItemsOf(ctx, user._id)).length >= MAX_ITEMS)
       fail("CONFLICT", `Spisak je pun (${MAX_ITEMS} stavki). Obrišite kupljeno pa pokušajte ponovo.`)
     return await ctx.db.insert("shoppingItems", {

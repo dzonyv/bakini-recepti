@@ -107,9 +107,7 @@ function wholeNumber(value: unknown, max: number) {
 }
 
 function quantity(value: unknown) {
-  return typeof value === "number" && value > 0 && value <= 9999999.999 && hasAtMostThreeDecimals(value)
-    ? value
-    : null
+  return typeof value === "number" && value > 0 && value <= 9999999.999 && hasAtMostThreeDecimals(value) ? value : null
 }
 
 /**
@@ -121,9 +119,7 @@ export function matchCategory(value: unknown, categories: DraftCatalog["categori
   if (!key) return undefined
   const exact = categories.find((item) => item.slug === key || slugify(item.name) === key)
   if (exact) return exact
-  const near = categories.filter(
-    (item) => key.length >= 4 && (item.slug.startsWith(key) || key.startsWith(item.slug)),
-  )
+  const near = categories.filter((item) => key.length >= 4 && (item.slug.startsWith(key) || key.startsWith(item.slug)))
   return near.length === 1 ? near[0] : undefined
 }
 

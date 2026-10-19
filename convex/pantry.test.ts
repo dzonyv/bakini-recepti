@@ -23,7 +23,13 @@ async function setup() {
       [pera.tokenIdentifier, "Pera", "USER"],
       [admin.tokenIdentifier, "Ana", "ADMIN"],
     ] as const)
-      await ctx.db.insert("users", { tokenIdentifier: token, email: `${name}@example.test`, displayName: name, role, status: "ACTIVE" })
+      await ctx.db.insert("users", {
+        tokenIdentifier: token,
+        email: `${name}@example.test`,
+        displayName: name,
+        role,
+        status: "ACTIVE",
+      })
   })
   const ingredients = await t.run(async (ctx) => ctx.db.query("ingredients").collect())
   const id = (key: string) => ingredients.find((item) => item.normalizedName === key)!._id

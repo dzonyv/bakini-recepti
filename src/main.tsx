@@ -1,10 +1,10 @@
-import React from 'react'
-import ReactDOM from 'react-dom/client'
-import App from './App'
-import ErrorBoundary from './components/ErrorBoundary'
-import './index.css'
-import reloadOnStaleChunk from './lib/reloadOnStaleChunk'
-import { applyTextSize, readTextSize } from './lib/textSize'
+import React from "react"
+import ReactDOM from "react-dom/client"
+import App from "./App"
+import ErrorBoundary from "./components/ErrorBoundary"
+import "./index.css"
+import reloadOnStaleChunk from "./lib/reloadOnStaleChunk"
+import { applyTextSize, readTextSize } from "./lib/textSize"
 
 reloadOnStaleChunk()
 
@@ -14,7 +14,7 @@ applyTextSize(readTextSize(), false)
 const convexUrl = import.meta.env.VITE_CONVEX_URL
 const clerkPublishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
+ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <ErrorBoundary>
       {convexUrl && clerkPublishableKey ? (

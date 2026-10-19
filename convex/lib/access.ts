@@ -3,9 +3,21 @@ import { ConvexError } from "convex/values"
 import type { Doc } from "../_generated/dataModel"
 import type { MutationCtx, QueryCtx } from "../_generated/server"
 
-export type ErrorCode = "UNAUTHENTICATED" | "NOT_REGISTERED" | "ACCOUNT_PENDING" | "ACCOUNT_DISABLED" | "NOT_FOUND"
-  | "VALIDATION_FAILED" | "VERSION_CONFLICT" | "FORBIDDEN" | "CONFLICT" | "AI_NOT_A_RECIPE" | "AI_INVALID_RESULT"
-  | "AI_LIMIT" | "AI_UNAVAILABLE" | "AI_TIMEOUT"
+export type ErrorCode =
+  | "UNAUTHENTICATED"
+  | "NOT_REGISTERED"
+  | "ACCOUNT_PENDING"
+  | "ACCOUNT_DISABLED"
+  | "NOT_FOUND"
+  | "VALIDATION_FAILED"
+  | "VERSION_CONFLICT"
+  | "FORBIDDEN"
+  | "CONFLICT"
+  | "AI_NOT_A_RECIPE"
+  | "AI_INVALID_RESULT"
+  | "AI_LIMIT"
+  | "AI_UNAVAILABLE"
+  | "AI_TIMEOUT"
 
 export function fail(code: ErrorCode, message: string): never {
   throw new ConvexError({ code, message })

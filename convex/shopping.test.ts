@@ -16,8 +16,20 @@ async function setup(status: "ACTIVE" | "PENDING" = "ACTIVE") {
   const t = convexTest(schema, modules)
   await t.mutation(internal.seed.run, {})
   await t.run(async (ctx) => {
-    await ctx.db.insert("users", { tokenIdentifier: mira.tokenIdentifier, email: "mira@example.test", displayName: "Mira", role: "USER", status })
-    await ctx.db.insert("users", { tokenIdentifier: pera.tokenIdentifier, email: "pera@example.test", displayName: "Pera", role: "USER", status: "ACTIVE" })
+    await ctx.db.insert("users", {
+      tokenIdentifier: mira.tokenIdentifier,
+      email: "mira@example.test",
+      displayName: "Mira",
+      role: "USER",
+      status,
+    })
+    await ctx.db.insert("users", {
+      tokenIdentifier: pera.tokenIdentifier,
+      email: "pera@example.test",
+      displayName: "Pera",
+      role: "USER",
+      status: "ACTIVE",
+    })
   })
   const recipes = await t.run(async (ctx) => ctx.db.query("recipes").collect())
   const recipe = (title: string) => recipes.find((item) => item.title.startsWith(title))!
@@ -42,7 +54,10 @@ describe("shopping list", () => {
     const as = t.withIdentity(mira)
     await as.mutation(api.pantry.set, { ingredientId: ingredient("so"), inPantry: true })
 
-    const result = await as.mutation(api.shopping.addRecipe, { recipeId: prebranac._id, servings: prebranac.servings * 2 })
+    const result = await as.mutation(api.shopping.addRecipe, {
+      recipeId: prebranac._id,
+      servings: prebranac.servings * 2,
+    })
 
     const list = await as.query(api.shopping.list, {})
     const pasuljLine = prebranac.ingredients.find((line) => line.ingredientId === ingredient("pasulj"))!
@@ -68,9 +83,13 @@ describe("shopping list", () => {
     await as.mutation(api.shopping.addRecipe, { recipeId: paprike._id, servings: paprike.servings })
 
     const list = await as.query(api.shopping.list, {})
-    expect(list.filter((item) => item.name === "Pasulj")).toMatchObject([{ quantity: 1000, unit: "g", recipes: [prebranac.title] }])
+    expect(list.filter((item) => item.name === "Pasulj")).toMatchObject([
+      { quantity: 1000, unit: "g", recipes: [prebranac.title] },
+    ])
     // 600 g from Prebranac twice; "1 glavica" from Punjene paprike stays its own line.
-    expect(list.filter((item) => item.name === "Crni luk").map((item) => [item.quantity, item.unit, item.recipes])).toEqual([
+    expect(
+      list.filter((item) => item.name === "Crni luk").map((item) => [item.quantity, item.unit, item.recipes]),
+    ).toEqual([
       [1200, "g", [prebranac.title]],
       [1, "glavica", [paprike.title]],
     ])
@@ -88,7 +107,9 @@ describe("shopping list", () => {
 
     await as.mutation(api.shopping.addRecipe, { recipeId: prebranac._id, servings: prebranac.servings })
     await as.mutation(api.shopping.addRecipe, { recipeId: prebranac._id, servings: prebranac.servings })
-    expect((await as.query(api.shopping.list, {})).find((item) => item.name === "So")).toMatchObject({ quantity: 0.002 })
+    expect((await as.query(api.shopping.list, {})).find((item) => item.name === "So")).toMatchObject({
+      quantity: 0.002,
+    })
 
     // Scaled down, a small amount keeps three decimals instead of becoming zero.
     for (const item of await as.query(api.shopping.list, {})) await as.mutation(api.shopping.remove, { id: item.id })
@@ -107,7 +128,9 @@ describe("shopping list", () => {
     await as.mutation(api.shopping.addRecipe, { recipeId: prebranac._id, servings: 3 })
 
     expect(
-      (await as.query(api.shopping.list, {})).filter((item) => item.name === "Pasulj").map((item) => [item.quantity, item.checked]),
+      (await as.query(api.shopping.list, {}))
+        .filter((item) => item.name === "Pasulj")
+        .map((item) => [item.quantity, item.checked]),
     ).toEqual([
       [250, false],
       [500, true],
@@ -160,9 +183,9 @@ describe("shopping list", () => {
     const { t } = await setup("PENDING")
 
     expect(await code(t.query(api.shopping.list, {}))).toBe("UNAUTHENTICATED")
-    expect(await code(t.withIdentity({ tokenIdentifier: "clerk|x" }).mutation(api.shopping.add, { name: "Hleb" }))).toBe(
-      "NOT_REGISTERED",
-    )
+    expect(
+      await code(t.withIdentity({ tokenIdentifier: "clerk|x" }).mutation(api.shopping.add, { name: "Hleb" })),
+    ).toBe("NOT_REGISTERED")
     expect(await code(t.withIdentity(mira).query(api.shopping.list, {}))).toBe("ACCOUNT_PENDING")
   })
 })
@@ -204,7 +227,9 @@ describe("weekly menu", () => {
     const result = await as.mutation(api.mealPlan.addWeekToShopping, { start: monday })
 
     expect(result.recipes).toBe(2)
-    expect((await as.query(api.shopping.list, {})).some((item) => item.recipes.includes(recipe("Pita").title))).toBe(true)
+    expect((await as.query(api.shopping.list, {})).some((item) => item.recipes.includes(recipe("Pita").title))).toBe(
+      true,
+    )
   })
 
   it("validates days and limits a day to six recipes", async () => {
@@ -221,7 +246,9 @@ describe("weekly menu", () => {
       const { _id, _creationTime, ...copy } = base
       void _id
       void _creationTime
-      return Promise.all(Array.from({ length: 6 }, (_, index) => ctx.db.insert("recipes", { ...copy, title: `Kopija ${index}` })))
+      return Promise.all(
+        Array.from({ length: 6 }, (_, index) => ctx.db.insert("recipes", { ...copy, title: `Kopija ${index}` })),
+      )
     })
     for (const id of extra.slice(0, 6)) await as.mutation(api.mealPlan.add, { day: monday, recipeId: id })
     expect(await code(as.mutation(api.mealPlan.add, { day: monday, recipeId: prebranac }))).toBe("CONFLICT")
