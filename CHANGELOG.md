@@ -7,6 +7,8 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-10-19
+
 ### Added
 
 - Footer na dnu svakog ekrana (i na prijavi i ekranu za čekanje odobrenja): „© 2026 BakiniRecepti · v1.1.0 · Razvio Nikola Vlačić”; ime vodi na GitHub profil u novoj kartici, a verzija se čita iz `package.json`. Na kratkim ekranima footer stoji na dnu prozora, a na telefonu iznad donje navigacije i panela tajmera.
