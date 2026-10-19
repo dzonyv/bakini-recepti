@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { cutChangelog, hasWhatsNew, nextVersion, setPackageVersion } from "./release.mjs"
+import { cutChangelog, hasWhatsNew, localDay, nextVersion, setPackageVersion } from "./release.mjs"
 
 describe("release script", () => {
   it("raises the requested part and resets the smaller ones", () => {
@@ -38,6 +38,11 @@ describe("release script", () => {
       "već ima verziju",
     )
     expect(() => cutChangelog("# Changelog\n", "1.1.0", "2026-10-20")).toThrow("Unreleased")
+  })
+
+  it("dates the release by the local calendar, not UTC", () => {
+    expect(localDay(new Date(2026, 9, 20, 0, 30))).toBe("2026-10-20")
+    expect(localDay(new Date(2026, 0, 5, 23, 59))).toBe("2026-01-05")
   })
 
   it("changes only the version in package.json", () => {

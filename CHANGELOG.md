@@ -7,7 +7,7 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ## [Unreleased]
 
-## [1.1.0] - 2026-10-19
+## [1.1.0] - 2026-10-20
 
 ### Added
 

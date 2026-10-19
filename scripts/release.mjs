@@ -54,6 +54,16 @@ export function cutChangelog(changelog, version, date) {
 }
 
 /**
+ * The release date as YYYY-MM-DD in local time (UTC would give yesterday after midnight here).
+ *
+ * @param {Date} now
+ */
+export function localDay(now) {
+  const pad = (/** @type {number} */ value) => String(value).padStart(2, "0")
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+}
+
+/**
  * @param {string} packageJson
  * @param {string} version
  */
@@ -107,7 +117,7 @@ function run(command) {
   if (!PARTS.includes(command)) throw new Error("Upotreba: pnpm release patch|minor|major|tag")
   if (branch === "main") throw new Error("Izdanje se pravi na grani (npr. release/x.y.z) i spaja kroz PR.")
   const version = nextVersion(current, command)
-  const date = new Date().toISOString().slice(0, 10)
+  const date = localDay(new Date())
 
   write("CHANGELOG.md", cutChangelog(read("CHANGELOG.md"), version, date))
   write("package.json", setPackageVersion(read("package.json"), version))
