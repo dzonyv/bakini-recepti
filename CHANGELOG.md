@@ -2,9 +2,21 @@
 
 Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) i projekat koristi
-Semantic Versioning nakon prvog release-a.
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html); pravila i komanda `pnpm release` opisani su u
+`AGENTS.md` (odeljak „Versioning”).
 
 ## [Unreleased]
+
+### Added
+
+- Footer na dnu svakog ekrana (i na prijavi i ekranu za čekanje odobrenja): „© 2026 BakiniRecepti · v1.1.0 · Razvio Nikola Vlačić”; ime vodi na GitHub profil u novoj kartici, a verzija se čita iz `package.json`. Na kratkim ekranima footer stoji na dnu prozora, a na telefonu iznad donje navigacije i panela tajmera.
+- „Šta je novo” po verzijama: dodir na broj verzije u footeru otvara novosti iz svake verzije, najnovija na vrhu. Posle ažuriranja prozor se i dalje sam otvori jednom, a uređaji koji su već videli novosti iz 1.0.0 ne dobijaju ih ponovo.
+
+### Changed
+
+- Verzije se vode po Semantic Versioning pravilima: `pnpm release patch|minor|major` na grani povećava verziju u `package.json` i premešta „Unreleased” pod novu verziju, a `pnpm release tag` posle spajanja pravi tag na `main`.
+
+## [1.0.0] - 2026-10-17
 
 ### Changed
 
@@ -32,8 +44,6 @@ Semantic Versioning nakon prvog release-a.
 - Brže učitavanje: forma (sa AI pomoćnikom i obradom fotografija), ostava i administracija učitavaju se tek kada se otvore, a React, Clerk i Convex su u zasebnim fajlovima koje browser pamti između novih verzija aplikacije. Umesto jednog fajla od 500 KB, aplikacija se učitava kao 22 KB sopstvenog koda i tri fajla biblioteka; ukupna veličina biblioteka je ista, ali se preuzimaju paralelno i keširaju.
 
 ### Added
-
-- Footer na dnu svakog ekrana (i na prijavi i ekranu za čekanje odobrenja): „© 2026 BakiniRecepti · v1.0.0 · Razvio Nikola Vlačić”; ime vodi na GitHub profil u novoj kartici, a verzija se čita iz `package.json`. Na kratkim ekranima footer stoji na dnu prozora, a na telefonu iznad donje navigacije i panela tajmera.
 
 - Uputstvo u aplikaciji: „Pomoć i uputstvo” (Nalog na telefonu, meni naloga na računaru) sa 15 tema u numerisanim koracima, pretragom i dugmetom „Pokaži mi” koje otvara pravi ekran. Teme za administratora vide samo administratori.
 - Saveti na licu mesta: zelena kartica se pojavi jednom, tamo gde je funkcija (tajmer, kuvanje korak po korak, gde je uputstvo). „Razumem” je sklanja na tom uređaju.

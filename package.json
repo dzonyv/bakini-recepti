@@ -11,7 +11,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit && tsc -p convex",
     "convex:dev": "convex dev",
-    "convex:seed": "convex run seed:run"
+    "convex:seed": "convex run seed:run",
+    "release": "node scripts/release.mjs"
   },
   "dependencies": {
     "@clerk/localizations": "4.21.0",

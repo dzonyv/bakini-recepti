@@ -191,8 +191,9 @@ export const HELP_TOPICS: HelpTopic[] = [
       "Kad stigne nova verzija, pri dnu ekrana se pojavi „Nova verzija je dostupna”.",
       "Dodirnite „Osveži”. Ostajete prijavljeni.",
       "Posle osvežavanja „Šta je novo” ukratko pokazuje novine.",
+      "Novine iz svih verzija vidite kad dodirnete broj verzije (npr. v1.1.0) na dnu ekrana.",
     ],
-    keywords: "ažuriranje osveži novo",
+    keywords: "ažuriranje osveži novo verzija šta je novo",
   },
   {
     id: "administracija",

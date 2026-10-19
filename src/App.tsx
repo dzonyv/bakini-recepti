@@ -180,9 +180,12 @@ function FamilyApp() {
   // The guide topic "Šta je novo" asked to open.
   const [helpTopic, setHelpTopic] = useState<string>()
 
-  const [showNews, setShowNews] = useState(() => whatsNewPending(visitBaseline() === null))
+  // "update": the newest release once after an update; "history": all releases, from the footer.
+  const [news, setNews] = useState<"update" | "history" | null>(() =>
+    whatsNewPending(visitBaseline() === null) ? "update" : null,
+  )
 
-  const closeNews = useCallback(() => setShowNews(false), [])
+  const closeNews = useCallback(() => setNews(null), [])
 
   const confirm = useConfirm()
 
@@ -432,14 +435,15 @@ function FamilyApp() {
           </Suspense>
         </QueryBoundary>
         </div>
-        <Footer />
+        <Footer onVersion={() => setNews("history")} />
       </main>
-      {/* Not over the recipe form, which the member may have reopened to finish. */}
-      {showNews && screen.kind !== "new" && screen.kind !== "edit" && (
+      {/* Unasked, not over the recipe form, which the member may have reopened to finish. */}
+      {(news === "history" || (news === "update" && screen.kind !== "new" && screen.kind !== "edit")) && (
         <WhatsNew
+          history={news === "history"}
           onClose={closeNews}
           onHelp={(topic) => {
-            setShowNews(false)
+            setNews(null)
             setHelpTopic(topic)
             setScreen({ kind: "help" })
           }}

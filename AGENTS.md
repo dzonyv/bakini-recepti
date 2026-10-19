@@ -115,6 +115,22 @@ From the repository root:
 - Clearly label proposals that have not yet been implemented.
 - Documents marked as historical describe the Spring Boot phase; do not update them.
 
+## Versioning
+
+- `package.json` holds the release in Semantic Versioning; the footer shows it and
+  `CHANGELOG.md` has one `## [X.Y.Z] - YYYY-MM-DD` section per release.
+- MAJOR: a change to the whole experience or the data (such as the move to Convex). MINOR: a
+  feature members will notice. PATCH: fixes and small refinements.
+- Pull requests keep writing to `Unreleased`; the version does not change in every PR.
+- Every merge to `main` deploys, so a release travels inside a pull request: on its branch run
+  `pnpm release patch|minor|major` (bumps `package.json`, moves `Unreleased` under the new
+  version, commits `chore(release): X.Y.Z`). After the merge run `pnpm release tag` on `main`
+  and push the tag.
+- "Šta je novo" (`src/help/whatsNew.ts`) has one entry per release with something members
+  should know, keyed by the same version and written in plain words, not copied from the
+  changelog. A MINOR or MAJOR release normally has one; add it on the release branch before
+  `pnpm release`. Tests check that every entry has a released changelog section.
+
 ## Git Convention
 
 - Use Conventional Commits, for example `feat(recipe): add recipe creation`

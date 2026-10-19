@@ -5,15 +5,21 @@ import Icon from "./Icon"
 
 const SEEN = "whatsNewSeen"
 
+/** Before releases had versions, the 1.0.0 news was stored under this id. */
+const LEGACY_SEEN: Record<string, string> = { "2026-10-16-kuhinja": "1.0.0" }
+
+const latest = WHATS_NEW[0]
+
 /**
- * Whether this device should see the current "Šta je novo". A first visit only records it:
+ * Whether this device should see the newest "Šta je novo". A first visit only records it:
  * someone new to the app needs the guide, not a list of changes.
  */
 export function whatsNewPending(firstVisit: boolean) {
   try {
-    if (localStorage.getItem(SEEN) === WHATS_NEW.id) return false
+    const seen = localStorage.getItem(SEEN)
+    if ((seen && (LEGACY_SEEN[seen] ?? seen)) === latest.version) return false
     if (firstVisit) {
-      localStorage.setItem(SEEN, WHATS_NEW.id)
+      localStorage.setItem(SEEN, latest.version)
       return false
     }
     return true
@@ -24,22 +30,32 @@ export function whatsNewPending(firstVisit: boolean) {
 
 function markSeen() {
   try {
-    localStorage.setItem(SEEN, WHATS_NEW.id)
+    localStorage.setItem(SEEN, latest.version)
   } catch {
     // Storage blocked: it may show once more.
   }
 }
 
-/** A bottom sheet with the newest features, shown once per device after an update. */
+/**
+ * A bottom sheet with the newest features, shown once per device after an update. With `history`
+ * (the version in the footer) it lists every release, newest first.
+ */
 export default function WhatsNew({
+  history = false,
   onClose,
   onHelp,
 }: {
+  history?: boolean
+
   onClose: () => void
 
   onHelp: (topic: string) => void
 }) {
   const ok = useRef<HTMLButtonElement>(null)
+
+  const releases = history ? WHATS_NEW : [latest]
+
+  const topic = latest.items.find((item) => item.topic)?.topic
 
   useEffect(() => {
     ok.current?.focus()
@@ -57,27 +73,34 @@ export default function WhatsNew({
     <div className="dialog-backdrop">
       <div className="dialog whats-new" role="dialog" aria-modal="true" aria-labelledby="whats-new-title">
         <h2 id="whats-new-title">Šta je novo</h2>
-        <ul>
-          {WHATS_NEW.items.map((item) => (
-            <li key={item.title}>
-              <Icon name={item.icon} size={26} />
-              <span>
-                <strong>{item.title}</strong>
-                <span className="muted">{item.text}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
+        {releases.map((release) => (
+          <section key={release.version}>
+            <h3>Verzija {release.version}</h3>
+            <ul>
+              {release.items.map((item) => (
+                <li key={item.title}>
+                  <Icon name={item.icon} size={26} />
+                  <span>
+                    <strong>{item.title}</strong>
+                    <span className="muted">{item.text}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
         <div className="whats-new-actions">
-          <button
-            type="button"
-            onClick={() => {
-              markSeen()
-              onHelp(WHATS_NEW.items[0].topic)
-            }}
-          >
-            Više u Pomoći
-          </button>
+          {!history && topic && (
+            <button
+              type="button"
+              onClick={() => {
+                markSeen()
+                onHelp(topic)
+              }}
+            >
+              Više u Pomoći
+            </button>
+          )}
           <button
             ref={ok}
             type="button"

@@ -1245,13 +1245,29 @@ describe("help", () => {
     sessionStorage.clear()
     const later = render(<SignedInApp />)
     const news = await screen.findByRole("dialog", { name: "Šta je novo" })
-    expect(news).toHaveTextContent("Spisak za kupovinu")
+    expect(news).toHaveTextContent("Novosti uvek pri ruci")
+    expect(news).not.toHaveTextContent("Spisak za kupovinu")
     await user.click(within(news).getByRole("button", { name: "U redu" }))
     expect(screen.queryByRole("dialog", { name: "Šta je novo" })).not.toBeInTheDocument()
     later.unmount()
 
     sessionStorage.clear()
     render(<SignedInApp />)
+    expect(screen.queryByRole("dialog", { name: "Šta je novo" })).not.toBeInTheDocument()
+  })
+
+  it("lists every release when the version in the footer is pressed", async () => {
+    vi.stubEnv("VITE_APP_RELEASE", "1.1.0")
+    const user = userEvent.setup()
+    render(<SignedInApp />)
+
+    await user.click(await screen.findByRole("button", { name: /šta je novo/ }))
+
+    const news = screen.getByRole("dialog", { name: "Šta je novo" })
+    expect(within(news).getByRole("heading", { name: "Verzija 1.1.0" })).toBeInTheDocument()
+    expect(within(news).getByRole("heading", { name: "Verzija 1.0.0" })).toBeInTheDocument()
+    expect(news).toHaveTextContent("Spisak za kupovinu")
+    await user.click(within(news).getByRole("button", { name: "U redu" }))
     expect(screen.queryByRole("dialog", { name: "Šta je novo" })).not.toBeInTheDocument()
   })
 
@@ -1263,7 +1279,7 @@ describe("help", () => {
     await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Više u Pomoći" }))
 
     expect(await screen.findByRole("heading", { name: "Pomoć", level: 1 })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Spisak za kupovinu" })).toHaveAttribute("aria-expanded", "true")
+    expect(screen.getByRole("button", { name: "Nova verzija aplikacije" })).toHaveAttribute("aria-expanded", "true")
   })
 })
 
