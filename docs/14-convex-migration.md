@@ -236,13 +236,18 @@ Jednokratno podešavanje:
 1. Convex dashboard → projekat → Settings → **Generate Preview Deploy Key**.
 2. Vercel → projekat → Settings → Environment Variables: `CONVEX_DEPLOY_KEY` = taj ključ, samo za
    okruženje **Preview**. Produkcijski ključ ostaje samo u okruženju **Production**.
-3. Convex dashboard → projekat → Settings → **Environment Variables (default za preview)**:
-   `CLERK_JWT_ISSUER_DOMAIN` (ista vrednost kao u produkciji) i `ADMIN_EMAIL` (da prvi nalog na
-   preview-u postane administrator). `OPENROUTER_API_KEY` je opcion; bez njega AI nacrt ne radi.
+3. Convex dashboard → projekat → Project Settings → **Default Environment Variables**, okruženje
+   **Preview**: `CLERK_JWT_ISSUER_DOMAIN` (ista vrednost kao u produkciji, npr.
+   `https://<ime>.clerk.accounts.dev`) i `ADMIN_EMAIL` (da prvi nalog na preview-u postane
+   administrator). `OPENROUTER_API_KEY` je opcion; bez njega AI nacrt i čitanje fotografije ne rade.
 4. Ponovo pokrenuti deploy PR-a u Vercel-u (Redeploy).
 
 Bez ključa iz koraka 2 preview build pada sa porukom da `CONVEX_DEPLOY_KEY` nije podešen;
-produkcija time nije pogođena.
+produkcija time nije pogođena. Bez promenljivih iz koraka 3 pada sa porukom
+„Environment variable CLERK_JWT_ISSUER_DOMAIN is used in auth config file but its value was not set”.
+Podrazumevane promenljive dobija samo nova preview baza: bazu nastalu u neuspelom pokušaju treba
+obrisati (dashboard → izabrati preview deployment → Settings → Delete deployment) ili joj iste
+promenljive upisati ručno; demo recepti se upisuju samo kad baza nastaje.
 
 ## Preostale faze (predlog, nije implementirano)
 
