@@ -10,7 +10,9 @@ export function wakeLockSupported() {
  * input. Computers rarely dim during cooking, so they never show it.
  */
 export function offerKeepScreenOn() {
-  return wakeLockSupported() && typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches
+  return (
+    wakeLockSupported() && typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches
+  )
 }
 
 /**

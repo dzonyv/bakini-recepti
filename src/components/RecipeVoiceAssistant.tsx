@@ -47,8 +47,8 @@ export default function RecipeVoiceAssistant({ onDraft }: { onDraft: (draft: Rec
       <p className="eyebrow">AI pomoćnik</p>
       <h2 id="voice-assistant-title">Ispričajte ceo recept</h2>
       <p className="muted">
-        Navedite naziv, kategoriju, sastojke sa količinama, broj porcija, vreme i korake. AI
-        popunjava formu, a vi sve proverite pre čuvanja.
+        Navedite naziv, kategoriju, sastojke sa količinama, broj porcija, vreme i korake. AI popunjava formu, a vi sve
+        proverite pre čuvanja.
       </p>
       <label>
         Tekst recepta

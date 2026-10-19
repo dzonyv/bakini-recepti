@@ -69,7 +69,12 @@ function CategoryRow({ category }: { category: Category }) {
           {category.name}
           {!category.active && <span className="muted"> · isključena</span>}
         </span>
-        <button type="button" className="round-button" aria-label={`Izmeni ${category.name}`} onClick={() => setEditing(true)}>
+        <button
+          type="button"
+          className="round-button"
+          aria-label={`Izmeni ${category.name}`}
+          onClick={() => setEditing(true)}
+        >
           <Icon name="pencil" size={20} />
         </button>
       </li>
@@ -103,7 +108,13 @@ function CategoryRow({ category }: { category: Category }) {
           className="danger"
           disabled={busy}
           onClick={async () => {
-            if (await confirm({ title: `Obrisati kategoriju „${category.name}“?`, confirmLabel: "Da, obriši", danger: true }))
+            if (
+              await confirm({
+                title: `Obrisati kategoriju „${category.name}“?`,
+                confirmLabel: "Da, obriši",
+                danger: true,
+              })
+            )
               void run(() => remove({ id: category.id }))
           }}
         >
@@ -162,10 +173,7 @@ function Categories() {
       ) : (
         <ul className="admin-catalog">
           {categories.map((category) => (
-            <CategoryRow
-              key={`${category.id}:${category.name}:${category.displayOrder}`}
-              category={category}
-            />
+            <CategoryRow key={`${category.id}:${category.name}:${category.displayOrder}`} category={category} />
           ))}
         </ul>
       )}
@@ -197,7 +205,12 @@ function IngredientRow({
     return (
       <li className="catalog-row">
         <span>{initialName}</span>
-        <button type="button" className="round-button" aria-label={`Izmeni ${initialName}`} onClick={() => setEditing(true)}>
+        <button
+          type="button"
+          className="round-button"
+          aria-label={`Izmeni ${initialName}`}
+          onClick={() => setEditing(true)}
+        >
           <Icon name="pencil" size={20} />
         </button>
       </li>
@@ -222,7 +235,9 @@ function IngredientRow({
           className="danger"
           disabled={busy}
           onClick={async () => {
-            if (await confirm({ title: `Obrisati sastojak „${initialName}“?`, confirmLabel: "Da, obriši", danger: true }))
+            if (
+              await confirm({ title: `Obrisati sastojak „${initialName}“?`, confirmLabel: "Da, obriši", danger: true })
+            )
               void run(() => remove({ id }))
           }}
         >

@@ -59,9 +59,7 @@ const DIFFICULTIES: {
 export function parseQuantity(value: string): number | null {
   const trimmed = value.trim().replace(",", ".")
   if (!trimmed) return null
-  return /^\d+(\.\d{1,3})?$/.test(trimmed) && Number(trimmed) > 0
-    ? Number(trimmed)
-    : Number.NaN
+  return /^\d+(\.\d{1,3})?$/.test(trimmed) && Number(trimmed) > 0 ? Number(trimmed) : Number.NaN
 }
 
 function move<T>(items: T[], index: number, offset: number): T[] {
@@ -238,13 +236,13 @@ export default function RecipeForm({
   const suggestions = (catalog ?? [])
     .filter(
       (item) =>
-        !rows.some((row) => row.ingredientId === item.id) &&
-        (!searchKey || normalize(item.name).includes(searchKey)),
+        !rows.some((row) => row.ingredientId === item.id) && (!searchKey || normalize(item.name).includes(searchKey)),
     )
     .slice(0, searchKey ? MAX_SUGGESTIONS : MAX_IDLE_SUGGESTIONS)
 
   const moreInCatalog =
-    !searchKey && (catalog ?? []).filter((item) => !rows.some((row) => row.ingredientId === item.id)).length > suggestions.length
+    !searchKey &&
+    (catalog ?? []).filter((item) => !rows.some((row) => row.ingredientId === item.id)).length > suggestions.length
 
   // A category deactivated after the recipe was written stays selectable for that recipe.
   const keptCategory =
@@ -324,9 +322,7 @@ export default function RecipeForm({
 
         setSavedVersion(savedVersion + 1)
       } else {
-        id = initial
-          ? await update({ id: initial.id, version: initial.version, recipe })
-          : await create({ recipe })
+        id = initial ? await update({ id: initial.id, version: initial.version, recipe }) : await create({ recipe })
 
         setSavedId(id)
 
@@ -360,7 +356,8 @@ export default function RecipeForm({
 
       onSaved(id)
     } catch (error) {
-      if (error instanceof ConvexError && (error.data as { code?: string }).code === "VERSION_CONFLICT") setConflict(true)
+      if (error instanceof ConvexError && (error.data as { code?: string }).code === "VERSION_CONFLICT")
+        setConflict(true)
 
       setMessage(convexErrorMessage(error))
     } finally {
@@ -386,12 +383,7 @@ export default function RecipeForm({
           )}
           <label>
             Naziv recepta
-            <input
-              required
-              maxLength={160}
-              value={form.title}
-              onChange={(e) => field("title", e.target.value)}
-            />
+            <input required maxLength={160} value={form.title} onChange={(e) => field("title", e.target.value)} />
           </label>
           <label>
             Opis
@@ -410,17 +402,9 @@ export default function RecipeForm({
           />
           <label>
             Kategorija
-            <select
-              required
-              value={form.categoryId}
-              onChange={(e) => field("categoryId", e.target.value)}
-            >
+            <select required value={form.categoryId} onChange={(e) => field("categoryId", e.target.value)}>
               <option value="">Izaberite kategoriju</option>
-              {keptCategory && (
-                <option value={keptCategory.id}>
-                  {keptCategory.name} (neaktivna, može ostati)
-                </option>
-              )}
+              {keptCategory && <option value={keptCategory.id}>{keptCategory.name} (neaktivna, može ostati)</option>}
               {categories?.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
@@ -492,7 +476,9 @@ export default function RecipeForm({
             {preview ? (
               <img src={preview} alt="Pregled izabrane fotografije" />
             ) : (
-              currentImageUrl && <RecipeImage imageUrl={currentImageUrl} alt="Trenutna fotografija recepta" className="photo-current" />
+              currentImageUrl && (
+                <RecipeImage imageUrl={currentImageUrl} alt="Trenutna fotografija recepta" className="photo-current" />
+              )
             )}
             <label className={preview || hasCurrentImage ? "photo-pick has-photo" : "photo-pick"}>
               <Icon name="camera" size={30} />
@@ -695,9 +681,7 @@ export default function RecipeForm({
                 value={step.instruction}
                 onChange={(e) =>
                   setSteps((old) =>
-                    old.map((item) =>
-                      item.key === step.key ? { ...item, instruction: e.target.value } : item,
-                    ),
+                    old.map((item) => (item.key === step.key ? { ...item, instruction: e.target.value } : item)),
                   )
                 }
               />

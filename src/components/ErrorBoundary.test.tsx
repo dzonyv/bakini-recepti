@@ -19,8 +19,6 @@ describe("ErrorBoundary", () => {
 
     expect(screen.getByRole("alert")).toHaveTextContent("neočekivane greške")
 
-    expect(
-      screen.getByRole("button", { name: "Osveži stranicu" }),
-    ).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Osveži stranicu" })).toBeInTheDocument()
   })
 })

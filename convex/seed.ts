@@ -15,15 +15,38 @@ const CATEGORIES = [
 ] as const
 
 const INGREDIENTS = [
-  ["So", "so"], ["Biber", "biber"], ["Ulje", "ulje"], ["Voda", "voda"], ["Brašno", "brasno"],
-  ["Šećer", "secer"], ["Jaja", "jaja"], ["Mleko", "mleko"], ["Puter", "puter"],
-  ["Kisela pavlaka", "kisela-pavlaka"], ["Beli sir", "beli-sir"], ["Crni luk", "crni-luk"],
-  ["Beli luk", "beli-luk"], ["Šargarepa", "sargarepa"], ["Krompir", "krompir"], ["Celer", "celer"],
-  ["Grašak", "grasak"], ["Peršun", "persun"], ["Paradajz", "paradajz"], ["Paprika", "paprika"],
-  ["Pasulj", "pasulj"], ["Pirinač", "pirinac"], ["Piletina", "piletina"],
-  ["Mleveno meso", "mleveno-meso"], ["Suvo meso", "suvo-meso"], ["Jabuke", "jabuke"],
-  ["Cimet", "cimet"], ["Aleva paprika", "aleva-paprika"], ["Lovorov list", "lovorov-list"],
-  ["Prašak za pecivo", "prasak-za-pecivo"], ["Kore za pitu", "kore-za-pitu"], ["Rezanci", "rezanci"],
+  ["So", "so"],
+  ["Biber", "biber"],
+  ["Ulje", "ulje"],
+  ["Voda", "voda"],
+  ["Brašno", "brasno"],
+  ["Šećer", "secer"],
+  ["Jaja", "jaja"],
+  ["Mleko", "mleko"],
+  ["Puter", "puter"],
+  ["Kisela pavlaka", "kisela-pavlaka"],
+  ["Beli sir", "beli-sir"],
+  ["Crni luk", "crni-luk"],
+  ["Beli luk", "beli-luk"],
+  ["Šargarepa", "sargarepa"],
+  ["Krompir", "krompir"],
+  ["Celer", "celer"],
+  ["Grašak", "grasak"],
+  ["Peršun", "persun"],
+  ["Paradajz", "paradajz"],
+  ["Paprika", "paprika"],
+  ["Pasulj", "pasulj"],
+  ["Pirinač", "pirinac"],
+  ["Piletina", "piletina"],
+  ["Mleveno meso", "mleveno-meso"],
+  ["Suvo meso", "suvo-meso"],
+  ["Jabuke", "jabuke"],
+  ["Cimet", "cimet"],
+  ["Aleva paprika", "aleva-paprika"],
+  ["Lovorov list", "lovorov-list"],
+  ["Prašak za pecivo", "prasak-za-pecivo"],
+  ["Kore za pitu", "kore-za-pitu"],
+  ["Rezanci", "rezanci"],
 ] as const
 
 type Line = [ingredientKey: string, quantity: number, unit: string]
@@ -48,8 +71,14 @@ const DEMO_RECIPES: {
     servings: 6,
     difficulty: "EASY",
     ingredients: [
-      ["pasulj", 500, "g"], ["crni-luk", 600, "g"], ["ulje", 80, "ml"], ["aleva-paprika", 2, "kašičice"],
-      ["lovorov-list", 2, "lista"], ["so", 1, "kašičica"], ["biber", 0.5, "kašičice"], ["voda", 1, "l"],
+      ["pasulj", 500, "g"],
+      ["crni-luk", 600, "g"],
+      ["ulje", 80, "ml"],
+      ["aleva-paprika", 2, "kašičice"],
+      ["lovorov-list", 2, "lista"],
+      ["so", 1, "kašičica"],
+      ["biber", 0.5, "kašičice"],
+      ["voda", 1, "l"],
     ],
     steps: [
       "Pasulj potopite preko noći, prospite vodu i skuvajte ga u svežoj vodi dok ne omekša. Sačuvajte malo vode od kuvanja.",
@@ -67,7 +96,10 @@ const DEMO_RECIPES: {
     servings: 8,
     difficulty: "EASY",
     ingredients: [
-      ["kore-za-pitu", 500, "g"], ["jabuke", 1000, "g"], ["secer", 120, "g"], ["cimet", 2, "kašičice"],
+      ["kore-za-pitu", 500, "g"],
+      ["jabuke", 1000, "g"],
+      ["secer", 120, "g"],
+      ["cimet", 2, "kašičice"],
       ["ulje", 80, "ml"],
     ],
     steps: [
@@ -86,8 +118,14 @@ const DEMO_RECIPES: {
     servings: 6,
     difficulty: "MEDIUM",
     ingredients: [
-      ["paprika", 8, "komada"], ["mleveno-meso", 500, "g"], ["pirinac", 150, "g"], ["crni-luk", 1, "glavica"],
-      ["paradajz", 500, "g"], ["ulje", 40, "ml"], ["so", 1, "kašičica"], ["biber", 0.5, "kašičice"],
+      ["paprika", 8, "komada"],
+      ["mleveno-meso", 500, "g"],
+      ["pirinac", 150, "g"],
+      ["crni-luk", 1, "glavica"],
+      ["paradajz", 500, "g"],
+      ["ulje", 40, "ml"],
+      ["so", 1, "kašičica"],
+      ["biber", 0.5, "kašičice"],
       ["voda", 500, "ml"],
     ],
     steps: [
@@ -106,8 +144,14 @@ export const run = internalMutation({
   handler: async (ctx) => {
     const categoryIds = new Map<string, Id<"categories">>()
     for (const [name, slug, displayOrder] of CATEGORIES) {
-      const existing = await ctx.db.query("categories").withIndex("by_slug", (q) => q.eq("slug", slug)).unique()
-      categoryIds.set(slug, existing?._id ?? (await ctx.db.insert("categories", { name, slug, displayOrder, active: true })))
+      const existing = await ctx.db
+        .query("categories")
+        .withIndex("by_slug", (q) => q.eq("slug", slug))
+        .unique()
+      categoryIds.set(
+        slug,
+        existing?._id ?? (await ctx.db.insert("categories", { name, slug, displayOrder, active: true })),
+      )
     }
 
     const ingredientIds = new Map<string, Id<"ingredients">>()
@@ -121,7 +165,12 @@ export const run = internalMutation({
 
     // Demo content belongs to a disabled system account: visible to everyone, editable by no one.
     const owner =
-      (await ctx.db.query("users").withIndex("by_token", (q) => q.eq("tokenIdentifier", DEMO_OWNER_TOKEN)).unique())?._id ??
+      (
+        await ctx.db
+          .query("users")
+          .withIndex("by_token", (q) => q.eq("tokenIdentifier", DEMO_OWNER_TOKEN))
+          .unique()
+      )?._id ??
       (await ctx.db.insert("users", {
         tokenIdentifier: DEMO_OWNER_TOKEN,
         email: "demo-recipes@bakini-recepti.invalid",
@@ -130,7 +179,10 @@ export const run = internalMutation({
         status: "DISABLED",
       }))
 
-    const ownRecipes = await ctx.db.query("recipes").withIndex("by_owner", (q) => q.eq("ownerId", owner)).collect()
+    const ownRecipes = await ctx.db
+      .query("recipes")
+      .withIndex("by_owner", (q) => q.eq("ownerId", owner))
+      .collect()
     let inserted = 0
     for (const recipe of DEMO_RECIPES) {
       // Bundled with the frontend (public/demo-images); relative, so it works under any base path.

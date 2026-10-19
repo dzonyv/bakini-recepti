@@ -52,15 +52,8 @@ export default function RecipeCard({
   return (
     <article className="recipe-card">
       <div className="recipe-photo">
-        <RecipeImage
-          imageUrl={recipe.imageUrl}
-          alt=""
-          className="recipe-image"
-          decorative
-        />
-        {recipe.category && (
-          <span className="category-badge">{recipe.category.name}</span>
-        )}
+        <RecipeImage imageUrl={recipe.imageUrl} alt="" className="recipe-image" decorative />
+        {recipe.category && <span className="category-badge">{recipe.category.name}</span>}
         {isNew && <span className="new-badge">Novo</span>}
         {onFavorite && (
           <button
@@ -68,9 +61,7 @@ export default function RecipeCard({
             className="heart"
             disabled={busy}
             onClick={onFavorite}
-            aria-label={`${
-              recipe.isFavorite ? "Ukloni iz omiljenih" : "Dodaj u omiljene"
-            }: ${recipe.title}`}
+            aria-label={`${recipe.isFavorite ? "Ukloni iz omiljenih" : "Dodaj u omiljene"}: ${recipe.title}`}
             aria-pressed={!!recipe.isFavorite}
           >
             <Icon name="heart" size={21} filled={!!recipe.isFavorite} />

@@ -28,9 +28,12 @@ const catalog: DraftCatalog = {
 
 function modelReply(content: unknown, status = 200) {
   const text = typeof content === "string" ? content : JSON.stringify(content)
-  return new Response(JSON.stringify({ model: "test/model", choices: [{ finish_reason: "stop", message: { content: text } }] }), {
-    status,
-  })
+  return new Response(
+    JSON.stringify({ model: "test/model", choices: [{ finish_reason: "stop", message: { content: text } }] }),
+    {
+      status,
+    },
+  )
 }
 
 const DEFAULT_MODELS = [
@@ -118,7 +121,14 @@ describe("draft mapping", () => {
 
   it("marks unknown values instead of guessing them", () => {
     const draft = mapDraft(
-      { ...goodDraft, categorySlug: "nepoznato", difficulty: "VERY", prepTimeMinutes: 0, servings: "4", description: "" },
+      {
+        ...goodDraft,
+        categorySlug: "nepoznato",
+        difficulty: "VERY",
+        prepTimeMinutes: 0,
+        servings: "4",
+        description: "",
+      },
       TRANSCRIPT,
       catalog,
     )
@@ -295,7 +305,10 @@ describe("createDraft action", () => {
 
   it("enforces the hourly quota per member", async () => {
     vi.stubEnv("AI_PER_USER_PER_HOUR", "2")
-    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(modelReply(goodDraft))))
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(modelReply(goodDraft))),
+    )
     const t = await setup()
     const ask = () => t.withIdentity(mira).action(api.aiDrafts.createDraft, { transcript: TRANSCRIPT })
 
@@ -315,10 +328,16 @@ describe("createDraft action", () => {
     expect(await code(ask())).toBe("AI_LIMIT")
     expect(limited).toHaveBeenCalledTimes(2)
 
-    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response("error", { status: 502 }))))
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response("error", { status: 502 }))),
+    )
     expect(await code(ask())).toBe("AI_UNAVAILABLE")
 
-    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(modelReply("ovo nije json"))))
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(modelReply("ovo nije json"))),
+    )
     expect(await code(ask())).toBe("AI_INVALID_RESULT")
 
     // Without a key nothing is sent and no quota is spent.
@@ -366,7 +385,10 @@ describe("createDraft action", () => {
           },
         }),
       )
-    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(broken())))
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(broken())),
+    )
 
     expect(await code(t.withIdentity(mira).action(api.aiDrafts.createDraft, { transcript: TRANSCRIPT }))).toBe(
       "AI_UNAVAILABLE",

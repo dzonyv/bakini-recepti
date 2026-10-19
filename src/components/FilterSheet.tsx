@@ -77,7 +77,13 @@ export default function FilterSheet({
         <div className="sheet-handle" aria-hidden="true" />
         <div className="sheet-head">
           <h2 id="filters-title">Filteri</h2>
-          <button ref={closeButton} type="button" className="round-button" aria-label="Zatvori filtere" onClick={onClose}>
+          <button
+            ref={closeButton}
+            type="button"
+            className="round-button"
+            aria-label="Zatvori filtere"
+            onClick={onClose}
+          >
             <Icon name="x" size={22} />
           </button>
         </div>
@@ -116,7 +122,10 @@ export default function FilterSheet({
 
         <label>
           Redosled
-          <select value={draft.sort} onChange={(event) => setDraft((old) => ({ ...old, sort: event.target.value as Sort }))}>
+          <select
+            value={draft.sort}
+            onChange={(event) => setDraft((old) => ({ ...old, sort: event.target.value as Sort }))}
+          >
             <option value="newest">Najnoviji prvo</option>
             <option value="oldest">Najstariji prvo</option>
             <option value="quickest">Najbrža priprema</option>

@@ -1,6 +1,38 @@
 import type { SVGProps } from "react"
 
-export type IconName = "arrowLeft" | "arrowRight" | "arrowDown" | "arrowUp" | "basket" | "book" | "bulb" | "calendar" | "camera" | "check" | "chef" | "clock" | "dice" | "heart" | "help" | "filter" | "home" | "leaf" | "mic" | "minus" | "pencil" | "plus" | "printer" | "refresh" | "search" | "share" | "shield" | "sun" | "textSize" | "trash" | "user" | "x"
+export type IconName =
+  | "arrowLeft"
+  | "arrowRight"
+  | "arrowDown"
+  | "arrowUp"
+  | "basket"
+  | "book"
+  | "bulb"
+  | "calendar"
+  | "camera"
+  | "check"
+  | "chef"
+  | "clock"
+  | "dice"
+  | "heart"
+  | "help"
+  | "filter"
+  | "home"
+  | "leaf"
+  | "mic"
+  | "minus"
+  | "pencil"
+  | "plus"
+  | "printer"
+  | "refresh"
+  | "search"
+  | "share"
+  | "shield"
+  | "sun"
+  | "textSize"
+  | "trash"
+  | "user"
+  | "x"
 
 type IconProps = SVGProps<SVGSVGElement> & {
   name: IconName
@@ -8,12 +40,7 @@ type IconProps = SVGProps<SVGSVGElement> & {
   filled?: boolean
 }
 
-export default function Icon({
-  name,
-  size = 20,
-  filled = false,
-  ...props
-}: IconProps) {
+export default function Icon({ name, size = 20, filled = false, ...props }: IconProps) {
   const common = {
     width: size,
     height: size,

@@ -49,16 +49,13 @@ export default function Pantry({ onOpen }: { onOpen: (id: string) => void }) {
     }
   }
 
-  const change = (ingredientId: Id<"ingredients">, inPantry: boolean) =>
-    run(() => setItem({ ingredientId, inPantry }))
+  const change = (ingredientId: Id<"ingredients">, inPantry: boolean) => run(() => setItem({ ingredientId, inPantry }))
 
   const key = normalize(search)
 
   const options = (catalog ?? [])
     .filter(
-      (item) =>
-        !items?.some((saved) => saved.ingredientId === item.id) &&
-        (!key || normalize(item.name).includes(key)),
+      (item) => !items?.some((saved) => saved.ingredientId === item.id) && (!key || normalize(item.name).includes(key)),
     )
     .slice(0, MAX_OPTIONS)
 
@@ -67,8 +64,8 @@ export default function Pantry({ onOpen }: { onOpen: (id: string) => void }) {
       {/* Inside the Kitchen screen, whose tab already says "Ostava". */}
       <h2 className="sr-only">Moja ostava</h2>
       <p className="muted pantry-intro">
-        Označite šta imate kod kuće, a aplikacija predlaže recepte za koje vam nedostaje najmanje.
-        Ostava je samo vaša i ne pamti količine.
+        Označite šta imate kod kuće, a aplikacija predlaže recepte za koje vam nedostaje najmanje. Ostava je samo vaša i
+        ne pamti količine.
       </p>
 
       <section className="panel pantry-panel" aria-labelledby="pantry-items-title">

@@ -114,9 +114,7 @@ export const list = query({
     if (sort === "quickest" || sort === "slowest") {
       const order = sort === "quickest" ? "asc" : "desc"
       source = categoryId
-        ? recipes
-            .withIndex("by_category_prep_time", (q) => q.eq("categoryId", categoryId!))
-            .order(order)
+        ? recipes.withIndex("by_category_prep_time", (q) => q.eq("categoryId", categoryId!)).order(order)
         : recipes.withIndex("by_prep_time").order(order)
     } else {
       const order = sort === "oldest" ? "asc" : "desc"

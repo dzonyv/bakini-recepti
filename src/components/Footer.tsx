@@ -26,8 +26,7 @@ export default function Footer({ onVersion }: { onVersion?: () => void }) {
       )}{" "}
       · Razvio{" "}
       <a href={AUTHOR_URL} target="_blank" rel="noopener noreferrer">
-        Nikola Vlačić{" "}
-        <span className="sr-only">(otvara se u novoj kartici)</span>
+        Nikola Vlačić <span className="sr-only">(otvara se u novoj kartici)</span>
       </a>
     </footer>
   )

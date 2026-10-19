@@ -58,7 +58,11 @@ export async function addRecipeToShopping(
     if (existing) {
       const merged = {
         quantity:
-          existing.quantity === null ? quantity : quantity === null ? existing.quantity : roundQuantity(existing.quantity + quantity),
+          existing.quantity === null
+            ? quantity
+            : quantity === null
+              ? existing.quantity
+              : roundQuantity(existing.quantity + quantity),
         recipes: existing.recipes.includes(recipe.title)
           ? existing.recipes
           : [...existing.recipes, recipe.title].slice(-MAX_SOURCES),
@@ -66,7 +70,8 @@ export async function addRecipeToShopping(
       await ctx.db.patch(existing._id, merged)
       Object.assign(existing, merged)
     } else {
-      if (count >= MAX_ITEMS) fail("CONFLICT", `Spisak je pun (${MAX_ITEMS} stavki). Obrišite kupljeno pa pokušajte ponovo.`)
+      if (count >= MAX_ITEMS)
+        fail("CONFLICT", `Spisak je pun (${MAX_ITEMS} stavki). Obrišite kupljeno pa pokušajte ponovo.`)
       const id = await ctx.db.insert("shoppingItems", {
         userId,
         name,

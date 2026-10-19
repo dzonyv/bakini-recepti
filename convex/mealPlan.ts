@@ -57,7 +57,8 @@ export const add = mutation({
       .take(MAX_PER_DAY + 1)
     const existing = sameDay.find((entry) => entry.recipeId === args.recipeId)
     if (existing) return existing._id
-    if (sameDay.length >= MAX_PER_DAY) fail("CONFLICT", `Za jedan dan može se planirati najviše ${MAX_PER_DAY} recepata.`)
+    if (sameDay.length >= MAX_PER_DAY)
+      fail("CONFLICT", `Za jedan dan može se planirati najviše ${MAX_PER_DAY} recepata.`)
     return await ctx.db.insert("mealPlan", { userId: user._id, day: args.day, recipeId: args.recipeId })
   },
 })

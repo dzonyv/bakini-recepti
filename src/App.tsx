@@ -1,12 +1,5 @@
 import { ClerkProvider, SignIn, useAuth, useClerk } from "@clerk/react"
-import {
-  Authenticated,
-  AuthLoading,
-  ConvexReactClient,
-  Unauthenticated,
-  useMutation,
-  useQuery,
-} from "convex/react"
+import { Authenticated, AuthLoading, ConvexReactClient, Unauthenticated, useMutation, useQuery } from "convex/react"
 import { ConvexProviderWithClerk } from "convex/react-clerk"
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 
@@ -43,13 +36,7 @@ const AccountScreen = lazy(() => import("./components/AccountScreen"))
 const Help = lazy(() => import("./components/Help"))
 
 /** Clerk handles accounts; Convex holds the family data and server functions. */
-export default function App({
-  convexUrl,
-  clerkPublishableKey,
-}: {
-  convexUrl: string
-  clerkPublishableKey: string
-}) {
+export default function App({ convexUrl, clerkPublishableKey }: { convexUrl: string; clerkPublishableKey: string }) {
   const [client] = useState(() => new ConvexReactClient(convexUrl))
 
   return (
@@ -273,9 +260,7 @@ function FamilyApp() {
               ? "Nalog čeka odobrenje administratora. Javite se osobi koja vodi porodične recepte."
               : "Nalog je onemogućen."}
           </p>
-          {me.status === "PENDING" && (
-            <p className="muted">Ova stranica se sama osveži čim nalog bude odobren.</p>
-          )}
+          {me.status === "PENDING" && <p className="muted">Ova stranica se sama osveži čim nalog bude odobren.</p>}
         </div>
         <SignOutButton />
       </Shell>
@@ -284,11 +269,7 @@ function FamilyApp() {
   return (
     <div className="app-shell">
       <header className="app-header">
-        <button
-          type="button"
-          className="brand"
-          onClick={() => setScreen({ kind: "list" })}
-        >
+        <button type="button" className="brand" onClick={() => setScreen({ kind: "list" })}>
           <Icon name="leaf" size={25} />
           <span>BakiniRecepti</span>
         </button>
@@ -358,82 +339,80 @@ function FamilyApp() {
             )}
           </span>
           Nalog
-          {me.role === "ADMIN" && (pending ?? 0) > 0 && (
-            <span className="sr-only">, čeka odobrenje: {pending}</span>
-          )}
+          {me.role === "ADMIN" && (pending ?? 0) > 0 && <span className="sr-only">, čeka odobrenje: {pending}</span>}
         </button>
       </nav>
       <main className="app-content" ref={content} tabIndex={-1}>
         {/* Grows to fill short screens, so the footer stays at the bottom of the window. */}
         <div className="app-screen">
-        <QueryBoundary resetKey={screen.kind + ("id" in screen ? screen.id : "")}>
-          <Suspense fallback={<ScreenLoading />}>
-          {(screen.kind === "list" || screen.kind === "favorites") && (
-            <RecipeList
-              key={screen.kind}
-              favoritesOnly={screen.kind === "favorites"}
-              name={me.displayName}
-              onOpen={(id) => {
-                setBack(screen.kind as "list" | "favorites")
-                setScreen({ kind: "detail", id })
-              }}
-            />
-          )}
-          {screen.kind === "detail" && (
-            <RecipeDetail
-              id={screen.id}
-              onBack={() => setScreen({ kind: back })}
-              onEdit={() => setScreen({ kind: "edit", id: screen.id })}
-            />
-          )}
-          {(screen.kind === "shopping" || screen.kind === "menu" || screen.kind === "pantry") && (
-            <Kitchen
-              tab={screen.kind}
-              onTab={(tab) => setScreen({ kind: tab }, { replace: true })}
-              onOpen={(id) => {
-                setBack(screen.kind as "shopping" | "menu" | "pantry")
-                setScreen({ kind: "detail", id })
-              }}
-            />
-          )}
-          {screen.kind === "account" && (
-            <AccountScreen
-              name={me.displayName}
-              email={me.email}
-              isAdmin={me.role === "ADMIN"}
-              pending={pending ?? 0}
-              onAdmin={() => setScreen({ kind: "admin" })}
-              onHelp={() => setScreen({ kind: "help" })}
-            />
-          )}
-          {screen.kind === "help" && (
-            <Help isAdmin={me.role === "ADMIN"} initialTopic={helpTopic} onShow={(next) => setScreen(next)} />
-          )}
-          {screen.kind === "admin" &&
-            (me.role === "ADMIN" ? (
-              <AdminScreen />
-            ) : (
-              <p role="alert" className="notice error">
-                Ova stranica je dostupna samo administratoru.
-              </p>
-            ))}
-          {screen.kind === "new" && (
-            <RecipeForm
-              onSaved={(id) => setScreen({ kind: "detail", id }, { replace: true, force: true })}
-              onCancel={() => setScreen({ kind: "list" })}
-              onDirtyChange={setFormDirty}
-            />
-          )}
-          {screen.kind === "edit" && (
-            <EditRecipe
-              id={screen.id}
-              onSaved={() => setScreen({ kind: "detail", id: screen.id }, { replace: true, force: true })}
-              onCancel={() => setScreen({ kind: "detail", id: screen.id }, { replace: true })}
-              onDirtyChange={setFormDirty}
-            />
-          )}
-          </Suspense>
-        </QueryBoundary>
+          <QueryBoundary resetKey={screen.kind + ("id" in screen ? screen.id : "")}>
+            <Suspense fallback={<ScreenLoading />}>
+              {(screen.kind === "list" || screen.kind === "favorites") && (
+                <RecipeList
+                  key={screen.kind}
+                  favoritesOnly={screen.kind === "favorites"}
+                  name={me.displayName}
+                  onOpen={(id) => {
+                    setBack(screen.kind as "list" | "favorites")
+                    setScreen({ kind: "detail", id })
+                  }}
+                />
+              )}
+              {screen.kind === "detail" && (
+                <RecipeDetail
+                  id={screen.id}
+                  onBack={() => setScreen({ kind: back })}
+                  onEdit={() => setScreen({ kind: "edit", id: screen.id })}
+                />
+              )}
+              {(screen.kind === "shopping" || screen.kind === "menu" || screen.kind === "pantry") && (
+                <Kitchen
+                  tab={screen.kind}
+                  onTab={(tab) => setScreen({ kind: tab }, { replace: true })}
+                  onOpen={(id) => {
+                    setBack(screen.kind as "shopping" | "menu" | "pantry")
+                    setScreen({ kind: "detail", id })
+                  }}
+                />
+              )}
+              {screen.kind === "account" && (
+                <AccountScreen
+                  name={me.displayName}
+                  email={me.email}
+                  isAdmin={me.role === "ADMIN"}
+                  pending={pending ?? 0}
+                  onAdmin={() => setScreen({ kind: "admin" })}
+                  onHelp={() => setScreen({ kind: "help" })}
+                />
+              )}
+              {screen.kind === "help" && (
+                <Help isAdmin={me.role === "ADMIN"} initialTopic={helpTopic} onShow={(next) => setScreen(next)} />
+              )}
+              {screen.kind === "admin" &&
+                (me.role === "ADMIN" ? (
+                  <AdminScreen />
+                ) : (
+                  <p role="alert" className="notice error">
+                    Ova stranica je dostupna samo administratoru.
+                  </p>
+                ))}
+              {screen.kind === "new" && (
+                <RecipeForm
+                  onSaved={(id) => setScreen({ kind: "detail", id }, { replace: true, force: true })}
+                  onCancel={() => setScreen({ kind: "list" })}
+                  onDirtyChange={setFormDirty}
+                />
+              )}
+              {screen.kind === "edit" && (
+                <EditRecipe
+                  id={screen.id}
+                  onSaved={() => setScreen({ kind: "detail", id: screen.id }, { replace: true, force: true })}
+                  onCancel={() => setScreen({ kind: "detail", id: screen.id }, { replace: true })}
+                  onDirtyChange={setFormDirty}
+                />
+              )}
+            </Suspense>
+          </QueryBoundary>
         </div>
         <Footer onVersion={() => setNews("history")} />
       </main>

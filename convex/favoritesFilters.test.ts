@@ -28,7 +28,10 @@ async function setup(status: "ACTIVE" | "PENDING" = "ACTIVE") {
       })
   })
   const ids = Object.fromEntries(
-    (await t.run(async (ctx) => ctx.db.query("recipes").collect())).map((recipe) => [recipe.title.split(" ")[0], recipe._id]),
+    (await t.run(async (ctx) => ctx.db.query("recipes").collect())).map((recipe) => [
+      recipe.title.split(" ")[0],
+      recipe._id,
+    ]),
   )
   return { t, ids }
 }

@@ -62,7 +62,10 @@ describe("useNewVersion", () => {
   })
 
   it("ignores network errors, missing files and unexpected content", async () => {
-    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("offline"))))
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.reject(new TypeError("offline"))),
+    )
     const { result, rerender } = renderHook(() => useNewVersion("abc", MINUTE))
     await advance(MINUTE)
     expect(result.current).toBe(false)

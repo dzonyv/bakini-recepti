@@ -24,9 +24,7 @@ export default class QueryBoundary extends Component<Props, State> {
 
   static getDerivedStateFromProps(props: Props, state: State) {
     // Navigating elsewhere (a new key) clears an earlier error.
-    return props.resetKey === state.resetKey
-      ? null
-      : { error: undefined, resetKey: props.resetKey }
+    return props.resetKey === state.resetKey ? null : { error: undefined, resetKey: props.resetKey }
   }
 
   render() {

@@ -14,10 +14,25 @@ async function setup() {
   const t = convexTest(schema, modules)
   await t.mutation(internal.seed.run, {})
   const ids = await t.run(async (ctx) => {
-    for (const [token, name] of [[author.tokenIdentifier, "Autor"], [other.tokenIdentifier, "Drugi"]])
-      await ctx.db.insert("users", { tokenIdentifier: token, email: `${name}@example.test`, displayName: name, role: "USER", status: "ACTIVE" })
-    const category = (await ctx.db.query("categories").withIndex("by_slug", (q) => q.eq("slug", "supe-i-corbe")).unique())!
-    const ingredient = (await ctx.db.query("ingredients").withIndex("by_normalized_name", (q) => q.eq("normalizedName", "sargarepa")).unique())!
+    for (const [token, name] of [
+      [author.tokenIdentifier, "Autor"],
+      [other.tokenIdentifier, "Drugi"],
+    ])
+      await ctx.db.insert("users", {
+        tokenIdentifier: token,
+        email: `${name}@example.test`,
+        displayName: name,
+        role: "USER",
+        status: "ACTIVE",
+      })
+    const category = (await ctx.db
+      .query("categories")
+      .withIndex("by_slug", (q) => q.eq("slug", "supe-i-corbe"))
+      .unique())!
+    const ingredient = (await ctx.db
+      .query("ingredients")
+      .withIndex("by_normalized_name", (q) => q.eq("normalizedName", "sargarepa"))
+      .unique())!
     return { category: category._id, ingredient: ingredient._id }
   })
   return { t, ...ids }
@@ -53,7 +68,13 @@ describe("recipe editing", () => {
     const id = await t.withIdentity(author).mutation(api.recipes.create, { recipe: input(category, ingredient) })
     const detail = await t.withIdentity(author).query(api.recipes.get, { id })
 
-    expect(detail).toMatchObject({ title: "Pileća čorba", description: null, canEdit: true, version: 0, ownerName: "Autor" })
+    expect(detail).toMatchObject({
+      title: "Pileća čorba",
+      description: null,
+      canEdit: true,
+      version: 0,
+      ownerName: "Autor",
+    })
     expect(detail.ingredients[0]).toMatchObject({ name: "Šargarepa", quantity: 2, unit: "kom" })
     expect(detail.steps).toEqual([{ position: 1, instruction: "Skuvati supu." }])
     expect((await t.withIdentity(other).query(api.recipes.get, { id })).canEdit).toBe(false)
@@ -132,8 +153,9 @@ describe("recipe editing", () => {
     const id = await t.withIdentity(author).mutation(api.recipes.create, { recipe: input(category, ingredient) })
     await t.run(async (ctx) => ctx.db.patch(category, { active: false }))
 
-    expect(await code(t.withIdentity(author).mutation(api.recipes.create, { recipe: input(category, ingredient) })))
-      .toBe("VALIDATION_FAILED")
+    expect(
+      await code(t.withIdentity(author).mutation(api.recipes.create, { recipe: input(category, ingredient) })),
+    ).toBe("VALIDATION_FAILED")
     await t.withIdentity(author).mutation(api.recipes.update, { id, version: 0, recipe: input(category, ingredient) })
   })
 
@@ -150,8 +172,11 @@ describe("recipe editing", () => {
     expect(updated).toMatchObject({ title: "Čorba od povrća", version: 1 })
     expect(updated.steps).toHaveLength(2)
 
-    expect(await code(t.withIdentity(author).mutation(api.recipes.update, { id, version: 0, recipe: input(category, ingredient) })))
-      .toBe("VERSION_CONFLICT")
+    expect(
+      await code(
+        t.withIdentity(author).mutation(api.recipes.update, { id, version: 0, recipe: input(category, ingredient) }),
+      ),
+    ).toBe("VERSION_CONFLICT")
     expect((await t.withIdentity(author).query(api.recipes.get, { id })).title).toBe("Čorba od povrća")
   })
 
@@ -159,8 +184,11 @@ describe("recipe editing", () => {
     const { t, category, ingredient } = await setup()
     const id = await t.withIdentity(author).mutation(api.recipes.create, { recipe: input(category, ingredient) })
 
-    expect(await code(t.withIdentity(other).mutation(api.recipes.update, { id, version: 0, recipe: input(category, ingredient) })))
-      .toBe("NOT_FOUND")
+    expect(
+      await code(
+        t.withIdentity(other).mutation(api.recipes.update, { id, version: 0, recipe: input(category, ingredient) }),
+      ),
+    ).toBe("NOT_FOUND")
     expect(await code(t.withIdentity(other).mutation(api.recipes.remove, { id }))).toBe("NOT_FOUND")
     expect(await code(t.mutation(api.recipes.remove, { id }))).toBe("UNAUTHENTICATED")
 
@@ -173,8 +201,13 @@ describe("recipe editing", () => {
     const [demo] = (await t.withIdentity(author).query(api.recipes.list, { q: "prebranac" })).items
 
     expect(await code(t.withIdentity(author).mutation(api.recipes.remove, { id: demo.id }))).toBe("NOT_FOUND")
-    expect(await code(t.withIdentity(author).mutation(api.recipes.update, { id: demo.id, version: 0, recipe: input(category, ingredient) })))
-      .toBe("NOT_FOUND")
+    expect(
+      await code(
+        t
+          .withIdentity(author)
+          .mutation(api.recipes.update, { id: demo.id, version: 0, recipe: input(category, ingredient) }),
+      ),
+    ).toBe("NOT_FOUND")
   })
 
   it("lists the ingredient catalog alphabetically for signed-in members", async () => {

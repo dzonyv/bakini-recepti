@@ -28,9 +28,7 @@ export default function RecipeImage({
     return (
       <div
         className={`${className} image-fallback`}
-        {...(decorative
-          ? { "aria-hidden": true }
-          : { role: "img", "aria-label": alt })}
+        {...(decorative ? { "aria-hidden": true } : { role: "img", "aria-label": alt })}
       >
         <Icon name="leaf" size={className === "detail-image" ? 64 : 58} />
       </div>
