@@ -28,6 +28,9 @@ jobs:
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      # Settings in .oxfmtrc.json; run `pnpm format` locally to fix.
+      - name: Check formatting
+        run: pnpm format:check
       - name: Audit dependencies
         run: pnpm audit --audit-level=high
       # Covers the browser app and the Convex functions (convex/tsconfig.json).
