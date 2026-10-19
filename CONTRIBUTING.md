@@ -43,9 +43,9 @@ pnpm test
 pnpm build
 ```
 
-CI pokreće audit zavisnosti, typecheck, testove i build. Posle `pnpm format` proveriti da
-typecheck i dalje prolazi: trenutna `oxfmt` verzija ume da ukloni `;` iz inline tipova
-objekata (npr. `{ id: number; name: string }`), pa takve tipove pisati u više redova.
+CI proverava format (`pnpm format:check`), pa pokreće audit zavisnosti, typecheck, testove i
+build. Podešavanja formata su u `.oxfmtrc.json`. Da `git blame` preskoči commit-e koji samo
+formatiraju kod, jednom pokrenite `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
 
 ## Convex pravila
 

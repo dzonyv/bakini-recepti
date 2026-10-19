@@ -43,7 +43,8 @@ This is the canonical project structure. Start with task-relevant files below. O
 - Styling: Tailwind CSS v4 with the `@tailwindcss/vite` plugin
 - Build tooling: Vite 8, TypeScript 5.7, and `@vitejs/plugin-react`
 - Tests: Vitest, Testing Library, `convex-test`, `@edge-runtime/vm`
-- Formatting: oxfmt
+- Formatting: oxfmt 0.72.0, settings in `.oxfmtrc.json` (120 columns, no semicolons; CSS,
+  Markdown, `index.html` and generated files are not formatted); CI runs `pnpm format:check`
 - Toolchain: Node 22 and pnpm 11.19.0 (`.mise.toml`); CI uses the same versions
 
 ## Styling
@@ -57,8 +58,7 @@ This project uses **Tailwind CSS v4** through the `@tailwindcss/vite` plugin con
 - Use double quotes for strings containing apostrophes (`"We're here to help"`), or escape them in single-quoted strings. An unescaped apostrophe in a single-quoted string breaks the build.
 - Ensure JSX tags are closed and braces are balanced.
 - Export components as default exports.
-- Write object types on multiple lines: the current oxfmt removes `;` from single-line object
-  types such as `{ id: number; name: string }` and breaks the build.
+- Run `pnpm format` before committing; formatting-only commits go into `.git-blame-ignore-revs`.
 - UI text is Serbian in Latin script.
 
 ## Commands
@@ -71,7 +71,7 @@ From the repository root:
 - Typecheck: `pnpm typecheck` (frontend and `convex/`)
 - Test: `pnpm test`
 - Build: `pnpm build`
-- Format: `pnpm format`
+- Format: `pnpm format` (CI checks with `pnpm format:check`)
 
 ## Coding Conventions
 
