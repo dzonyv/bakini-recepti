@@ -35,4 +35,15 @@ describe("prepareImage", () => {
     expect(await prepareImage(small)).toBe(small)
     expect(await prepareImage(photo("image/jpeg", MAX_IMAGE_BYTES + 1))).toMatch(/prevelika/)
   })
+
+  it("applies a smaller limit when one is given, as for a photo the AI reads", async () => {
+    vi.mocked(shrinkImage).mockRejectedValue(new Error("no canvas"))
+
+    expect(await prepareImage(photo("image/jpeg", 3_000_001), 3_000_000)).toBe(
+      "Fotografija je prevelika. Izaberite fotografiju do 3 MB.",
+    )
+    expect(await prepareImage(photo("image/jpeg", MAX_IMAGE_BYTES + 1))).toBe(
+      "Fotografija je prevelika. Izaberite fotografiju do 5 MB.",
+    )
+  })
 })

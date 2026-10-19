@@ -25,6 +25,17 @@ export type WhatsNewRelease = {
  */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: "1.2.0",
+    items: [
+      {
+        icon: "camera",
+        title: "Recept sa fotografije",
+        text: "Fotografišite recept iz bakine sveske ili sa isečka, a AI ga prepiše i popuni formu.",
+        topic: "dodavanje",
+      },
+    ],
+  },
+  {
     version: "1.1.0",
     items: [
       {
