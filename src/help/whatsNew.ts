@@ -8,22 +8,35 @@ export type WhatsNewItem = {
   text: string
 
   /** Help topic opened by "Više u Pomoći". */
-  topic: string
+  topic?: string
+}
+
+export type WhatsNewRelease = {
+  /** The release in package.json and CHANGELOG.md that brought these items. */
+  version: string
+
+  items: WhatsNewItem[]
 }
 
 /**
- * "Šta je novo" after a reload into a new version. Add an entry with a new id when a release has
- * something members should know about; the newest entry is shown once per device.
+ * "Šta je novo", newest release first. Add an entry when a release has something members should
+ * know about (AGENTS.md, "Versioning"); after an update the newest entry is shown once per device,
+ * and the version in the footer opens all of them.
  */
-export const WHATS_NEW: {
-  id: string
-  items: WhatsNewItem[]
-} = {
-  id: "2026-10-16-kuhinja",
-  items: [
-    { icon: "basket", title: "Spisak za kupovinu", text: "Sastojci sa recepta jednim dodirom, bez onoga što imate u ostavi.", topic: "spisak" },
-    { icon: "calendar", title: "Nedeljni jelovnik", text: "Rasporedite jela po danima, pa celu nedelju na spisak.", topic: "jelovnik" },
-    { icon: "clock", title: "Tajmer iz koraka", text: "Dodirnite vreme u koraku i tajmer kreće sam.", topic: "tajmer" },
-    { icon: "book", title: "Moj dnevnik", text: "Zabeležite kad ste kuvali i svoju napomenu uz recept.", topic: "dnevnik" },
-  ],
-}
+export const WHATS_NEW: WhatsNewRelease[] = [
+  {
+    version: "1.1.0",
+    items: [
+      { icon: "bulb", title: "Novosti uvek pri ruci", text: "Dodirnite broj verzije na dnu ekrana i pogledajte šta je stiglo u svakoj verziji.", topic: "nova-verzija" },
+    ],
+  },
+  {
+    version: "1.0.0",
+    items: [
+      { icon: "basket", title: "Spisak za kupovinu", text: "Sastojci sa recepta jednim dodirom, bez onoga što imate u ostavi.", topic: "spisak" },
+      { icon: "calendar", title: "Nedeljni jelovnik", text: "Rasporedite jela po danima, pa celu nedelju na spisak.", topic: "jelovnik" },
+      { icon: "clock", title: "Tajmer iz koraka", text: "Dodirnite vreme u koraku i tajmer kreće sam.", topic: "tajmer" },
+      { icon: "book", title: "Moj dnevnik", text: "Zabeležite kad ste kuvali i svoju napomenu uz recept.", topic: "dnevnik" },
+    ],
+  },
+]

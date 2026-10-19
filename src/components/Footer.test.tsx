@@ -1,16 +1,14 @@
 import { render, screen } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import userEvent from "@testing-library/user-event"
+import { describe, expect, it, vi } from "vitest"
 
-// The release is read when the module loads, so each test imports a fresh copy.
-async function renderFooter() {
-  vi.resetModules()
-  const { default: Footer } = await import("./Footer")
-  render(<Footer />)
+import Footer from "./Footer"
+
+async function renderFooter(onVersion?: () => void) {
+  render(<Footer onVersion={onVersion} />)
 }
 
 describe("footer", () => {
-  afterEach(() => vi.unstubAllEnvs())
-
   it("names the author with a link to GitHub that opens in a new tab", async () => {
     vi.stubEnv("VITE_APP_RELEASE", "1.0.0")
 
@@ -23,6 +21,25 @@ describe("footer", () => {
     expect(screen.getByRole("contentinfo")).toHaveTextContent(
       `© ${new Date().getFullYear()} BakiniRecepti · v1.0.0 · Razvio Nikola Vlačić`,
     )
+  })
+
+  it("opens what is new from the version when the app offers it", async () => {
+    vi.stubEnv("VITE_APP_RELEASE", "1.1.0")
+    const onVersion = vi.fn()
+
+    await renderFooter(onVersion)
+    await userEvent.click(screen.getByRole("button", { name: "v1.1.0, šta je novo" }))
+
+    expect(onVersion).toHaveBeenCalledOnce()
+  })
+
+  it("shows the version as plain text where nothing opens it", async () => {
+    vi.stubEnv("VITE_APP_RELEASE", "1.1.0")
+
+    await renderFooter()
+
+    expect(screen.queryByRole("button")).not.toBeInTheDocument()
+    expect(screen.getByRole("contentinfo")).toHaveTextContent("BakiniRecepti · v1.1.0 · Razvio")
   })
 
   it("leaves the version out when the build does not provide one", async () => {

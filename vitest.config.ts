@@ -6,6 +6,7 @@ export default defineConfig({
   plugins: [react()],
   test: {
     restoreMocks: true,
+    unstubEnvs: true,
     projects: [
       {
         extends: true,
@@ -14,6 +15,15 @@ export default defineConfig({
           include: ["src/**/*.test.{ts,tsx}"],
           environment: "jsdom",
           setupFiles: ["./src/test/setup.ts"],
+        },
+      },
+      {
+        // Release script (scripts/release.mjs) runs on plain Node.
+        extends: true,
+        test: {
+          name: "scripts",
+          include: ["scripts/**/*.test.mjs"],
+          environment: "node",
         },
       },
       {
