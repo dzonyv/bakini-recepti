@@ -394,6 +394,84 @@ describe("createDraft action", () => {
     )
   })
 
+  it("gives the quota back when the providers failed and no model answered", async () => {
+    const t = await setup()
+    vi.spyOn(console, "warn").mockImplementation(() => {})
+    const ask = () => t.withIdentity(mira).action(api.aiDrafts.createDraft, { transcript: TRANSCRIPT })
+    const usage = () => t.run((ctx) => ctx.db.query("aiUsage").collect())
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response("{}", { status: 502 }))),
+    )
+    expect(await code(ask())).toBe("AI_UNAVAILABLE")
+    expect(await usage()).toEqual([])
+
+    // "Provider returned error" inside a 200 reply, and a request that never reached OpenRouter.
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(new Response(JSON.stringify({ error: { message: "Provider returned error" } })))
+        .mockRejectedValueOnce(new TypeError("fetch failed")),
+    )
+    expect(await code(ask())).toBe("AI_UNAVAILABLE")
+    expect(await usage()).toEqual([])
+  })
+
+  it("keeps the quota once a model answered, and for rate limits and timeouts", async () => {
+    const t = await setup()
+    vi.spyOn(console, "warn").mockImplementation(() => {})
+    const ask = () => t.withIdentity(mira).action(api.aiDrafts.createDraft, { transcript: TRANSCRIPT })
+    const usage = async () => (await t.run((ctx) => ctx.db.query("aiUsage").collect())).length
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(modelReply({}, 429))),
+    )
+    expect(await code(ask())).toBe("AI_LIMIT")
+    expect(await usage()).toBe(1)
+
+    // The first model answered with an unusable draft, then the provider failed.
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(modelReply({ ...goodDraft, steps: [] }))
+        .mockResolvedValueOnce(new Response("{}", { status: 502 })),
+    )
+    expect(await code(ask())).toBe("AI_INVALID_RESULT")
+    expect(await usage()).toBe(2)
+
+    // An empty answer without an error comes from the model itself.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(modelReply(""))),
+    )
+    expect(await code(ask())).toBe("AI_UNAVAILABLE")
+    expect(await usage()).toBe(3)
+  })
+
+  it("gives back only the member's own quota record", async () => {
+    const t = await setup()
+    const id = await t.withIdentity(mira).mutation(internal.aiDrafts.reserve, {})
+    await t.run((ctx) =>
+      ctx.db.insert("users", {
+        tokenIdentifier: "clerk|vesna",
+        email: "vesna@example.test",
+        displayName: "Vesna",
+        role: "USER",
+        status: "ACTIVE",
+      }),
+    )
+
+    await t.withIdentity({ tokenIdentifier: "clerk|vesna" }).mutation(internal.aiDrafts.release, { id })
+    expect(await t.run((ctx) => ctx.db.get(id))).not.toBeNull()
+
+    await t.withIdentity(mira).mutation(internal.aiDrafts.release, { id })
+    expect(await t.run((ctx) => ctx.db.get(id))).toBeNull()
+  })
+
   it("keeps OpenRouter's error text short and on one line", () => {
     expect(providerError(JSON.stringify({ error: { message: "Provider\n returned   error" } }))).toBe(
       "Provider returned error",
@@ -578,6 +656,18 @@ describe("readPhoto action", () => {
     await read()
 
     expect(await code(read())).toBe("AI_LIMIT")
+  })
+
+  it("gives the quota back when the providers fail to read the photo", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {})
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response("{}", { status: 404 }))),
+    )
+    const t = await setup()
+
+    expect(await code(t.withIdentity(mira).action(api.aiDrafts.readPhoto, { image: PHOTO }))).toBe("AI_UNAVAILABLE")
+    expect(await usage(t)).toEqual([])
   })
 
   it("is unavailable without an API key", async () => {

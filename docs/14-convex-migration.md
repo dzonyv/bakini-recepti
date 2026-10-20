@@ -86,7 +86,10 @@ fotografije recepata, ostava sa predlozima i **AI nacrt recepta iz diktata**. Os
   `OPENROUTER_MODEL` ili `OPENROUTER_MODELS` (lista odvojena zarezima) stavljaju druge modele na
   početak bez novog deploy-a. Besplatni modeli „razmišljaju” pre odgovora i to troši isti budžet
   tokena, pa zahtev traži kratko razmišljanje i veliki budžet; prazan, odsečen ili neispravan
-  odgovor se jednom ponavlja sa sledećim modelom, uz jednu potrošenu kvotu. Ako je jedan pokušaj
+  odgovor se jednom ponavlja sa sledećim modelom, uz jednu potrošenu kvotu. Kvota se vraća
+  (`aiDrafts.release`) kad nijedan model nije odgovorio jer su provajderi pali (HTTP greška osim
+  429, „Provider returned error”, prekinut zahtev); 429, istek vremena i svaki odgovor modela, pa i
+  loš, troše kvotu. Ako je jedan pokušaj
   dao nacrt koji nije prošao provere, član dobija tu poruku, a ne grešku provajdera iz drugog
   pokušaja. Log (Convex → Logs, „AI draft attempt” / „AI photo attempt”) beleži model, status i
   kratku poruku OpenRouter-a (najviše 120 znakova), nikad tekst recepta. Ključ: `npx convex env set OPENROUTER_API_KEY …`; besplatni
