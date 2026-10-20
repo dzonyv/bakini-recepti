@@ -19,6 +19,10 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 - Svaki PR dobija Vercel preview sa sopstvenom Convex bazom i demo receptima, odvojenom od porodičnih podataka (podešavanje u `docs/14-convex-migration.md`, „Preview okruženja”).
 - Format koda: oxfmt 0.72.0 sa podešavanjima u `.oxfmtrc.json`; CI proverava format, a `pnpm format` više ne menja ceo repozitorijum.
 
+### Fixed
+
+- AI pomoćnik je javljao „trenutno nije dostupan” kad besplatni Nvidia model nije radio. Podrazumevani modeli su sada od više provajdera (MiniMax prvi), nacrt koji nije prošao provere prijavljuje se kao takav umesto greške provajdera iz drugog pokušaja, a Convex log beleži i kratku poruku OpenRouter-a.
+
 ## [1.1.0] - 2026-10-20
 
 ### Added
