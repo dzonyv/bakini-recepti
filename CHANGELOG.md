@@ -7,6 +7,12 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-10-20
+
+### Added
+
+- Recept sa fotografije: u AI pomoćniku forme „Fotografiši recept” šalje fotografiju strane iz sveske, kartice ili isečka; AI prepiše tekst u polje „Tekst recepta”, član ispravi pogrešno pročitane reči i zatim pravi predlog kao kod diktata. Fotografija se ne čuva, a pre slanja se ponovo kodira bez EXIF podataka (ADR 0019).
+
 ### Changed
 
 - Broj verzije u footeru izgleda isto kao ime autora: bez podvlačenja, a podvuče se tek kad se pređe mišem.

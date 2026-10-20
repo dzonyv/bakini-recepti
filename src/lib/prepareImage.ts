@@ -10,12 +10,14 @@ const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"]
  * phones store), applies the orientation and shrinks large photos. Returns the file to upload
  * or a Serbian error message. Browsers without canvas support send small originals unchanged.
  */
-export async function prepareImage(file: File): Promise<File | string> {
+export async function prepareImage(file: File, maxBytes = MAX_IMAGE_BYTES): Promise<File | string> {
   if (!IMAGE_TYPES.includes(file.type)) return "Izaberite JPEG, PNG ili WebP fotografiju."
 
   try {
-    return await shrinkImage(file, MAX_IMAGE_BYTES)
+    return await shrinkImage(file, maxBytes)
   } catch {
-    return file.size <= MAX_IMAGE_BYTES ? file : "Fotografija je prevelika. Izaberite fotografiju do 5 MB."
+    return file.size <= maxBytes
+      ? file
+      : `Fotografija je prevelika. Izaberite fotografiju do ${Math.floor(maxBytes / 1_000_000)} MB.`
   }
 }

@@ -1,5 +1,5 @@
 import { srRS } from "@clerk/localizations"
-import { act, render, screen, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { getFunctionName } from "convex/server"
 import { ConvexError } from "convex/values"
@@ -8,6 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { SignedInApp } from "./App"
 import { formatQuantity } from "./components/RecipeDetail"
 import { greeting } from "./components/RecipeList"
+import { HELP_TOPICS } from "./help/topics"
+import { WHATS_NEW } from "./help/whatsNew"
 import { srLatin, toLatin } from "./lib/latin"
 import { isoDay } from "./lib/week"
 
@@ -1250,7 +1252,8 @@ describe("help", () => {
     sessionStorage.clear()
     const later = render(<SignedInApp />)
     const news = await screen.findByRole("dialog", { name: "Šta je novo" })
-    expect(news).toHaveTextContent("Novosti uvek pri ruci")
+    // Only the newest release, not the older ones.
+    expect(news).toHaveTextContent(WHATS_NEW[0].items[0].title)
     expect(news).not.toHaveTextContent("Spisak za kupovinu")
     await user.click(within(news).getByRole("button", { name: "U redu" }))
     expect(screen.queryByRole("dialog", { name: "Šta je novo" })).not.toBeInTheDocument()
@@ -1284,7 +1287,8 @@ describe("help", () => {
     await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Više u Pomoći" }))
 
     expect(await screen.findByRole("heading", { name: "Pomoć", level: 1 })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Nova verzija aplikacije" })).toHaveAttribute("aria-expanded", "true")
+    const topic = HELP_TOPICS.find((item) => item.id === WHATS_NEW[0].items.find((news) => news.topic)?.topic)
+    expect(screen.getByRole("button", { name: topic?.title })).toHaveAttribute("aria-expanded", "true")
   })
 })
 
@@ -1722,6 +1726,50 @@ describe("AI draft and dictation", () => {
 
     await user.click(screen.getByRole("button", { name: "Napravi predlog" }))
     expect(await screen.findByText("Tekst ne opisuje recept.")).toBeInTheDocument()
+  })
+
+  it("reads a photographed recipe into the text box for checking before the draft", async () => {
+    const text = "Posni pasulj\n500 g pasulja\nKuvati dva sata."
+    const readPhoto = vi.fn(() => Promise.resolve({ text }))
+    mutations["aiDrafts:readPhoto"] = readPhoto
+    const createDraft = vi.fn(() => Promise.resolve(draft))
+    mutations["aiDrafts:createDraft"] = createDraft
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Dodaj recept" }))
+    await screen.findByRole("heading", { name: "Dodaj recept" })
+    fireEvent.change(screen.getByLabelText("Fotografija recepta"), {
+      target: { files: [new File(["x"], "sveska.jpg", { type: "image/jpeg" })] },
+    })
+
+    expect(await screen.findByLabelText("Tekst recepta")).toHaveValue(text)
+    expect(readPhoto).toHaveBeenCalledWith({ image: expect.any(ArrayBuffer) })
+    expect(screen.getByRole("status")).toHaveTextContent("Ispravite pogrešno pročitane reči")
+    // Nothing fills the form until the member asks for the draft.
+    expect(screen.getByLabelText("Naziv recepta")).toHaveValue("")
+
+    await user.click(screen.getByRole("button", { name: "Napravi predlog" }))
+    expect(createDraft).toHaveBeenCalledWith({ transcript: text })
+    expect(await screen.findByLabelText("Naziv recepta")).toHaveValue("Posni pasulj")
+  })
+
+  it("shows why a photo could not be read and leaves the text box as it was", async () => {
+    mutations["aiDrafts:readPhoto"] = vi
+      .fn()
+      .mockRejectedValue(new ConvexError({ code: "AI_NOT_A_RECIPE", message: "Na fotografiji nije pronađen recept." }))
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Dodaj recept" }))
+    await screen.findByRole("heading", { name: "Dodaj recept" })
+    fireEvent.change(screen.getByLabelText("Fotografija recepta"), {
+      target: { files: [new File(["x"], "racun.jpg", { type: "image/jpeg" })] },
+    })
+
+    expect(await screen.findByText("Na fotografiji nije pronađen recept.")).toHaveAttribute("role", "alert")
+    expect(screen.getByLabelText("Tekst recepta")).toHaveValue("")
+    expect(screen.getByRole("button", { name: "Fotografiši recept" })).toBeEnabled()
   })
 
   it("dictates into the description and starts the recognizer only on demand", async () => {

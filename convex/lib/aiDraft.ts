@@ -90,6 +90,30 @@ export function checkTranscript(transcript: string, catalog: DraftCatalog) {
   return text
 }
 
+/** A photo larger than this is refused; the browser sends a re-encoded JPEG well below it. */
+export const MAX_PHOTO_BYTES = 4_000_000
+
+/** JPEG files start with FF D8 FF; the browser re-encodes every photo as JPEG. */
+export function isJpeg(bytes: Uint8Array) {
+  return bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
+}
+
+/**
+ * Checks the text read from a photo like a dictation: it must be long enough and name catalog
+ * ingredients, or the photo is not a recipe.
+ */
+export function checkPhotoText(raw: unknown, catalog: DraftCatalog) {
+  const reply = record(raw)
+  const notRecipe = () =>
+    fail("AI_NOT_A_RECIPE", "Na fotografiji nije pronađen recept. Fotografišite stranu sa sastojcima i koracima.")
+  if (reply.isRecipe === false) notRecipe()
+  const text = (typeof reply.text === "string" ? reply.text : "").trim().slice(0, MAX_TRANSCRIPT)
+  if (text.length < MIN_TRANSCRIPT || text.split(/\s+/).length < 5) notRecipe()
+  const normalized = normalize(text)
+  if (!catalog.ingredients.some((ingredient) => mentions(normalized, ingredient.name))) notRecipe()
+  return text
+}
+
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {}
 }

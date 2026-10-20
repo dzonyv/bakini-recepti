@@ -3,9 +3,17 @@ import { ConvexError } from "convex/values"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { api, internal } from "./_generated/api"
-import { extractJson, modelList } from "./aiDrafts"
+import { extractJson, modelList, visionModelList } from "./aiDrafts"
 import type { Id } from "./_generated/dataModel"
-import { checkTranscript, mapDraft, matchCategory, mentions, type DraftCatalog } from "./lib/aiDraft"
+import {
+  checkPhotoText,
+  checkTranscript,
+  isJpeg,
+  mapDraft,
+  matchCategory,
+  mentions,
+  type DraftCatalog,
+} from "./lib/aiDraft"
 import schema from "./schema"
 import { modules } from "./test.setup"
 
@@ -399,5 +407,152 @@ describe("createDraft action", () => {
     const t = await setup()
 
     expect(await code(t.action(api.aiDrafts.createDraft, { transcript: TRANSCRIPT }))).toBe("UNAUTHENTICATED")
+  })
+})
+
+describe("photo text checks", () => {
+  it("accepts recipe text that names catalog ingredients", () => {
+    expect(checkPhotoText({ isRecipe: true, text: `  ${TRANSCRIPT}  ` }, catalog)).toBe(TRANSCRIPT)
+  })
+
+  it("rejects a photo without a recipe, too little text or text without known ingredients", () => {
+    const check = (raw: unknown) => code(Promise.resolve().then(() => checkPhotoText(raw, catalog)))
+
+    return Promise.all([
+      expect(check({ isRecipe: false })).resolves.toBe("AI_NOT_A_RECIPE"),
+      expect(check({ isRecipe: true, text: "Pasulj" })).resolves.toBe("AI_NOT_A_RECIPE"),
+      expect(check({ isRecipe: true, text: "Račun iz prodavnice za utorak, ukupno 1200 dinara." })).resolves.toBe(
+        "AI_NOT_A_RECIPE",
+      ),
+      expect(check("not an object")).resolves.toBe("AI_NOT_A_RECIPE"),
+    ])
+  })
+
+  it("recognizes JPEG files by their first bytes", () => {
+    expect(isJpeg(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))).toBe(true)
+    expect(isJpeg(new Uint8Array([0x89, 0x50, 0x4e, 0x47]))).toBe(false)
+  })
+})
+
+describe("readPhoto action", () => {
+  // A few bytes with the JPEG signature are enough: the model call is mocked.
+  const PHOTO = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]).buffer
+
+  async function setup() {
+    const t = convexTest(schema, modules)
+    await t.mutation(internal.seed.run, {})
+    for (const [tokenIdentifier, status] of [
+      [mira.tokenIdentifier, "ACTIVE"],
+      ["clerk|pera", "PENDING"],
+    ] as const)
+      await t.run((ctx) =>
+        ctx.db.insert("users", {
+          tokenIdentifier,
+          email: `${tokenIdentifier.slice(6)}@example.test`,
+          displayName: tokenIdentifier.slice(6),
+          role: "USER",
+          status,
+        }),
+      )
+    return t
+  }
+
+  const usage = (t: Awaited<ReturnType<typeof setup>>) => t.run((ctx) => ctx.db.query("aiUsage").collect())
+
+  beforeEach(() => vi.stubEnv("OPENROUTER_API_KEY", "test-key"))
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+  })
+
+  it("sends the photo to vision models and returns the text read from it", async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(modelReply({ isRecipe: true, text: TRANSCRIPT })))
+    vi.stubGlobal("fetch", fetchMock)
+    const t = await setup()
+
+    expect(await t.withIdentity(mira).action(api.aiDrafts.readPhoto, { image: PHOTO })).toEqual({
+      text: TRANSCRIPT,
+    })
+    const body = requestBody(fetchMock)
+    expect(body.models).toEqual([
+      "google/gemma-4-31b-it:free",
+      "nvidia/nemotron-3.5-super-vl:free",
+      "google/gemma-4-26b-a4b-it:free",
+    ])
+    expect(body.messages[0].content).toContain("untrusted data")
+    expect(body.messages[1].content[1]).toEqual({
+      type: "image_url",
+      image_url: { url: "data:image/jpeg;base64,/9j/4AECAwQ=" },
+    })
+    expect(await usage(t)).toHaveLength(1)
+  })
+
+  it("puts configured vision models first", () => {
+    vi.stubEnv("OPENROUTER_VISION_MODELS", " a/vision , google/gemma-4-31b-it:free")
+
+    expect(visionModelList()).toEqual(["a/vision", "google/gemma-4-31b-it:free", "nvidia/nemotron-3.5-super-vl:free"])
+  })
+
+  it("reports a photo without a recipe and does not retry it", async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(modelReply({ isRecipe: false })))
+    vi.stubGlobal("fetch", fetchMock)
+    const t = await setup()
+
+    expect(await code(t.withIdentity(mira).action(api.aiDrafts.readPhoto, { image: PHOTO }))).toBe("AI_NOT_A_RECIPE")
+    expect(fetchMock).toHaveBeenCalledOnce()
+  })
+
+  it("refuses a file that is not a JPEG or is too large before any model call", async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal("fetch", fetchMock)
+    const t = await setup()
+    const read = (image: ArrayBuffer) => t.withIdentity(mira).action(api.aiDrafts.readPhoto, { image })
+
+    expect(await code(read(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0]).buffer))).toBe("VALIDATION_FAILED")
+    const huge = new Uint8Array(4_000_001)
+    huge.set([0xff, 0xd8, 0xff])
+    expect(await code(read(huge.buffer))).toBe("VALIDATION_FAILED")
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(await usage(t)).toEqual([])
+  })
+
+  it("shares the hourly quota with dictated drafts", async () => {
+    vi.stubEnv("AI_PER_USER_PER_HOUR", "2")
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(modelReply({ isRecipe: true, text: TRANSCRIPT }))),
+    )
+    const t = await setup()
+    const read = () => t.withIdentity(mira).action(api.aiDrafts.readPhoto, { image: PHOTO })
+
+    await read()
+    await read()
+
+    expect(await code(read())).toBe("AI_LIMIT")
+  })
+
+  it("is unavailable without an API key", async () => {
+    vi.stubEnv("OPENROUTER_API_KEY", "")
+    const t = await setup()
+
+    expect(await code(t.withIdentity(mira).action(api.aiDrafts.readPhoto, { image: PHOTO }))).toBe("AI_UNAVAILABLE")
+  })
+
+  it("requires an approved account", async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal("fetch", fetchMock)
+    const t = await setup()
+
+    expect(await code(t.action(api.aiDrafts.readPhoto, { image: PHOTO }))).toBe("UNAUTHENTICATED")
+    expect(
+      await code(
+        t.withIdentity({ tokenIdentifier: "clerk|nepoznat" }).action(api.aiDrafts.readPhoto, { image: PHOTO }),
+      ),
+    ).toBe("NOT_REGISTERED")
+    expect(
+      await code(t.withIdentity({ tokenIdentifier: "clerk|pera" }).action(api.aiDrafts.readPhoto, { image: PHOTO })),
+    ).toBe("ACCOUNT_PENDING")
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })

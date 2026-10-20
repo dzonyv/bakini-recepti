@@ -43,11 +43,12 @@ export const HELP_TOPICS: HelpTopic[] = [
     steps: [
       "Dodirnite „Dodaj” u donjoj traci (na računaru „Dodaj recept”).",
       "Najlakše je ispričati recept: u delu „AI pomoćnik” dodirnite „Diktiraj ceo recept” i recite naziv, sastojke sa količinama i korake. Zatim dodirnite „Napravi predlog”.",
+      "Recept iz sveske ili sa isečka dodirnite „Fotografiši recept”. AI prepiše tekst u polje „Tekst recepta”; ispravite pogrešno pročitane reči, pa dodirnite „Napravi predlog”.",
       "Proverite šta je AI upisao i ispravite ako treba.",
       "Fotografiju dodajte preko „Dodaj fotografiju”.",
       "Na kraju dodirnite „Sačuvaj recept” na dnu ekrana.",
     ],
-    keywords: "novi recept diktiranje glas ai fotografija slika sačuvaj",
+    keywords: "novi recept diktiranje glas ai fotografija slika sačuvaj sveska rukopis isečak",
     screen: { kind: "new" },
   },
   {

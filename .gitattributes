@@ -154,3 +154,18 @@ convex/_generated/** text eol=lf
 # Small demo photos are served as-is by the static host; keeping them out of LFS means the
 # deploy does not depend on LFS support.
 public/demo-images/*.jpg !filter !diff !merge -text
+
+# ---------------------------------------------------------------------------
+# Formatted source
+# ---------------------------------------------------------------------------
+# oxfmt writes LF and `pnpm format:check` compares byte for byte, so Windows checkouts keep LF too.
+*.ts                 text eol=lf
+*.tsx                text eol=lf
+*.js                 text eol=lf
+*.mjs                text eol=lf
+*.json               text eol=lf
+*.jsonc              text eol=lf
+*.yml                text eol=lf
+*.yaml               text eol=lf
+*.toml               text eol=lf
+*.webmanifest        text eol=lf
