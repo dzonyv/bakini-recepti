@@ -7,6 +7,8 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-10-21
+
 ### Fixed
 
 - AI pomoćnik je javljao „trenutno nije dostupan” kad besplatni Nvidia model nije radio. Podrazumevani modeli su sada od više provajdera (MiniMax prvi), nacrt koji nije prošao provere prijavljuje se kao takav umesto greške provajdera iz drugog pokušaja, a Convex log beleži i kratku poruku OpenRouter-a.
