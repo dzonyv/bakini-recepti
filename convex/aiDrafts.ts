@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values"
 
 import { internal } from "./_generated/api"
+import type { Id } from "./_generated/dataModel"
 import { action, internalMutation, internalQuery } from "./_generated/server"
 import { fail, requireUser } from "./lib/access"
 import {
@@ -18,18 +19,21 @@ import { normalize } from "./lib/normalize"
 // Every free OpenRouter model now "thinks" before answering, and the thinking spends the same
 // token budget as the answer: a small budget ends in an empty or cut-off reply. These models
 // return JSON; openrouter/free is not used because it may pick a code or moderation model.
-// OPENROUTER_MODELS (comma-separated) replaces the list without a redeploy.
+// Free endpoints fail often, so the list mixes providers (MiniMax, Google AI Studio): one failing
+// provider does not stop the assistant. OPENROUTER_MODELS (comma-separated) replaces the list
+// without a redeploy.
 const DEFAULT_MODELS = [
+  "minimax/minimax-m3.1-flash:free",
   "google/gemma-4-31b-it:free",
-  "nvidia/nemotron-3-super-120b-a12b:free",
   "google/gemma-4-26b-a4b-it:free",
 ]
 
-// Reading a photo needs models that accept images; OPENROUTER_VISION_MODELS replaces the list.
+// Reading a photo needs models that accept images, again from several providers (MiniMax, Nvidia,
+// Google AI Studio); OPENROUTER_VISION_MODELS replaces the list.
 const DEFAULT_VISION_MODELS = [
-  "google/gemma-4-31b-it:free",
+  "minimax/minimax-m3.1-flash:free",
   "nvidia/nemotron-3.5-super-vl:free",
-  "google/gemma-4-26b-a4b-it:free",
+  "google/gemma-4-31b-it:free",
 ]
 
 // OpenRouter accepts at most three models per request.
@@ -160,7 +164,20 @@ export const reserve = internalMutation({
       .withIndex("by_at", (q) => q.gt("at", now - DAY_MS))
       .take(global)
     if (lastDay.length >= global) fail("AI_LIMIT", "Dnevni broj AI predloga je potrošen. Pokušajte sutra.")
-    await ctx.db.insert("aiUsage", { userId: user._id, at: now })
+    return await ctx.db.insert("aiUsage", { userId: user._id, at: now })
+  },
+})
+
+/**
+ * Gives a request back to the member when no model answered at all because the providers
+ * failed: their outage should not use up the member's quota. Only the member's own record.
+ */
+export const release = internalMutation({
+  args: { id: v.id("aiUsage") },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx)
+    const usage = await ctx.db.get(args.id)
+    if (usage?.userId === user._id) await ctx.db.delete(args.id)
   },
 })
 
@@ -226,6 +243,9 @@ type Failure = {
 
   /** Logged; never contains recipe text. */
   reason: string
+
+  /** The provider failed before any model answered; the quota is given back. */
+  providerFailure?: boolean
 }
 
 const EMPTY: Failure = {
@@ -267,6 +287,20 @@ async function readText(response: Response, maxChars: number, signal: AbortSigna
   }
 }
 
+/**
+ * OpenRouter's short error text (such as "Provider returned error"), for the log. Cut short and
+ * on one line: it names the problem, and a long message could repeat part of the request.
+ */
+export function providerError(body: string | null) {
+  try {
+    const error = (JSON.parse(body ?? "") as { error?: { message?: unknown } }).error
+    if (typeof error?.message !== "string") return ""
+    return error.message.replace(/\s+/g, " ").trim().slice(0, 120)
+  } catch {
+    return ""
+  }
+}
+
 /** One request to OpenRouter; returns the parsed JSON or why it failed. */
 async function askModel(apiKey: string, models: string[], messages: Message[]): Promise<{ json: unknown } | Failure> {
   const controller = new AbortController()
@@ -296,13 +330,16 @@ async function askModel(apiKey: string, models: string[], messages: Message[]): 
         message: "Besplatni AI modeli su trenutno zauzeti. Pokušajte za nekoliko minuta.",
         reason: "rate limited",
       }
-    // Only the status is logged: the body could echo the request.
-    if (!response.ok)
+    // The status and OpenRouter's short error text are logged, never the rest of the body.
+    if (!response.ok) {
+      const detail = providerError(await readText(response, 4000, controller.signal))
       return {
         code: "AI_UNAVAILABLE",
         message: "AI pomoćnik trenutno nije dostupan. Recept unesite ručno.",
-        reason: `status ${response.status}`,
+        reason: `status ${response.status}${detail ? ` (${detail})` : ""}`,
+        providerFailure: true,
       }
+    }
     // The timeout also covers reading the body: a reply can stall after its headers.
     body = await readText(response, MAX_RESPONSE_CHARS, controller.signal)
   } catch (error) {
@@ -316,6 +353,7 @@ async function askModel(apiKey: string, models: string[], messages: Message[]): 
       code: "AI_UNAVAILABLE",
       message: "AI pomoćnik trenutno nije dostupan. Recept unesite ručno.",
       reason: `request failed (${error instanceof Error ? error.name : "unknown"})`,
+      providerFailure: true,
     }
   } finally {
     clearTimeout(timer)
@@ -341,7 +379,11 @@ async function askModel(apiKey: string, models: string[], messages: Message[]): 
   const content = choice?.message?.content
   // Model and finish reason only: they tell an exhausted budget from a bad model in the logs.
   const meta = `model ${String(reply.model ?? "?")}, finish ${String(choice?.finish_reason ?? "?")}`
-  if (typeof content !== "string" || !content.trim()) return { ...EMPTY, reason: `empty reply (${meta})` }
+  if (typeof content !== "string" || !content.trim()) {
+    // A provider failure can also arrive as an error object in a successful reply.
+    const detail = providerError(body)
+    return { ...EMPTY, reason: `empty reply (${meta}${detail ? `, ${detail}` : ""})`, providerFailure: !!detail }
+  }
   const json = extractJson(content)
   if (json === undefined) return { ...INVALID, reason: `reply is not JSON (${meta})` }
   return { json }
@@ -349,7 +391,8 @@ async function askModel(apiKey: string, models: string[], messages: Message[]): 
 
 /**
  * Asks the models, retrying once from the next model when a reply is unusable, and returns what
- * `accept` makes of the JSON. The caller reserves quota once.
+ * `accept` makes of the JSON. The caller reserves quota once; `release` gives it back when every
+ * attempt failed at the provider, so no model answered.
  */
 async function withRetry<T>(
   apiKey: string,
@@ -357,8 +400,13 @@ async function withRetry<T>(
   messages: Message[],
   accept: (json: unknown) => T,
   label: string,
+  release: () => Promise<unknown>,
 ): Promise<T> {
   let failure = EMPTY
+  let answered = false
+  // A draft that failed the checks says more than a provider error on the retry: the member
+  // then fills the form in rather than waiting for the AI to come back.
+  let badDraft = false
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
     // A retry starts from the next model, since the first one just answered badly.
     const shift = attempt % models.length
@@ -371,11 +419,15 @@ async function withRetry<T>(
         const code = error instanceof ConvexError ? (error.data as { code?: string }).code : undefined
         if (code !== "AI_INVALID_RESULT") throw error
         failure = { ...INVALID, reason: "reply failed the checks" }
+        badDraft = true
       }
     } else failure = result
+    if (!failure.providerFailure) answered = true
     console.warn(`${label} attempt ${attempt + 1} failed: ${failure.reason}`)
   }
-  return fail(failure.code, failure.message)
+  if (!answered) await release()
+  const reported = badDraft ? INVALID : failure
+  return fail(reported.code, reported.message)
 }
 
 function requireApiKey() {
@@ -395,12 +447,19 @@ export const createDraft = action({
     const catalog: DraftCatalog = await ctx.runQuery(internal.aiDrafts.catalog, {})
     const transcript = checkTranscript(args.transcript, catalog)
     const apiKey = requireApiKey()
-    await ctx.runMutation(internal.aiDrafts.reserve, {})
+    const usage: Id<"aiUsage"> = await ctx.runMutation(internal.aiDrafts.reserve, {})
     const messages: Message[] = [
       { role: "system", content: SYSTEM_PROMPT },
       { role: "user", content: userPrompt(transcript, catalog) },
     ]
-    return withRetry(apiKey, modelList(), messages, (json) => mapDraft(json, transcript, catalog), "AI draft")
+    return withRetry(
+      apiKey,
+      modelList(),
+      messages,
+      (json) => mapDraft(json, transcript, catalog),
+      "AI draft",
+      () => ctx.runMutation(internal.aiDrafts.release, { id: usage }),
+    )
   },
 })
 
@@ -417,7 +476,7 @@ export const readPhoto = action({
     if (bytes.length > MAX_PHOTO_BYTES) fail("VALIDATION_FAILED", "Fotografija je prevelika. Pokušajte ponovo.")
     if (!isJpeg(bytes)) fail("VALIDATION_FAILED", "Izaberite fotografiju (JPEG, PNG ili WebP).")
     const apiKey = requireApiKey()
-    await ctx.runMutation(internal.aiDrafts.reserve, {})
+    const usage: Id<"aiUsage"> = await ctx.runMutation(internal.aiDrafts.reserve, {})
     const messages: Message[] = [
       { role: "system", content: PHOTO_PROMPT },
       {
@@ -434,6 +493,7 @@ export const readPhoto = action({
       messages,
       (json) => checkPhotoText(json, catalog),
       "AI photo",
+      () => ctx.runMutation(internal.aiDrafts.release, { id: usage }),
     )
     return { text }
   },

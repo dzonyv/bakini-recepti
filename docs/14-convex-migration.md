@@ -79,19 +79,25 @@ fotografije recepata, ostava sa predlozima i **AI nacrt recepta iz diktata**. Os
   padeža, a nepomenuti se izbacuju uz upozorenje), a nacrt znatno duži od diktata se odbacuje.
   Rok od 45 sekundi važi i za čitanje celog odgovora. Kvote
   (`AI_PER_USER_PER_HOUR`, podrazumevano 5, i `AI_GLOBAL_PER_DAY`, 100) čuvaju se u tabeli
-  `aiUsage`. Modeli se probaju redom: `google/gemma-4-31b-it:free`,
-  `nvidia/nemotron-3-super-120b-a12b:free`, `google/gemma-4-26b-a4b-it:free` (svi vraćaju JSON;
-  `openrouter/free` se ne koristi jer može izabrati model za kod ili moderaciju).
+  `aiUsage`. Modeli se probaju redom: `minimax/minimax-m3.1-flash:free`,
+  `google/gemma-4-31b-it:free`, `google/gemma-4-26b-a4b-it:free` (svi vraćaju JSON;
+  `openrouter/free` se ne koristi jer može izabrati model za kod ili moderaciju). Besplatni
+  provajderi često zakažu („Provider returned error”), pa su na listi modeli više provajdera.
   `OPENROUTER_MODEL` ili `OPENROUTER_MODELS` (lista odvojena zarezima) stavljaju druge modele na
   početak bez novog deploy-a. Besplatni modeli „razmišljaju” pre odgovora i to troši isti budžet
   tokena, pa zahtev traži kratko razmišljanje i veliki budžet; prazan, odsečen ili neispravan
-  odgovor se jednom ponavlja sa sledećim modelom, uz jednu potrošenu kvotu. Log beleži samo model
-  i razlog neuspeha, nikad tekst recepta. Ključ: `npx convex env set OPENROUTER_API_KEY …`; besplatni
+  odgovor se jednom ponavlja sa sledećim modelom, uz jednu potrošenu kvotu. Kvota se vraća
+  (`aiDrafts.release`) kad nijedan model nije odgovorio jer su provajderi pali (HTTP greška osim
+  429, „Provider returned error”, prekinut zahtev); 429, istek vremena i svaki odgovor modela, pa i
+  loš, troše kvotu. Ako je jedan pokušaj
+  dao nacrt koji nije prošao provere, član dobija tu poruku, a ne grešku provajdera iz drugog
+  pokušaja. Log (Convex → Logs, „AI draft attempt” / „AI photo attempt”) beleži model, status i
+  kratku poruku OpenRouter-a (najviše 120 znakova), nikad tekst recepta. Ključ: `npx convex env set OPENROUTER_API_KEY …`; besplatni
   provajderi mogu da čuvaju poslat tekst. Diktiranje pojedinačnih polja (opis, koraci) koristi
   prepoznavanje govora iz browser-a (`src/lib/useSpeechRecognition.ts`).
 - Recept sa fotografije (`aiDrafts.readPhoto`, ADR 0019): browser fotografiju ponovo kodira u JPEG
   do 3 MB (bez EXIF lokacije) i šalje je akciji, koja je prosleđuje modelu koji čita slike
-  (`google/gemma-4-31b-it:free`, `nvidia/nemotron-3.5-super-vl:free`, `google/gemma-4-26b-a4b-it:free`;
+  (`minimax/minimax-m3.1-flash:free`, `nvidia/nemotron-3.5-super-vl:free`, `google/gemma-4-31b-it:free`;
   `OPENROUTER_VISION_MODELS` stavlja druge na početak). Model samo prepisuje tekst recepta, koji
   mora da pomene sastojak iz kataloga, i tekst se upisuje u polje „Tekst recepta”. Član ispravi
   pogrešno pročitane reči, pa „Napravi predlog” ide istim putem i istim proverama kao diktat.
