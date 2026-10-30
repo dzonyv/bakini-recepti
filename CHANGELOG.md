@@ -7,6 +7,10 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ## [Unreleased]
 
+### Fixed
+
+- AI pomoćnik je javljao „trenutno nije dostupan” i „nije odgovorio na vreme”: besplatni MiniMax model je uklonjen sa OpenRouter-a, a Gemma modeli su često zauzeti. Prvi model je sada Gemini 3.5 Flash-Lite, koji odgovara za sekundu-dve, a besplatni Nvidia Nemotron i dots su rezerva (isti i za fotografije). Svaki pokušaj čeka odgovor do 90 sekundi umesto 45.
+
 ## [1.2.1] - 2026-10-21
 
 ### Fixed

@@ -16,25 +16,22 @@ import {
 } from "./lib/aiDraft"
 import { normalize } from "./lib/normalize"
 
-// Every free OpenRouter model now "thinks" before answering, and the thinking spends the same
-// token budget as the answer: a small budget ends in an empty or cut-off reply. These models
-// return JSON; openrouter/free is not used because it may pick a code or moderation model.
-// Free endpoints fail often, so the list mixes providers (MiniMax, Google AI Studio): one failing
-// provider does not stop the assistant. OPENROUTER_MODELS (comma-separated) replaces the list
-// without a redeploy.
+// Gemini Flash-Lite (Google AI Studio) answers in about a second for a fraction of a cent, or
+// through the family's own AI Studio key when it is linked in OpenRouter's BYOK settings. The free
+// models behind it are the fallback: they "think" before answering, and the thinking spends the
+// same token budget as the answer, so a small budget ends in an empty or cut-off reply. All of
+// them return JSON and read images; openrouter/free is not used because it may pick a code or
+// moderation model. The list mixes providers (Google, Nvidia, dots): one failing provider does
+// not stop the assistant. OPENROUTER_MODELS (comma-separated) replaces the list without a redeploy.
 const DEFAULT_MODELS = [
-  "minimax/minimax-m3.1-flash:free",
-  "google/gemma-4-31b-it:free",
-  "google/gemma-4-26b-a4b-it:free",
+  "google/gemini-3.5-flash-lite",
+  "nvidia/nemotron-3.5-super-vl:free",
+  "dots-studio/dots-3-note-preview:free",
 ]
 
-// Reading a photo needs models that accept images, again from several providers (MiniMax, Nvidia,
-// Google AI Studio); OPENROUTER_VISION_MODELS replaces the list.
-const DEFAULT_VISION_MODELS = [
-  "minimax/minimax-m3.1-flash:free",
-  "nvidia/nemotron-3.5-super-vl:free",
-  "google/gemma-4-31b-it:free",
-]
+// Reading a photo needs models that accept images; the same three do.
+// OPENROUTER_VISION_MODELS replaces the list.
+const DEFAULT_VISION_MODELS = DEFAULT_MODELS
 
 // OpenRouter accepts at most three models per request.
 const MAX_MODELS = 3
@@ -42,7 +39,8 @@ const MAX_MODELS = 3
 // A failed attempt is retried once, starting from the next model; quota is spent only once.
 const ATTEMPTS = 2
 
-const TIMEOUT_MS = 45_000
+// The free fallback models, thinking at length, often need more than 45 seconds for a recipe.
+const TIMEOUT_MS = 90_000
 
 const MAX_OUTPUT_TOKENS = 6000
 
