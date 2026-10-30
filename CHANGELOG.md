@@ -11,10 +11,13 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 - Manje okvira u aplikaciji. Dugmad su blaga popunjena površina umesto belih kutija sa ivicom. Na stranici recepta podaci (vreme, porcije, težina), sastojci, koraci i „Moj dnevnik” više nisu u zasebnim karticama nego su odvojeni razmakom i tankim linijama. U formi su redovi sastojaka i koraka odvojeni linijom umesto okvirom, a AI pomoćnik je obojena površina. Teme u Pomoći čine jednu listu. Zelena ivica ostala je samo na savetima. Izabrana opcija (veličina slova, filteri, težina u formi, „Ekran ostaje upaljen”) svuda je popunjena ciglastom bojom, kao kategorije na početnoj.
 - „Moj dnevnik” izgleda kao list iz sveske: topao papir sa tamnijim hrbatom levo, a „Moja beleška” ima linije i crvenu marginu kao školska sveska.
+- Jelovnik je jedna lista dana umesto sedam kartica; današnji dan ima zelenu traku levo. Oznaka „AI pomoćnik” više nije u okviru, dugmad za diktiranje nemaju zelenu ivicu, a kartica „Čeka odobrenje” u administraciji nema debelu ivicu.
+- Na telefonu se dugmad na receptu („Kuvaj korak po korak”, „U jelovnik”, „Izmeni recept”…) šire tako da svaki red bude ravan.
 
 ### Fixed
 
 - Na računaru je kategorija recepta stajala zalepljena uz fotografiju; sada ispod slike ima razmak.
+- Kod recepta bez fotografije listić je stajao uz gornju ivicu slike, na kartici i na stranici recepta; sada je na sredini.
 - AI pomoćnik je javljao „trenutno nije dostupan” i „nije odgovorio na vreme”: besplatni MiniMax model je uklonjen sa OpenRouter-a, a Gemma modeli su često zauzeti. Prvi model je sada Gemini 3.5 Flash-Lite, koji odgovara za sekundu-dve, a besplatni Nvidia Nemotron i dots su rezerva (isti i za fotografije). Svaki pokušaj čeka odgovor do 90 sekundi umesto 45.
 
 ## [1.2.1] - 2026-10-21

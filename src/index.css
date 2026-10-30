@@ -115,6 +115,8 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .recipe-photo > span:not(.category-badge) { font-size: 64px; color: #5b8c85; }
 .recipe-photo .recipe-image { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; }
 .image-fallback { display: grid; place-items: center; background: linear-gradient(140deg, #f8eadf, #f3efe7); color: #5b8c85; }
+/* Card and detail photo rules set `display: block`; without a photo the leaf stays centered. */
+.recipe-photo .image-fallback, .detail-hero .detail-image.image-fallback { display: grid; }
 .heart { position: absolute; right: 10px; top: 10px; width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 25px; color: #995133; }
 .category-badge { position: absolute; left: 10px; top: 12px; max-width: calc(100% - 72px); border-radius: 20px; background: #fffffff0; padding: 4px 10px; color: #426c65; font-size: 12px; font-weight: 700; }
 .card-content { position: relative; z-index: 1; min-height: 88px; padding: 16px; background: white; }
@@ -169,7 +171,6 @@ button:not(:disabled):active { transform: translateY(0); }
 .app-nav svg { flex: 0 0 auto; }
 .app-content { padding-top: 32px; }
 .welcome { background: radial-gradient(circle at 93% 18%, #f8d9c8 0, transparent 23%), linear-gradient(135deg, #f6e8dd, #f9f3e9); border: 1px solid #ead8c9; box-shadow: 0 8px 25px #5a41300d; }
-.eyebrow { display: inline-flex; background: #e4f0eb; border-radius: 99px; padding: 5px 10px; letter-spacing: .07em; }
 .panel { box-shadow: 0 5px 20px #4f38270a; }
 .recipe-card { transition: transform .2s ease, box-shadow .2s ease; }
 .recipe-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px #4f38271a; }
@@ -196,8 +197,11 @@ button:not(:disabled):active { transform: translateY(0); }
   .recipe-card:hover { transform: none; }
 }
 .voice-control { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 2px; }
-.voice-button { min-height: 38px; padding: 7px 12px; color: #426c65; border-color: #b9d5cf; background: #f4faf7; font-size: 14px; }
-.voice-button:hover { color: #294f49; background: #e9f5f0; }
+.voice-button { min-height: 38px; padding: 7px 12px; color: #426c65; background: #e3f0ec; font-size: 14px; }
+.voice-button:hover { color: #294f49; background: #d6e8e4; }
+/* On the assistant's green area a white button stands out better than another green. */
+.voice-assistant .voice-button { background: #fff; }
+.voice-assistant .voice-button:hover { background: #f4faf7; }
 .voice-button.is-listening { color: #8b3f2d; border-color: #e88d67; background: #fff0e9; }
 .voice-button.is-listening svg { animation: pulse-ring 1.2s ease-out infinite; }
 .voice-help, .voice-error { margin: 0; font-size: 13px; font-weight: 600; }
@@ -405,6 +409,8 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
   .detail-hero { border-radius: 0; }
   /* On phones the text rises over the photo as a rounded sheet. */
   .detail-body { margin-top: -24px; padding: 22px 16px 0; border-radius: 24px 24px 0 0; background: #fdf8f3; }
+  /* Buttons stretch to fill each row, so wrapped rows end evenly instead of ragged. */
+  .detail-tools button, .detail-actions button { flex: 1 1 auto; }
 }
 
 /* Recipe form: choice buttons, servings stepper, photo tile, compact rows, save bar that stays visible. */
@@ -456,7 +462,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .admin-tabs button[aria-selected=true] { background: #fff; color: #2b2622; font-weight: 800; box-shadow: 0 2px 6px rgba(43, 38, 34, .12); }
 .admin-tabs button:not(:disabled):hover { transform: none; background: #fffaf5; }
 .admin-users { display: grid; gap: 16px; }
-.pending-card { padding: 16px; border-radius: 20px; background: #fbede5; border: 2px solid #e9b89f; }
+.pending-card { padding: 16px; border-radius: 20px; background: #fbede5; }
 .pending-card h2, .member-list h2 { margin: 0 0 8px; font-size: 21px; }
 .member-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #eadfd2; flex-wrap: wrap; }
 .pending-card .member-row { border-top-color: #efcdbb; }
@@ -686,9 +692,11 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .week-nav button { width: 52px; min-height: 52px; padding: 0; border-radius: 14px; }
 .week-nav p { margin: 0; display: flex; flex-direction: column; align-items: center; line-height: 1.3; }
 .week-nav strong { font-size: 19px; }
-.menu-days { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.menu-days > li { padding: 12px 14px; background: #fff; border: 1px solid #eadfd2; border-radius: 18px; }
-.menu-days > li.is-today { border: 2px solid #5b8c85; }
+/* The week is one grouped list; today has a green bar on the left instead of its own frame. */
+.menu-days { list-style: none; margin: 0; padding: 0; background: #fff; border: 1px solid #eadfd2; border-radius: 18px; overflow: hidden; }
+.menu-days > li { padding: 12px 14px; }
+.menu-days > li + li { border-top: 1px solid #f1e8dd; }
+.menu-days > li.is-today { background: #f2f8f6; box-shadow: inset 4px 0 #5b8c85; }
 .menu-days h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 17px; }
 .today-pill { padding: 2px 10px; border-radius: 12px; background: #e2efec; color: #2f5952; font-size: 13px; font-weight: 800; }
 .menu-entry { display: flex; align-items: center; gap: 6px; }
