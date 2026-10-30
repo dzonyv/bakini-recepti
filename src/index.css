@@ -100,7 +100,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .app-shell { max-width: 1200px; margin: auto; }
 .app-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 28px; border-bottom: 1px solid #e5e0d8; }
 .app-nav { display: flex; background: white; border-bottom: 1px solid #e5e0d8; padding: 8px 24px; gap: 8px; }
-.app-nav button { border: 0; display: flex; gap: 8px; align-items: center; }
+.app-nav button { border: 0; background: transparent; display: flex; gap: 8px; align-items: center; }
 .app-nav button[aria-current=page] { color: #995133; background: #fdf4ef; }
 .app-content { max-width: 950px; margin: auto; padding: 24px; }
 .welcome { background: #f5ede3; padding: 28px; border-radius: 20px; margin-bottom: 28px; }
@@ -316,7 +316,9 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .sheet label { margin: 0; font-size: 18px; }
 .choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .choice-grid button, .segmented button { min-height: 56px; border-radius: 14px; font-size: 17px; }
-.choice-grid button[aria-pressed=true], .segmented button[aria-pressed=true] { border: 2px solid #b4532f; background: #fbede5; color: #7a361e; font-weight: 800; }
+/* Selected looks the same everywhere: filled brick with white text, like the category chips. */
+.choice-grid button[aria-pressed=true], .segmented button[aria-pressed=true], .detail-tools button[aria-pressed=true] { border-color: #b4532f; background: #b4532f; color: #fff; font-weight: 800; }
+.choice-grid button[aria-pressed=true]:not(:disabled):hover, .segmented button[aria-pressed=true]:not(:disabled):hover, .detail-tools button[aria-pressed=true]:not(:disabled):hover { background: #9a4527; border-color: #9a4527; }
 .sheet-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; margin-top: 4px; }
 .sheet-actions button { min-height: 58px; font-size: 18px; border-radius: 16px; }
 .round-button { width: 48px; height: 48px; padding: 0; border-radius: 50%; }
@@ -338,10 +340,10 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .account-avatar.large { width: 84px; height: 84px; flex-shrink: 0; display: grid; place-items: center; font-size: 30px; border-width: 4px; }
 .role-pill { display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 12px; background: #e2efec; color: #2f5952; font-size: 14px; font-weight: 800; }
 .settings-list { display: grid; margin-bottom: 20px; background: #fff; border: 1px solid #eadfd2; border-radius: 20px; overflow: hidden; }
-.settings-list button { justify-content: flex-start; gap: 14px; min-height: 64px; padding: 0 16px; border: 0; border-bottom: 1px solid #f1e8dd; border-radius: 0; font-size: 18px; }
+.settings-list button { justify-content: flex-start; gap: 14px; min-height: 64px; padding: 0 16px; border: 0; border-bottom: 1px solid #f1e8dd; border-radius: 0; background: transparent; font-size: 18px; }
 .settings-list button:last-child { border-bottom: 0; }
 .settings-list button > span:not(.nav-badge) { flex: 1; text-align: left; }
-.settings-list button:not(:disabled):hover { transform: none; }
+.settings-list button:not(:disabled):hover { background: #fbf4ee; transform: none; }
 /* Floated so the legend sits inside the card like other card titles, not on its border. */
 .text-size legend { float: left; width: 100%; margin-bottom: 12px; padding: 0; font-size: 18px; font-weight: 800; }
 .text-size .segmented { clear: both; }
@@ -350,7 +352,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .segmented button { padding: 8px 4px; overflow-wrap: normal; }
 .segmented .size-large { font-size: 19px; }
 .segmented .size-largest { font-size: 22px; }
-.sign-out { width: 100%; min-height: 58px; color: #9a3b1f; border-color: #e2c2b5; font-size: 18px; }
+.sign-out { width: 100%; min-height: 58px; color: #9a3b1f; font-size: 18px; }
 
 @media (max-width: 600px) {
   .desktop-only { display: none !important; }
@@ -380,7 +382,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .hero-button:not(:disabled):hover { background: #fff; transform: none; }
 .hero-back { left: 14px; padding: 0 18px 0 12px; border-radius: 26px; }
 .hero-heart { right: 14px; width: 52px; padding: 0; border-radius: 50%; color: #b4532f; }
-.detail-body { position: relative; margin-top: -24px; padding: 22px 4px 0; background: transparent; }
+.detail-body { position: relative; padding: 20px 4px 0; background: transparent; }
 .detail-body > h1 { margin: 10px 0 6px; font-size: clamp(26px, 5vw, 34px); line-height: 1.2; }
 .detail-owner { margin: 0 0 16px; font-size: 16px; }
 .category-pill { display: inline-block; padding: 4px 12px; border-radius: 14px; background: #e2efec; color: #2f5952; font-size: 15px; font-weight: 800; }
@@ -401,7 +403,8 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 @media (max-width: 600px) {
   .recipe-page { margin: -20px -16px 0; }
   .detail-hero { border-radius: 0; }
-  .detail-body { padding: 22px 16px 0; border-radius: 24px 24px 0 0; background: #fdf8f3; }
+  /* On phones the text rises over the photo as a rounded sheet. */
+  .detail-body { margin-top: -24px; padding: 22px 16px 0; border-radius: 24px 24px 0 0; background: #fdf8f3; }
 }
 
 /* Recipe form: choice buttons, servings stepper, photo tile, compact rows, save bar that stays visible. */
@@ -485,7 +488,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .pantry-items button { min-height: 40px; min-width: 40px; color: #2f5952; }
 .pantry-items button:not(:disabled):hover { background: #d6e8e4; transform: none; }
 .pantry-options { margin-top: 0; }
-.pantry-options button { min-height: 48px; padding: 0 16px; border-radius: 24px; font-size: 16px; border-style: dashed; border-color: #d9ccbd; }
+.pantry-options button { min-height: 48px; padding: 0 16px; border-radius: 24px; font-size: 16px; border-style: dashed; border-color: #d9ccbd; background: transparent; }
 .pantry-options p { margin: 0; color: #5f5750; }
 .pantry-suggestions-title { margin: 28px 0 12px; font-size: 24px; }
 .suggestion-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
@@ -552,7 +555,6 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 /* Recipe detail: cooking tools, servings stepper and tickable ingredients and steps. */
 .detail-tools { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 8px; }
 .detail-tools button { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 16px; border-radius: 14px; font-weight: 700; }
-.detail-tools button[aria-pressed=true] { border: 2px solid #b4532f; background: #fbede5; color: #7a361e; }
 .ingredients-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 24px 0 12px; }
 .ingredients-head h2 { margin: 0; }
 .servings-stepper { display: flex; align-items: center; gap: 6px; }
