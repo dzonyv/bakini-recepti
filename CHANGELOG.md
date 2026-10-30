@@ -7,6 +7,10 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ## [Unreleased]
 
+### Changed
+
+- Manje okvira u aplikaciji. Dugmad su blaga popunjena površina umesto belih kutija sa ivicom. Na stranici recepta podaci (vreme, porcije, težina), sastojci, koraci i „Moj dnevnik” više nisu u zasebnim karticama nego su odvojeni razmakom i tankim linijama. U formi su redovi sastojaka i koraka odvojeni linijom umesto okvirom, a AI pomoćnik je obojena površina. Teme u Pomoći čine jednu listu. Zelena ivica ostala je samo na savetima.
+
 ### Fixed
 
 - AI pomoćnik je javljao „trenutno nije dostupan” i „nije odgovorio na vreme”: besplatni MiniMax model je uklonjen sa OpenRouter-a, a Gemma modeli su često zauzeti. Prvi model je sada Gemini 3.5 Flash-Lite, koji odgovara za sekundu-dve, a besplatni Nvidia Nemotron i dots su rezerva (isti i za fotografije). Svaki pokušaj čeka odgovor do 90 sekundi umesto 45.

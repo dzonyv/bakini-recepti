@@ -74,8 +74,9 @@ body {
 
 /* Shared application controls and responsive recipe screens. */
 button, input, select, textarea { font: inherit; }
-button { cursor: pointer; border: 1px solid #e5e0d8; border-radius: 10px; background: white; padding: 10px 16px; color: #2d2d2d; font-weight: 700; min-height: 44px; }
-button:hover { background: #fdf4ef; }
+/* Buttons are a soft fill without an outline; only chips and selected choices draw a border. */
+button { cursor: pointer; border: 1px solid transparent; border-radius: 10px; background: #f3e9df; padding: 10px 16px; color: #2d2d2d; font-weight: 700; min-height: 44px; }
+button:hover { background: #ecdfd2; }
 button:disabled { opacity: .55; cursor: wait; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #5b8c85; outline-offset: 3px; }
 h1, h2, .brand { font-family: 'Lora', serif; }
@@ -89,7 +90,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .primary { background: #e88d67; color: #24180f; border-color: #e88d67; }
 .primary:hover { background: #dc7c55; }
 .danger { color: #a52525; }
-.text-button { border: 0; display: block; margin: 14px auto 0; }
+.text-button { border: 0; background: transparent; display: block; margin: 14px auto 0; }
 .brand { font-size: 24px; font-weight: 700; background: none; border: 0; padding-left: 0; }
 .muted { color: #66615d; }
 .panel { padding: 24px; border: 1px solid #e5e0d8; border-radius: 16px; background: white; margin: 20px 0; }
@@ -134,7 +135,6 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .steps { list-style: decimal; padding-left: 28px; }
 .steps li { padding: 10px; line-height: 1.7; }
 .ingredient-options { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-.ingredient-row, .step-row { padding: 16px; margin: 16px 0; border: 1px solid #e5e0d8; border-radius: 12px; }
 .ingredient-row strong { display: block; margin-bottom: 12px; }
 @media (max-width: 800px) { .recipe-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) {
@@ -153,7 +153,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 
 /* Visual foundation: reusable icon buttons, warm hierarchy and compact mobile navigation. */
 button { transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease; display: inline-flex; justify-content: center; align-items: center; gap: 8px; }
-button:not(:disabled):hover { border-color: #d8c6b9; transform: translateY(-1px); }
+button:not(:disabled):hover { transform: translateY(-1px); }
 button:not(:disabled):active { transform: translateY(0); }
 .primary { color: #fff; box-shadow: 0 5px 12px #e88d6740; }
 .primary:hover { color: #fff; box-shadow: 0 7px 16px #e88d6752; }
@@ -185,7 +185,7 @@ button:not(:disabled):active { transform: translateY(0); }
 .detail-image { box-shadow: 0 8px 22px #4f38271a; }
 .empty > svg { color: #5b8c85; }
 .ingredient-options button { min-height: 40px; font-size: 14px; }
-.danger:hover { background: #fff0ec; border-color: #e3b0a5; }
+.danger:hover { background: #fff0ec; }
 @media (max-width: 600px) {
   .app-header { min-height: 64px; }
   .brand { font-size: 21px; }
@@ -208,9 +208,6 @@ button:not(:disabled):active { transform: translateY(0); }
   .voice-button { width: 100%; }
 }
 
-.voice-assistant { margin-bottom: 28px; padding: 20px; border: 1px solid #b9d5cf; border-radius: 14px; background: linear-gradient(135deg, #f2faf7, #fffdf9); }
-.voice-assistant h2 { margin: 8px 0; }
-.voice-assistant .eyebrow { margin: 0; }
 .voice-assistant label { margin-top: 16px; }
 .admin-users { display: grid; gap: .75rem; margin-top: 1rem; }
 .admin-user { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .8rem 0; border-top: 1px solid var(--line, #e8dfd5); }
@@ -258,8 +255,8 @@ section.panel + section.panel { margin-top: 24px; }
 .match-bar { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #5b8c85 var(--match), #efe6dc var(--match)); margin: 4px 0 8px; }
 .app-nav .nav-badge { font-size: 12px; }
 
-/* AI assistant in the recipe form */
-.voice-assistant { padding: 18px; margin-bottom: 20px; border: 1px dashed #b9d5cf; border-radius: 14px; background: #f7fbf9; display: grid; gap: 10px; }
+/* AI assistant in the recipe form: a tinted area inside the form, not a second frame. */
+.voice-assistant { padding: 18px; margin-bottom: 20px; border-radius: 14px; background: #eef6f3; display: grid; gap: 10px; }
 .voice-assistant h2 { margin: 0; }
 .voice-assistant .eyebrow { margin: 0; }
 
@@ -388,17 +385,18 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .detail-owner { margin: 0 0 16px; font-size: 16px; }
 .category-pill { display: inline-block; padding: 4px 12px; border-radius: 14px; background: #e2efec; color: #2f5952; font-size: 15px; font-weight: 800; }
 .stat-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 18px; }
-.stat-tiles div { padding: 12px 6px; border-radius: 16px; background: #fff; border: 1px solid #eadfd2; text-align: center; display: flex; flex-direction: column-reverse; }
+.stat-tiles div { padding: 4px 6px; text-align: center; display: flex; flex-direction: column-reverse; }
+.stat-tiles div + div { border-left: 1px solid #eadfd2; }
 .stat-tiles dd { margin: 0; font-size: 20px; font-weight: 800; }
 .stat-tiles dt { font-size: 15px; color: #5f5750; }
 .detail-description { font-size: 18px; }
 .detail-actions { margin-top: 8px; }
-.ingredient-table { list-style: none; margin: 0; padding: 4px 16px; background: #fff; border: 1px solid #eadfd2; border-radius: 18px; }
+.ingredient-table { list-style: none; margin: 0; padding: 0; }
 .ingredient-table li { display: grid; grid-template-columns: minmax(96px, 30%) 1fr; gap: 12px; padding: 13px 0; border-bottom: 1px solid #f1e8dd; font-size: 18px; }
 .ingredient-table li:last-child { border-bottom: 0; }
 .ingredient-table strong { font-weight: 800; }
-.step-cards { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 10px; }
-.step-cards li { display: flex; gap: 14px; padding: 14px; background: #fff; border: 1px solid #eadfd2; border-radius: 18px; font-size: 18px; line-height: 1.6; }
+.step-cards { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 4px; }
+.step-cards li { display: flex; gap: 14px; border-radius: 18px; font-size: 18px; line-height: 1.6; }
 .step-number { flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; background: #b4532f; color: #fff; display: grid; place-items: center; font-weight: 800; }
 @media (max-width: 600px) {
   .recipe-page { margin: -20px -16px 0; }
@@ -416,7 +414,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .choice-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .stepper-field { display: grid; gap: 6px; align-content: start; font-weight: 700; }
 .stepper { display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; gap: 8px; }
-.stepper button { min-height: 52px; padding: 0; border-radius: 14px; border-color: #d9ccbd; }
+.stepper button { min-height: 52px; padding: 0; border-radius: 14px; }
 .stepper input { text-align: center; font-size: 20px; font-weight: 800; -moz-appearance: textfield; appearance: textfield; }
 .stepper input::-webkit-inner-spin-button, .stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .photo-tile { position: relative; border-radius: 18px; overflow: hidden; background: #f6ece2; border: 2px dashed #d9ccbd; min-height: 180px; display: grid; }
@@ -426,7 +424,8 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .photo-pick:focus-within { outline: 3px solid #3f6e67; outline-offset: -3px; }
 .link-button { justify-self: start; border: 0; background: transparent; color: #9a3b1f; text-decoration: underline; padding: 4px 0; min-height: 44px; }
 .link-button:not(:disabled):hover { background: transparent; transform: none; }
-.ingredient-row, .step-row { margin: 0; padding: 14px; border: 1px solid #eadfd2; border-radius: 18px; background: #fffdfa; display: grid; gap: 10px; }
+/* Rows are separated by a line; the fields inside already have their own outline. */
+.ingredient-row, .step-row { margin: 0; padding: 14px 0 4px; border-top: 1px solid #eadfd2; display: grid; gap: 10px; }
 .row-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .row-head > strong, .row-head > label { flex: 1 1 5em; min-width: 0; font-size: 18px; font-weight: 800; }
 .row-tools { display: flex; gap: 6px; margin-left: auto; }
@@ -436,7 +435,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .ingredient-fields label { font-size: 15px; }
 .ingredient-fields .wide { grid-column: 1 / -1; }
 .step-row .step-number { width: 34px; height: 34px; }
-.add-step { justify-self: start; border-style: dashed; border-width: 2px; color: #9a4527; }
+.add-step { justify-self: start; border: 2px dashed #d9ccbd; background: transparent; color: #9a4527; }
 .form-savebar { position: sticky; bottom: 0; z-index: 5; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; margin: 8px -20px -20px; padding: 14px 20px; background: rgba(255, 253, 249, .96); border-top: 1px solid #eadfd2; border-radius: 0 0 22px 22px; }
 .form-savebar button { min-height: 56px; font-size: 18px; white-space: nowrap; }
 .form-savebar button:not(.primary) { padding: 0 18px; }
@@ -566,7 +565,8 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .ingredient-table input { width: 24px; height: 24px; min-height: 0; margin: 0; padding: 0; accent-color: #5b8c85; }
 .ingredient-table .is-ticked strong, .ingredient-table .is-ticked label > span { color: #8a817a; text-decoration: line-through; }
 .step-cards li { display: block; padding: 0; }
-.step-cards label { display: flex; flex-direction: row; gap: 14px; margin: 0; padding: 14px; font-weight: 400; cursor: pointer; border-radius: 18px; }
+/* Pulled out by its padding so the text lines up with the heading; the ticked background still has room. */
+.step-cards label { display: flex; flex-direction: row; gap: 14px; margin: 0 -12px; padding: 12px; font-weight: 400; cursor: pointer; border-radius: 18px; }
 .step-cards label:has(input:focus-visible) { outline: 3px solid #5b8c85; outline-offset: 3px; }
 .step-cards .is-ticked { background: #f6f3ef; }
 .step-cards .is-ticked .step-number { background: #5b8c85; }
@@ -601,15 +601,15 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 }
 
 /* "Iznenadi me" opens a random recipe, next to the greeting. */
-.surprise { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border: 1.5px solid #5b8c85; border-radius: 14px; background: #fff; color: #355f58; font-weight: 800; }
-.surprise:not(:disabled):hover { background: #eef5f3; }
+.surprise { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 14px; background: #e3f0ec; color: #355f58; font-weight: 800; }
+.surprise:not(:disabled):hover { background: #d6e8e4; }
 
 /* "Novo": added by someone else since this device's previous visit. */
 .recipe-photo > span.new-badge { position: absolute; left: 10px; bottom: 12px; padding: 4px 10px; border-radius: 20px; background: #b4532f; color: #fff; font-size: 13px; font-weight: 800; }
 
 /* Timers: durations in steps are buttons; running timers float above the bottom navigation. */
-.duration { display: inline-flex; align-items: center; gap: 4px; min-height: 0; padding: 1px 8px; margin: 0 1px; border: 1.5px solid #5b8c85; border-radius: 10px; background: #eef5f3; color: #2f5952; font: inherit; font-weight: 800; line-height: 1.4; vertical-align: baseline; }
-.duration:not(:disabled):hover { background: #dcebe7; }
+.duration { display: inline-flex; align-items: center; gap: 4px; min-height: 0; padding: 1px 8px; margin: 0 1px; border: 1.5px solid transparent; border-radius: 10px; background: #dcebe7; color: #2f5952; font: inherit; font-weight: 800; line-height: 1.4; vertical-align: baseline; }
+.duration:not(:disabled):hover { background: #c9e0da; }
 .duration.is-running { background: #2f5952; border-color: #2f5952; color: #fff; }
 .duration.is-running:not(:disabled):hover { background: #26493f; }
 .duration-left { margin-left: 4px; padding-left: 6px; border-left: 1px solid rgba(255, 255, 255, .5); font-variant-numeric: tabular-nums; }
@@ -623,7 +623,7 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .timers-floating.timer-panel { max-height: calc(100vh - 220px); overflow-y: auto; }
 .timer-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .cooking-timers { max-width: 760px; width: 100%; margin: 0 auto 12px; }
-.timer { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; background: #fff; border: 1.5px solid #5b8c85; border-radius: 16px; box-shadow: 0 10px 28px rgba(45, 32, 22, .14); color: #2f5952; }
+.timer { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; background: #fff; border: 1.5px solid transparent; border-radius: 16px; box-shadow: 0 10px 28px rgba(45, 32, 22, .14); color: #2f5952; }
 .timer-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .timer-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 800; color: #2d2d2d; }
 .timer-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: #5f5750; }
@@ -632,7 +632,7 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .timer.is-done { border-color: #b4532f; background: #fbede5; animation: timer-done 1s ease-in-out infinite alternate; }
 .timer.is-done .timer-time { color: #9a4527; font-size: 18px; }
 .timer.is-flashed { animation: timer-flash .4s ease-in-out 4 alternate; }
-.timer-toggle { justify-self: center; min-height: 40px; padding: 0 16px; border: 1.5px solid #5b8c85; border-radius: 20px; background: #fff; color: #2f5952; font-weight: 800; box-shadow: 0 6px 18px rgba(45, 32, 22, .12); }
+.timer-toggle { justify-self: center; min-height: 40px; padding: 0 16px; border-radius: 20px; background: #fff; color: #2f5952; font-weight: 800; box-shadow: 0 6px 18px rgba(45, 32, 22, .12); }
 .timer-notice { margin: 0; padding: 10px 14px; border-radius: 14px; background: #fbede5; color: #9a4527; font-weight: 700; box-shadow: 0 6px 18px rgba(45, 32, 22, .12); }
 @keyframes timer-done { to { box-shadow: 0 0 0 6px rgba(180, 83, 47, .25); } }
 @keyframes timer-flash { to { box-shadow: 0 0 0 6px rgba(91, 140, 133, .45); } }
@@ -655,7 +655,6 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
   .detail-hero { max-height: 6cm; overflow: hidden; border-radius: 12px; }
   .detail-image { max-height: 6cm; object-fit: cover; }
   .ingredient-table label { grid-template-columns: minmax(80px, 30%) 1fr; padding: 6px 0; }
-  .ingredient-table, .step-cards li, .stat-tiles div { border-color: #ccc; box-shadow: none; }
   .step-cards li, .ingredient-table li { break-inside: avoid; }
   .duration { border: 0; background: none; padding: 0; color: inherit; }
   .duration svg { display: none; }
@@ -712,7 +711,7 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 @media print { .to-shopping { display: none !important; } }
 
 /* "Moj dnevnik": the member's own cooking history and note under the steps. */
-.journal { margin: 8px 0 24px; padding: 18px; background: #fff; border: 1px solid #eadfd2; border-radius: 18px; }
+.journal { margin: 28px 0 24px; padding-top: 20px; border-top: 1px solid #eadfd2; }
 .journal h2 { margin: 0; }
 .journal-private { margin: 2px 0 12px; font-size: 15px; }
 .journal-cooked { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
@@ -733,9 +732,9 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .help-page > h1 svg { color: #5b8c85; }
 .help-intro { margin: -12px 0 14px; }
 .help-search { margin-bottom: 16px; }
-.help-topics { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.help-topics > li { background: #fff; border: 1px solid #eadfd2; border-radius: 18px; overflow: hidden; }
-.help-topics > li.is-open { border-color: #5b8c85; }
+/* One grouped list, like the account settings: topics are separated by lines, not framed. */
+.help-topics { list-style: none; margin: 0; padding: 0; background: #fff; border: 1px solid #eadfd2; border-radius: 18px; overflow: hidden; }
+.help-topics > li + li { border-top: 1px solid #f1e8dd; }
 .help-topics h2 { margin: 0; font-family: inherit; font-size: inherit; }
 .help-topics h2 button { width: 100%; display: flex; align-items: center; justify-content: flex-start; gap: 12px; min-height: 64px; padding: 0 16px; border: 0; border-radius: 0; background: transparent; font-size: 18px; font-weight: 800; text-align: left; }
 .help-topics h2 button > svg:first-child { flex: none; color: #5b8c85; }
@@ -747,7 +746,7 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .help-body ol { margin: 0; padding-left: 24px; list-style: decimal; display: grid; gap: 8px; font-size: 17px; line-height: 1.55; }
 .help-body li { display: list-item; padding-left: 4px; }
 .help-body li::marker { color: #9a4527; font-weight: 800; }
-.help-show { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; min-height: 48px; padding: 0 16px; border: 1.5px solid #5b8c85; border-radius: 14px; background: #eef5f3; color: #2f5952; font-weight: 800; }
+.help-show { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; min-height: 48px; padding: 0 16px; border-radius: 14px; background: #e3f0ec; color: #2f5952; font-weight: 800; }
 @media (max-width: 600px) { .help-body { padding-left: 16px; } }
 @media (prefers-reduced-motion: reduce) { .help-topics h2 button > svg:last-child { transition: none; } }
 
@@ -755,7 +754,7 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .tip { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 12px; margin: 12px 0; padding: 14px 16px; border: 1.5px solid #5b8c85; border-radius: 16px; background: #eef5f3; color: #2f5952; }
 .tip > svg { flex: none; margin-top: 2px; }
 .tip p { flex: 1 1 200px; margin: 0; font-size: 17px; line-height: 1.5; }
-.tip button { margin-left: auto; min-height: 44px; padding: 0 16px; border: 1.5px solid #5b8c85; border-radius: 12px; background: #fff; color: #2f5952; font-weight: 800; }
+.tip button { margin-left: auto; min-height: 44px; padding: 0 16px; border-radius: 12px; background: #fff; color: #2f5952; font-weight: 800; }
 @media print { .tip { display: none !important; } }
 
 /* "Šta je novo": newest features once after an update. */
