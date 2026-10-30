@@ -100,7 +100,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .app-shell { max-width: 1200px; margin: auto; }
 .app-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 28px; border-bottom: 1px solid #e5e0d8; }
 .app-nav { display: flex; background: white; border-bottom: 1px solid #e5e0d8; padding: 8px 24px; gap: 8px; }
-.app-nav button { border: 0; display: flex; gap: 8px; align-items: center; }
+.app-nav button { border: 0; background: transparent; display: flex; gap: 8px; align-items: center; }
 .app-nav button[aria-current=page] { color: #995133; background: #fdf4ef; }
 .app-content { max-width: 950px; margin: auto; padding: 24px; }
 .welcome { background: #f5ede3; padding: 28px; border-radius: 20px; margin-bottom: 28px; }
@@ -115,6 +115,8 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .recipe-photo > span:not(.category-badge) { font-size: 64px; color: #5b8c85; }
 .recipe-photo .recipe-image { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; }
 .image-fallback { display: grid; place-items: center; background: linear-gradient(140deg, #f8eadf, #f3efe7); color: #5b8c85; }
+/* Card and detail photo rules set `display: block`; without a photo the leaf stays centered. */
+.recipe-photo .image-fallback, .detail-hero .detail-image.image-fallback { display: grid; }
 .heart { position: absolute; right: 10px; top: 10px; width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 25px; color: #995133; }
 .category-badge { position: absolute; left: 10px; top: 12px; max-width: calc(100% - 72px); border-radius: 20px; background: #fffffff0; padding: 4px 10px; color: #426c65; font-size: 12px; font-weight: 700; }
 .card-content { position: relative; z-index: 1; min-height: 88px; padding: 16px; background: white; }
@@ -169,7 +171,6 @@ button:not(:disabled):active { transform: translateY(0); }
 .app-nav svg { flex: 0 0 auto; }
 .app-content { padding-top: 32px; }
 .welcome { background: radial-gradient(circle at 93% 18%, #f8d9c8 0, transparent 23%), linear-gradient(135deg, #f6e8dd, #f9f3e9); border: 1px solid #ead8c9; box-shadow: 0 8px 25px #5a41300d; }
-.eyebrow { display: inline-flex; background: #e4f0eb; border-radius: 99px; padding: 5px 10px; letter-spacing: .07em; }
 .panel { box-shadow: 0 5px 20px #4f38270a; }
 .recipe-card { transition: transform .2s ease, box-shadow .2s ease; }
 .recipe-card:hover { transform: translateY(-3px); box-shadow: 0 12px 28px #4f38271a; }
@@ -196,8 +197,11 @@ button:not(:disabled):active { transform: translateY(0); }
   .recipe-card:hover { transform: none; }
 }
 .voice-control { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 2px; }
-.voice-button { min-height: 38px; padding: 7px 12px; color: #426c65; border-color: #b9d5cf; background: #f4faf7; font-size: 14px; }
-.voice-button:hover { color: #294f49; background: #e9f5f0; }
+.voice-button { min-height: 38px; padding: 7px 12px; color: #426c65; background: #e3f0ec; font-size: 14px; }
+.voice-button:hover { color: #294f49; background: #d6e8e4; }
+/* On the assistant's green area a white button stands out better than another green. */
+.voice-assistant .voice-button { background: #fff; }
+.voice-assistant .voice-button:hover { background: #f4faf7; }
 .voice-button.is-listening { color: #8b3f2d; border-color: #e88d67; background: #fff0e9; }
 .voice-button.is-listening svg { animation: pulse-ring 1.2s ease-out infinite; }
 .voice-help, .voice-error { margin: 0; font-size: 13px; font-weight: 600; }
@@ -316,7 +320,9 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .sheet label { margin: 0; font-size: 18px; }
 .choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .choice-grid button, .segmented button { min-height: 56px; border-radius: 14px; font-size: 17px; }
-.choice-grid button[aria-pressed=true], .segmented button[aria-pressed=true] { border: 2px solid #b4532f; background: #fbede5; color: #7a361e; font-weight: 800; }
+/* Selected looks the same everywhere: filled brick with white text, like the category chips. */
+.choice-grid button[aria-pressed=true], .segmented button[aria-pressed=true], .detail-tools button[aria-pressed=true] { border-color: #b4532f; background: #b4532f; color: #fff; font-weight: 800; }
+.choice-grid button[aria-pressed=true]:not(:disabled):hover, .segmented button[aria-pressed=true]:not(:disabled):hover, .detail-tools button[aria-pressed=true]:not(:disabled):hover { background: #9a4527; border-color: #9a4527; }
 .sheet-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; margin-top: 4px; }
 .sheet-actions button { min-height: 58px; font-size: 18px; border-radius: 16px; }
 .round-button { width: 48px; height: 48px; padding: 0; border-radius: 50%; }
@@ -338,10 +344,10 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .account-avatar.large { width: 84px; height: 84px; flex-shrink: 0; display: grid; place-items: center; font-size: 30px; border-width: 4px; }
 .role-pill { display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 12px; background: #e2efec; color: #2f5952; font-size: 14px; font-weight: 800; }
 .settings-list { display: grid; margin-bottom: 20px; background: #fff; border: 1px solid #eadfd2; border-radius: 20px; overflow: hidden; }
-.settings-list button { justify-content: flex-start; gap: 14px; min-height: 64px; padding: 0 16px; border: 0; border-bottom: 1px solid #f1e8dd; border-radius: 0; font-size: 18px; }
+.settings-list button { justify-content: flex-start; gap: 14px; min-height: 64px; padding: 0 16px; border: 0; border-bottom: 1px solid #f1e8dd; border-radius: 0; background: transparent; font-size: 18px; }
 .settings-list button:last-child { border-bottom: 0; }
 .settings-list button > span:not(.nav-badge) { flex: 1; text-align: left; }
-.settings-list button:not(:disabled):hover { transform: none; }
+.settings-list button:not(:disabled):hover { background: #fbf4ee; transform: none; }
 /* Floated so the legend sits inside the card like other card titles, not on its border. */
 .text-size legend { float: left; width: 100%; margin-bottom: 12px; padding: 0; font-size: 18px; font-weight: 800; }
 .text-size .segmented { clear: both; }
@@ -350,7 +356,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .segmented button { padding: 8px 4px; overflow-wrap: normal; }
 .segmented .size-large { font-size: 19px; }
 .segmented .size-largest { font-size: 22px; }
-.sign-out { width: 100%; min-height: 58px; color: #9a3b1f; border-color: #e2c2b5; font-size: 18px; }
+.sign-out { width: 100%; min-height: 58px; color: #9a3b1f; font-size: 18px; }
 
 @media (max-width: 600px) {
   .desktop-only { display: none !important; }
@@ -380,7 +386,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .hero-button:not(:disabled):hover { background: #fff; transform: none; }
 .hero-back { left: 14px; padding: 0 18px 0 12px; border-radius: 26px; }
 .hero-heart { right: 14px; width: 52px; padding: 0; border-radius: 50%; color: #b4532f; }
-.detail-body { position: relative; margin-top: -24px; padding: 22px 4px 0; background: transparent; }
+.detail-body { position: relative; padding: 20px 4px 0; background: transparent; }
 .detail-body > h1 { margin: 10px 0 6px; font-size: clamp(26px, 5vw, 34px); line-height: 1.2; }
 .detail-owner { margin: 0 0 16px; font-size: 16px; }
 .category-pill { display: inline-block; padding: 4px 12px; border-radius: 14px; background: #e2efec; color: #2f5952; font-size: 15px; font-weight: 800; }
@@ -401,7 +407,10 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 @media (max-width: 600px) {
   .recipe-page { margin: -20px -16px 0; }
   .detail-hero { border-radius: 0; }
-  .detail-body { padding: 22px 16px 0; border-radius: 24px 24px 0 0; background: #fdf8f3; }
+  /* On phones the text rises over the photo as a rounded sheet. */
+  .detail-body { margin-top: -24px; padding: 22px 16px 0; border-radius: 24px 24px 0 0; background: #fdf8f3; }
+  /* Buttons stretch to fill each row, so wrapped rows end evenly instead of ragged. */
+  .detail-tools button, .detail-actions button { flex: 1 1 auto; }
 }
 
 /* Recipe form: choice buttons, servings stepper, photo tile, compact rows, save bar that stays visible. */
@@ -453,7 +462,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .admin-tabs button[aria-selected=true] { background: #fff; color: #2b2622; font-weight: 800; box-shadow: 0 2px 6px rgba(43, 38, 34, .12); }
 .admin-tabs button:not(:disabled):hover { transform: none; background: #fffaf5; }
 .admin-users { display: grid; gap: 16px; }
-.pending-card { padding: 16px; border-radius: 20px; background: #fbede5; border: 2px solid #e9b89f; }
+.pending-card { padding: 16px; border-radius: 20px; background: #fbede5; }
 .pending-card h2, .member-list h2 { margin: 0 0 8px; font-size: 21px; }
 .member-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #eadfd2; flex-wrap: wrap; }
 .pending-card .member-row { border-top-color: #efcdbb; }
@@ -485,7 +494,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .pantry-items button { min-height: 40px; min-width: 40px; color: #2f5952; }
 .pantry-items button:not(:disabled):hover { background: #d6e8e4; transform: none; }
 .pantry-options { margin-top: 0; }
-.pantry-options button { min-height: 48px; padding: 0 16px; border-radius: 24px; font-size: 16px; border-style: dashed; border-color: #d9ccbd; }
+.pantry-options button { min-height: 48px; padding: 0 16px; border-radius: 24px; font-size: 16px; border-style: dashed; border-color: #d9ccbd; background: transparent; }
 .pantry-options p { margin: 0; color: #5f5750; }
 .pantry-suggestions-title { margin: 28px 0 12px; font-size: 24px; }
 .suggestion-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
@@ -552,7 +561,6 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 /* Recipe detail: cooking tools, servings stepper and tickable ingredients and steps. */
 .detail-tools { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 8px; }
 .detail-tools button { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 16px; border-radius: 14px; font-weight: 700; }
-.detail-tools button[aria-pressed=true] { border: 2px solid #b4532f; background: #fbede5; color: #7a361e; }
 .ingredients-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin: 24px 0 12px; }
 .ingredients-head h2 { margin: 0; }
 .servings-stepper { display: flex; align-items: center; gap: 6px; }
@@ -684,9 +692,11 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .week-nav button { width: 52px; min-height: 52px; padding: 0; border-radius: 14px; }
 .week-nav p { margin: 0; display: flex; flex-direction: column; align-items: center; line-height: 1.3; }
 .week-nav strong { font-size: 19px; }
-.menu-days { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.menu-days > li { padding: 12px 14px; background: #fff; border: 1px solid #eadfd2; border-radius: 18px; }
-.menu-days > li.is-today { border: 2px solid #5b8c85; }
+/* The week is one grouped list; today has a green bar on the left instead of its own frame. */
+.menu-days { list-style: none; margin: 0; padding: 0; background: #fff; border: 1px solid #eadfd2; border-radius: 18px; overflow: hidden; }
+.menu-days > li { padding: 12px 14px; }
+.menu-days > li + li { border-top: 1px solid #f1e8dd; }
+.menu-days > li.is-today { background: #f2f8f6; box-shadow: inset 4px 0 #5b8c85; }
 .menu-days h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 17px; }
 .today-pill { padding: 2px 10px; border-radius: 12px; background: #e2efec; color: #2f5952; font-size: 13px; font-weight: 800; }
 .menu-entry { display: flex; align-items: center; gap: 6px; }
@@ -710,8 +720,9 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .to-shopping p { margin: 8px 0 0; }
 @media print { .to-shopping { display: none !important; } }
 
-/* "Moj dnevnik": the member's own cooking history and note under the steps. */
-.journal { margin: 28px 0 24px; padding-top: 20px; border-top: 1px solid #eadfd2; }
+/* "Moj dnevnik": the member's own cooking history and note under the steps, drawn as a sheet
+   from a notebook: warm paper, a darker spine on the left and a lined note field. */
+.journal { margin: 32px 0 24px; padding: 22px 22px 20px 30px; background: #fffcf5; border-left: 6px solid #e2cdb5; border-radius: 6px 18px 18px 6px; box-shadow: 0 1px 2px rgba(60, 40, 20, .08), 0 10px 28px rgba(60, 40, 20, .08); }
 .journal h2 { margin: 0; }
 .journal-private { margin: 2px 0 12px; font-size: 15px; }
 .journal-cooked { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
@@ -725,6 +736,13 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .journal-dates li:last-child { border-bottom: 0; }
 .journal .icon-button { flex: none; width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: #5f5750; }
 .journal-note { margin: 16px 0 10px; }
+/* Ruled lines every 32px, matching the line height so text sits on them, and a red margin line.
+   `local` moves the lines with the text when the field scrolls; text size zoom scales both alike. */
+.journal-note textarea { --margin: 32px; min-height: calc(32px * 4); padding: 0 12px 0 calc(var(--margin) + 12px); border-color: #e4d8c8; border-radius: 10px; font-size: 17px; font-weight: 400; line-height: 32px; background-color: #fffefa; background-image: linear-gradient(90deg, transparent calc(var(--margin) - 1px), #eab3a5 calc(var(--margin) - 1px) var(--margin), transparent var(--margin)), repeating-linear-gradient(transparent 0 27px, #e6dacb 27px 28px, transparent 28px 32px); background-attachment: local; }
+@media (max-width: 600px) {
+  .journal { padding: 18px 16px 16px 20px; }
+  .journal-note textarea { --margin: 18px; }
+}
 @media print { .journal { display: none !important; } }
 
 /* Pomoć: the user guide as large, tappable topics with numbered steps. */
