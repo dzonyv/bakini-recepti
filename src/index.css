@@ -712,8 +712,9 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .to-shopping p { margin: 8px 0 0; }
 @media print { .to-shopping { display: none !important; } }
 
-/* "Moj dnevnik": the member's own cooking history and note under the steps. */
-.journal { margin: 28px 0 24px; padding-top: 20px; border-top: 1px solid #eadfd2; }
+/* "Moj dnevnik": the member's own cooking history and note under the steps, drawn as a sheet
+   from a notebook: warm paper, a darker spine on the left and a lined note field. */
+.journal { margin: 32px 0 24px; padding: 22px 22px 20px 30px; background: #fffcf5; border-left: 6px solid #e2cdb5; border-radius: 6px 18px 18px 6px; box-shadow: 0 1px 2px rgba(60, 40, 20, .08), 0 10px 28px rgba(60, 40, 20, .08); }
 .journal h2 { margin: 0; }
 .journal-private { margin: 2px 0 12px; font-size: 15px; }
 .journal-cooked { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
@@ -727,6 +728,13 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .journal-dates li:last-child { border-bottom: 0; }
 .journal .icon-button { flex: none; width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 12px; background: transparent; color: #5f5750; }
 .journal-note { margin: 16px 0 10px; }
+/* Ruled lines every 32px, matching the line height so text sits on them, and a red margin line.
+   `local` moves the lines with the text when the field scrolls; text size zoom scales both alike. */
+.journal-note textarea { --margin: 32px; min-height: calc(32px * 4); padding: 0 12px 0 calc(var(--margin) + 12px); border-color: #e4d8c8; border-radius: 10px; font-size: 17px; font-weight: 400; line-height: 32px; background-color: #fffefa; background-image: linear-gradient(90deg, transparent calc(var(--margin) - 1px), #eab3a5 calc(var(--margin) - 1px) var(--margin), transparent var(--margin)), repeating-linear-gradient(transparent 0 27px, #e6dacb 27px 28px, transparent 28px 32px); background-attachment: local; }
+@media (max-width: 600px) {
+  .journal { padding: 18px 16px 16px 20px; }
+  .journal-note textarea { --margin: 18px; }
+}
 @media print { .journal { display: none !important; } }
 
 /* Pomoć: the user guide as large, tappable topics with numbered steps. */
