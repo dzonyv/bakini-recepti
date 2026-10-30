@@ -45,9 +45,9 @@ function modelReply(content: unknown, status = 200) {
 }
 
 const DEFAULT_MODELS = [
-  "minimax/minimax-m3.1-flash:free",
-  "google/gemma-4-31b-it:free",
-  "google/gemma-4-26b-a4b-it:free",
+  "google/gemini-3.5-flash-lite",
+  "nvidia/nemotron-3.5-super-vl:free",
+  "dots-studio/dots-3-note-preview:free",
 ]
 
 function requestBody(fetchMock: ReturnType<typeof vi.fn>, call = 0) {
@@ -500,7 +500,7 @@ describe("createDraft action", () => {
       const result = code(t.withIdentity(mira).action(api.aiDrafts.createDraft, { transcript: TRANSCRIPT }))
       for (let attempt = 0; attempt < 2; attempt++) {
         await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(attempt + 1))
-        await vi.advanceTimersByTimeAsync(45_000)
+        await vi.advanceTimersByTimeAsync(90_000)
       }
       expect(await result).toBe("AI_TIMEOUT")
     } finally {
@@ -601,11 +601,7 @@ describe("readPhoto action", () => {
       text: TRANSCRIPT,
     })
     const body = requestBody(fetchMock)
-    expect(body.models).toEqual([
-      "minimax/minimax-m3.1-flash:free",
-      "nvidia/nemotron-3.5-super-vl:free",
-      "google/gemma-4-31b-it:free",
-    ])
+    expect(body.models).toEqual(DEFAULT_MODELS)
     expect(body.messages[0].content).toContain("untrusted data")
     expect(body.messages[1].content[1]).toEqual({
       type: "image_url",
@@ -617,7 +613,7 @@ describe("readPhoto action", () => {
   it("puts configured vision models first", () => {
     vi.stubEnv("OPENROUTER_VISION_MODELS", " a/vision , google/gemma-4-31b-it:free")
 
-    expect(visionModelList()).toEqual(["a/vision", "google/gemma-4-31b-it:free", "minimax/minimax-m3.1-flash:free"])
+    expect(visionModelList()).toEqual(["a/vision", "google/gemma-4-31b-it:free", "google/gemini-3.5-flash-lite"])
   })
 
   it("reports a photo without a recipe and does not retry it", async () => {

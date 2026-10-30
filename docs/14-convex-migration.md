@@ -77,10 +77,12 @@ fotografije recepata, ostava sa predlozima i **AI nacrt recepta iz diktata**. Os
   modela i ne troši kvotu; model mora da vrati `isRecipe`, sme da koristi samo kategorije i
   sastojke iz kataloga koje diktat pominje (svaki sastojak se proverava posebno, uz promenu
   padeža, a nepomenuti se izbacuju uz upozorenje), a nacrt znatno duži od diktata se odbacuje.
-  Rok od 45 sekundi važi i za čitanje celog odgovora. Kvote
+  Rok od 90 sekundi po pokušaju važi i za čitanje celog odgovora. Kvote
   (`AI_PER_USER_PER_HOUR`, podrazumevano 5, i `AI_GLOBAL_PER_DAY`, 100) čuvaju se u tabeli
-  `aiUsage`. Modeli se probaju redom: `minimax/minimax-m3.1-flash:free`,
-  `google/gemma-4-31b-it:free`, `google/gemma-4-26b-a4b-it:free` (svi vraćaju JSON;
+  `aiUsage`. Modeli se probaju redom: `google/gemini-3.5-flash-lite` (plaćen, oko
+  $0,0005 po receptu iz OpenRouter kredita, ili preko sopstvenog Google AI Studio ključa povezanog
+  u OpenRouter → Integrations, BYOK), pa besplatni `nvidia/nemotron-3.5-super-vl:free` i
+  `dots-studio/dots-3-note-preview:free` kao rezerva (svi vraćaju JSON;
   `openrouter/free` se ne koristi jer može izabrati model za kod ili moderaciju). Besplatni
   provajderi često zakažu („Provider returned error”), pa su na listi modeli više provajdera.
   `OPENROUTER_MODEL` ili `OPENROUTER_MODELS` (lista odvojena zarezima) stavljaju druge modele na
@@ -97,7 +99,7 @@ fotografije recepata, ostava sa predlozima i **AI nacrt recepta iz diktata**. Os
   prepoznavanje govora iz browser-a (`src/lib/useSpeechRecognition.ts`).
 - Recept sa fotografije (`aiDrafts.readPhoto`, ADR 0019): browser fotografiju ponovo kodira u JPEG
   do 3 MB (bez EXIF lokacije) i šalje je akciji, koja je prosleđuje modelu koji čita slike
-  (`minimax/minimax-m3.1-flash:free`, `nvidia/nemotron-3.5-super-vl:free`, `google/gemma-4-31b-it:free`;
+  (isti modeli kao za diktat, svi čitaju slike;
   `OPENROUTER_VISION_MODELS` stavlja druge na početak). Model samo prepisuje tekst recepta, koji
   mora da pomene sastojak iz kataloga, i tekst se upisuje u polje „Tekst recepta”. Član ispravi
   pogrešno pročitane reči, pa „Napravi predlog” ide istim putem i istim proverama kao diktat.
