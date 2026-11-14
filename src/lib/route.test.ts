@@ -18,13 +18,38 @@ describe("route", () => {
       { kind: "help" },
       { kind: "detail", id: "abc123" },
       { kind: "edit", id: "abc123" },
+      { kind: "notFound", hash: "#/nepoznato" },
     ]
     for (const screen of screens) expect(parseHash(screenHash(screen))).toEqual(screen)
   })
 
-  it("falls back to the list for empty, unknown and Clerk sign-in hashes", () => {
-    for (const hash of ["", "#", "#/", "#/nepoznato", "#/factor-one", "#/recept/"])
-      expect(parseHash(hash)).toEqual({ kind: "list" })
+  it("opens the list for an empty hash", () => {
+    for (const hash of ["", "#", "#/"]) expect(parseHash(hash)).toEqual({ kind: "list" })
+  })
+
+  it("reports unknown hashes as not found", () => {
+    for (const hash of ["#/nepoznato", "#/recept/", "#/recept/a/b", "#nesto"])
+      expect(parseHash(hash).kind).toBe("notFound")
+  })
+
+  it("opens the list, not 'not found', for a Clerk step left in the hash after sign-in", () => {
+    window.history.replaceState(null, "", "/")
+    rememberRequestedScreen()
+
+    window.history.replaceState(null, "", "/#/factor-one")
+    const { result } = renderHook(() => useScreen())
+
+    expect(result.current[0]).toEqual({ kind: "list" })
+  })
+
+  it("does not remember an unknown hash, which may be a Clerk step, for after sign-in", () => {
+    window.history.replaceState(null, "", "/#/factor-two")
+    rememberRequestedScreen()
+
+    window.history.replaceState(null, "", "/#/sso-callback")
+    const { result } = renderHook(() => useScreen())
+
+    expect(result.current[0]).toEqual({ kind: "list" })
   })
 
   it("clears the hash for sign-in and reopens the requested screen afterwards", () => {

@@ -107,7 +107,10 @@ fotografije recepata, ostava sa predlozima i **AI nacrt recepta iz diktata**. Os
 - Ekran je u hash delu adrese (`#/`, `#/omiljeni`, `#/ostava`, `#/spisak`, `#/jelovnik`, `#/novi-recept`, `#/admin`, `#/recept/<id>`,
   `#/recept/<id>/izmena`; `src/lib/route.ts`), pa refresh i linkovi otvaraju isti ekran bez
   podešavanja servera. Clerk-ova forma za prijavu koristi isti hash za svoje korake, zato se
-  traženi ekran pamti pre prijave i otvara posle nje.
+  traženi ekran pamti pre prijave i otvara posle nje. Nepoznat hash i recept koji ne postoji
+  (`NOT_FOUND` iz `recipes.get`) prikazuju stranicu „Ova stranica ne postoji.”
+  (`src/components/NotFound.tsx`); Clerk-ov korak koji ostane u hash-u posle prijave otvara
+  listu recepata, jer se pre prijave uvek zapamti ekran.
 - Pretraga ignoriše velika/mala slova i dijakritike (`čorba` = `corba`, `đ` = `dj`) i traži po
   nazivu, kategoriji i sastojcima.
 

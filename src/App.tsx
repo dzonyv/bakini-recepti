@@ -9,6 +9,7 @@ import Icon from "./components/Icon"
 import AccountMenu from "./components/AccountMenu"
 import ConfirmProvider, { useConfirm } from "./components/ConfirmDialog"
 import AppSkeleton, { ScreenLoading } from "./components/LoadingSkeleton"
+import NotFound from "./components/NotFound"
 import QueryBoundary from "./components/QueryBoundary"
 import TimerProvider from "./components/Timers"
 import RecipeDetail from "./components/RecipeDetail"
@@ -345,7 +346,14 @@ function FamilyApp() {
       <main className="app-content" ref={content} tabIndex={-1}>
         {/* Grows to fill short screens, so the footer stays at the bottom of the window. */}
         <div className="app-screen">
-          <QueryBoundary resetKey={screen.kind + ("id" in screen ? screen.id : "")}>
+          <QueryBoundary
+            resetKey={screenKey}
+            notFound={
+              screen.kind === "detail" || screen.kind === "edit" ? (
+                <NotFound onHome={() => setScreen({ kind: "list" })} />
+              ) : undefined
+            }
+          >
             <Suspense fallback={<ScreenLoading />}>
               {(screen.kind === "list" || screen.kind === "favorites") && (
                 <RecipeList
@@ -396,6 +404,7 @@ function FamilyApp() {
                     Ova stranica je dostupna samo administratoru.
                   </p>
                 ))}
+              {screen.kind === "notFound" && <NotFound onHome={() => setScreen({ kind: "list" })} />}
               {screen.kind === "new" && (
                 <RecipeForm
                   onSaved={(id) => setScreen({ kind: "detail", id }, { replace: true, force: true })}

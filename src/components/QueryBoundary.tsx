@@ -1,3 +1,4 @@
+import { ConvexError } from "convex/values"
 import { Component, type ReactNode } from "react"
 
 import { convexErrorMessage } from "../lib/errors"
@@ -7,6 +8,9 @@ type Props = {
   children: ReactNode
 
   resetKey?: string
+
+  /** Shown instead of the error message when the query reports NOT_FOUND. */
+  notFound?: ReactNode
 }
 
 type State = {
@@ -29,6 +33,7 @@ export default class QueryBoundary extends Component<Props, State> {
 
   render() {
     if (this.state.error === undefined) return this.props.children
+    if (this.props.notFound !== undefined && isNotFound(this.state.error)) return this.props.notFound
 
     return (
       <div role="alert" className="notice error">
@@ -39,4 +44,10 @@ export default class QueryBoundary extends Component<Props, State> {
       </div>
     )
   }
+}
+
+function isNotFound(error: unknown) {
+  if (!(error instanceof ConvexError)) return false
+  const data = error.data as { code?: unknown } | string
+  return typeof data === "object" && data !== null && data.code === "NOT_FOUND"
 }
