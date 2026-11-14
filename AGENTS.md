@@ -36,6 +36,7 @@ This is the canonical project structure. Start with task-relevant files below. O
 - `vitest.config.ts` - Two test projects: `web` (jsdom) and `convex` (convex-test on edge-runtime)
 - `.mise.toml` - Toolchain versions for Node.js and pnpm
 - `docs/14-convex-migration.md` - Architecture, setup steps and remaining migration phases
+- `video/` - Remotion demo video; a separate pnpm project outside the app build and CI (`video/README.md`)
 
 ## Dependencies
 
