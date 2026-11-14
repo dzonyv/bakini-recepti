@@ -7,6 +7,10 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ## [Unreleased]
 
+### Added
+
+- Stranica „Ova stranica ne postoji.” sa bakinom ceduljicom. Pojavljuje se za adresu koju aplikacija ne poznaje i za recept koji je obrisan ili čiji je link pogrešan, a dugme „Otvori kuvar” vraća na recepte. Ranije je nepoznata adresa bez objašnjenja otvarala početnu, a obrisan recept samo poruku greške.
+
 ### Changed
 
 - Manje okvira u aplikaciji. Dugmad su blaga popunjena površina umesto belih kutija sa ivicom. Na stranici recepta podaci (vreme, porcije, težina), sastojci, koraci i „Moj dnevnik” više nisu u zasebnim karticama nego su odvojeni razmakom i tankim linijama. U formi su redovi sastojaka i koraka odvojeni linijom umesto okvirom, a AI pomoćnik je obojena površina. Teme u Pomoći čine jednu listu. Zelena ivica ostala je samo na savetima. Izabrana opcija (veličina slova, filteri, težina u formi, „Ekran ostaje upaljen”) svuda je popunjena ciglastom bojom, kao kategorije na početnoj.

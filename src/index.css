@@ -807,3 +807,12 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .app-footer .footer-version { display: inline; min-height: 0; padding: 6px 2px; border: 0; background: none; font: inherit; color: #9a4527; font-weight: 700; text-decoration: none; }
 .app-footer .footer-version:hover { background: none; transform: none; text-decoration: underline; }
 .app-footer .footer-version:focus-visible { outline: 2px solid #9a4527; outline-offset: 2px; border-radius: 4px; }
+
+/* 404: grandma's note taped to lined paper, then the plain message and the way back. */
+.not-found { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 48px 16px 32px; }
+.not-found-note { position: relative; width: 100%; max-width: 320px; margin: 0; padding: 26px 22px 18px; background: #fff; border-radius: 4px; transform: rotate(-1.5deg); backface-visibility: hidden; box-shadow: 0 1px 2px rgba(60, 40, 20, .08), 0 10px 28px rgba(60, 40, 20, .08); }
+.not-found-note::before { content: ""; position: absolute; top: -9px; left: 50%; width: 64px; height: 20px; margin-left: -32px; background: rgba(91, 140, 133, .35); border-radius: 2px; }
+.not-found-note blockquote { margin: 0; }
+.not-found-note p { margin: 0; font-family: 'Lora', serif; font-style: italic; font-size: 18px; line-height: 30px; text-align: left; color: #2d2d2d; background-image: linear-gradient(transparent 28px, #e5e0d8 28px 30px); background-size: 100% 30px; }
+.not-found-note figcaption { margin-top: 6px; font-family: 'Lora', serif; font-style: italic; font-size: 16px; color: #b4532f; text-align: right; }
+.not-found h1 { margin: 28px 0 18px; font-family: 'Nunito', sans-serif; font-size: 18px; font-weight: 600; color: #6b6b6b; }

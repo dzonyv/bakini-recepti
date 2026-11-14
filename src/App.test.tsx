@@ -152,7 +152,36 @@ describe("family app", () => {
     render(<SignedInApp />)
     await userEvent.click(screen.getByRole("button", { name: "Prebranac iz rerne" }))
 
-    expect(screen.getByRole("alert")).toHaveTextContent("Recept ne postoji.")
+    expect(screen.getByRole("heading", { name: "Ova stranica ne postoji." })).toBeInTheDocument()
+    expect(screen.getByText(/negde zaturila/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Otvori kuvar" }))
+    expect(window.location.hash).toBe("#/")
+    expect(screen.getByRole("button", { name: "Prebranac iz rerne" })).toBeInTheDocument()
+  })
+
+  it("keeps the plain error message when loading a recipe fails for another reason", async () => {
+    results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }
+    results["recipes:get:r1"] = new ConvexError({ code: "FORBIDDEN", message: "Nemate pristup." })
+    vi.spyOn(console, "error").mockImplementation(() => undefined)
+
+    render(<SignedInApp />)
+    await userEvent.click(screen.getByRole("button", { name: "Prebranac iz rerne" }))
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Nemate pristup.")
+    expect(screen.queryByRole("heading", { name: "Ova stranica ne postoji." })).not.toBeInTheDocument()
+  })
+
+  it("shows grandma's note for an unknown address and returns to the recipes", async () => {
+    results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }
+    window.history.replaceState(null, "", "/#/nepostojeca-stranica")
+
+    render(<SignedInApp />)
+
+    expect(screen.getByRole("heading", { name: "Ova stranica ne postoji." })).toBeInTheDocument()
+    expect(screen.getByText("Baka")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Otvori kuvar" }))
+    expect(window.location.hash).toBe("#/")
+    expect(screen.getByRole("button", { name: "Prebranac iz rerne" })).toBeInTheDocument()
   })
 })
 

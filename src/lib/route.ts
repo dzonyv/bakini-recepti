@@ -16,13 +16,17 @@ export type Screen =
   | { kind: "menu" }
   | { kind: "account" }
   | { kind: "help" }
+  | { kind: "notFound"; hash: string }
   | RecipeScreen
 
 // The screen lives in the URL hash (#/omiljeni, #/recept/<id>), so a refresh or a shared
 // link opens the same screen and the browser back button works. The hash needs no server
-// rewrite rules. Unknown hashes (including Clerk's own sign-in steps) open the recipe list.
+// rewrite rules. An empty hash opens the recipe list; any other unknown hash is "not found".
+// Clerk's own sign-in steps (#/factor-one) are left over only right after sign-in, and
+// initialScreen replaces them with the screen remembered before the sign-in form.
 export function parseHash(hash: string): Screen {
   const path = hash.replace(/^#\/?/, "")
+  if (path === "") return { kind: "list" }
   if (path === "omiljeni") return { kind: "favorites" }
   if (path === "novi-recept") return { kind: "new" }
   if (path === "admin") return { kind: "admin" }
@@ -37,7 +41,7 @@ export function parseHash(hash: string): Screen {
       kind: recipe[2] ? "edit" : "detail",
       id: decodeURIComponent(recipe[1]),
     }
-  return { kind: "list" }
+  return { kind: "notFound", hash: "#/" + path }
 }
 
 export function screenHash(screen: Screen): string {
@@ -62,6 +66,8 @@ export function screenHash(screen: Screen): string {
       return `#/recept/${encodeURIComponent(screen.id)}`
     case "edit":
       return `#/recept/${encodeURIComponent(screen.id)}/izmena`
+    case "notFound":
+      return screen.hash
     default:
       return "#/"
   }
@@ -71,11 +77,13 @@ const REQUESTED_SCREEN_KEY = "bakini-recepti:requested-screen"
 
 /**
  * Before the sign-in form: keeps the requested app screen for after sign-in and clears the
- * hash, because Clerk's sign-in form uses the hash for its own steps.
+ * hash, because Clerk's sign-in form uses the hash for its own steps. The recipe list is kept
+ * too, and an unknown hash becomes the list: if the form is opened again mid sign-in, the hash
+ * is Clerk's step, and a Clerk step left in the hash after sign-in must not read as "not found".
  */
 export function rememberRequestedScreen() {
-  const screen = parseHash(window.location.hash)
-  if (screen.kind === "list") return
+  const parsed = parseHash(window.location.hash)
+  const screen: Screen = parsed.kind === "notFound" ? { kind: "list" } : parsed
   try {
     sessionStorage.setItem(REQUESTED_SCREEN_KEY, screenHash(screen))
   } catch {
@@ -93,7 +101,7 @@ function initialScreen(): Screen {
     // Storage can be unavailable; use the URL only.
   }
   const current = parseHash(window.location.hash)
-  if (current.kind === "list" && requested) {
+  if ((current.kind === "list" || current.kind === "notFound") && requested) {
     window.history.replaceState(null, "", requested)
     return parseHash(requested)
   }
