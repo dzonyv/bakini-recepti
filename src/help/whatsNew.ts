@@ -25,6 +25,17 @@ export type WhatsNewRelease = {
  */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: "1.3.0",
+    items: [
+      {
+        icon: "book",
+        title: "Baka čuva i pogrešne linkove",
+        text: "Ako link vodi na recept koji je obrisan ili na stranicu koje nema, baka ostavi ceduljicu i vrati vas u kuvar.",
+        topic: "deljenje",
+      },
+    ],
+  },
+  {
     version: "1.2.0",
     items: [
       {

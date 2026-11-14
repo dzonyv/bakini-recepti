@@ -110,7 +110,9 @@ fotografije recepata, ostava sa predlozima i **AI nacrt recepta iz diktata**. Os
   traženi ekran pamti pre prijave i otvara posle nje. Nepoznat hash i recept koji ne postoji
   (`NOT_FOUND` iz `recipes.get`) prikazuju stranicu „Ova stranica ne postoji.”
   (`src/components/NotFound.tsx`); Clerk-ov korak koji ostane u hash-u posle prijave otvara
-  listu recepata, jer se pre prijave uvek zapamti ekran.
+  listu recepata, jer se pre prijave uvek zapamti ekran. Putanju bez hash-a koju server ne nađe
+  (`/nesto`) Vercel služi kao `public/404.html` sa statusom 404: statičan HTML sa istom
+  ceduljicom, bez JavaScript-a i prijave. Tekst i izgled se održavaju ručno u oba fajla.
 - Pretraga ignoriše velika/mala slova i dijakritike (`čorba` = `corba`, `đ` = `dj`) i traži po
   nazivu, kategoriji i sastojcima.
 

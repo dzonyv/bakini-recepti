@@ -157,9 +157,10 @@ export const HELP_TOPICS: HelpTopic[] = [
     steps: [
       "„Podeli” na receptu šalje link preko Vibera, WhatsApp-a ili poruke. Na računaru kopira link.",
       "Link otvara isti recept kod člana porodice koji ima nalog.",
+      "Ako je recept u međuvremenu obrisan ili je link pogrešno prekucan, otvara se bakina ceduljica, a „Otvori kuvar” vraća na recepte.",
       "Na računaru „Štampaj” daje jednu čistu stranu sa sastojcima i koracima.",
     ],
-    keywords: "podeli pošalji link viber whatsapp štampa papir",
+    keywords: "podeli pošalji link viber whatsapp štampa papir ne postoji obrisan pogrešan 404",
   },
   {
     id: "slova",
