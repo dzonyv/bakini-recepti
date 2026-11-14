@@ -1,0 +1,25 @@
+{
+  "name": "bakini-recepti-video",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio",
+    "render": "remotion render Demo out/bakini-recepti-demo.mp4",
+    "still": "remotion still Demo out/still.png",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.539",
+    "@remotion/google-fonts": "4.0.539",
+    "@remotion/tailwind-v4": "4.0.539",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "remotion": "4.0.539",
+    "tailwindcss": "4.1.11"
+  },
+  "devDependencies": {
+    "@types/react": "19.1.8",
+    "typescript": "5.7.3"
+  }
+}
