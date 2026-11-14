@@ -7,9 +7,12 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-11-14
+
 ### Added
 
 - Stranica „Ova stranica ne postoji.” sa bakinom ceduljicom. Pojavljuje se za adresu koju aplikacija ne poznaje i za recept koji je obrisan ili čiji je link pogrešan, a dugme „Otvori kuvar” vraća na recepte. Ranije je nepoznata adresa bez objašnjenja otvarala početnu, a obrisan recept samo poruku greške.
+- Ista ceduljica sada se prikazuje i za pogrešnu putanju bez `#` (na primer `bakini-recepti.vercel.app/nesto`), umesto Vercelove crne stranice na engleskom. Odgovor i dalje ima status 404.
 
 ### Changed
 

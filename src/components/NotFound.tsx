@@ -1,4 +1,8 @@
-/** Shown for an address the app does not know and for a recipe that no longer exists. */
+/**
+ * Shown for an address the app does not know and for a recipe that no longer exists. Paths
+ * without a hash never reach the app; Vercel serves public/404.html for them, so keep the two
+ * in step.
+ */
 export default function NotFound({ onHome }: { onHome: () => void }) {
   return (
     <section className="not-found">
