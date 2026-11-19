@@ -7,6 +7,8 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-11-19
+
 ### Added
 
 - Jednostavan prikaz za članove kojima je obična aplikacija na telefonu previše sitna ili složena. Uključuje se u „Nalog” → „Jednostavan prikaz” ili linkom koji se završava sa `?prikaz=jednostavan`, i važi samo na tom uređaju. Početni ekran ima četiri velika dugmeta („Moji omiljeni”, „Nađi recept”, „Svi recepti”, „Dodaj recept”), recepti su u jednoj koloni, a na receptu ostaju samo sastojci, koraci, srce i veliko dugme „Počni kuvanje”. Gore su uvek „Nazad” i „Početna” ispisani rečima. Recept se dodaje na jedan od tri načina, svaki na svom ekranu: „Ispričajte recept” (AI zapiše ono što član kaže), „Fotografišite recept” (AI pročita stranu iz sveske ili isečak) ili „Upišite korak po korak”. Zapisan ili pročitan tekst član proveri, a zatim recept prolazi pitanje po pitanje (naziv, vrsta jela, sastojci, priprema, porcije i vreme, fotografija jela). „Ispričajte recept” se ne nudi u browseru koji ne prepoznaje govor, a količina se upisuje u jednom redu, na primer „500 g”, „1/2 kašike” ili „po ukusu”. Uključivanje podiže „Normalna” slova na „Veća”. „Običan prikaz” na početnom ekranu, uz potvrdu, vraća sve mogućnosti.
