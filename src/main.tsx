@@ -4,9 +4,13 @@ import App from "./App"
 import ErrorBoundary from "./components/ErrorBoundary"
 import "./index.css"
 import reloadOnStaleChunk from "./lib/reloadOnStaleChunk"
+import { applySimpleModeLink } from "./lib/simpleMode"
 import { applyTextSize, readTextSize } from "./lib/textSize"
 
 reloadOnStaleChunk()
+
+// A "?prikaz=jednostavan" link sets the mode (and may raise the text size) before it is read.
+applySimpleModeLink()
 
 // Before the first render, so the chosen text size never flashes at the default size.
 applyTextSize(readTextSize(), false)

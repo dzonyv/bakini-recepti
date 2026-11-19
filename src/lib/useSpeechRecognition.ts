@@ -49,6 +49,11 @@ function recognitionConstructor() {
   return browser.SpeechRecognition ?? browser.webkitSpeechRecognition
 }
 
+/** True where the browser can listen; screens offering only speech hide themselves otherwise. */
+export function speechSupported() {
+  return recognitionConstructor() !== undefined
+}
+
 function speechErrorMessage(error: string) {
   if (error === "not-allowed" || error === "service-not-allowed")
     return "Mikrofon nije dozvoljen. Omogućite pristup mikrofonu u browseru."

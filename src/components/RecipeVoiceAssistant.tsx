@@ -11,7 +11,7 @@ import Icon from "./Icon"
 export type RecipeDraft = FunctionReturnType<typeof api.aiDrafts.createDraft>
 
 // Below the server limit in convex/lib/aiDraft.ts (MAX_PHOTO_BYTES).
-const MAX_PHOTO_BYTES = 3_000_000
+export const MAX_PHOTO_BYTES = 3_000_000
 
 /**
  * Dictate, type or photograph a whole recipe; the AI turns it into a draft that fills the form

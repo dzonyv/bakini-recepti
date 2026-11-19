@@ -104,7 +104,7 @@ fotografije recepata, ostava sa predlozima i **AI nacrt recepta iz diktata**. Os
   mora da pomene sastojak iz kataloga, i tekst se upisuje u polje „Tekst recepta”. Član ispravi
   pogrešno pročitane reči, pa „Napravi predlog” ide istim putem i istim proverama kao diktat.
   Fotografija se ne čuva; čitanje troši jednu AI kvotu, a predlog još jednu.
-- Ekran je u hash delu adrese (`#/`, `#/omiljeni`, `#/ostava`, `#/spisak`, `#/jelovnik`, `#/novi-recept`, `#/admin`, `#/recept/<id>`,
+- Ekran je u hash delu adrese (`#/`, `#/omiljeni`, `#/ostava`, `#/spisak`, `#/jelovnik`, `#/novi-recept`, `#/admin`, `#/pretraga`, `#/recept/<id>`,
   `#/recept/<id>/izmena`; `src/lib/route.ts`), pa refresh i linkovi otvaraju isti ekran bez
   podešavanja servera. Clerk-ova forma za prijavu koristi isti hash za svoje korake, zato se
   traženi ekran pamti pre prijave i otvara posle nje. Nepoznat hash i recept koji ne postoji
@@ -115,6 +115,14 @@ fotografije recepata, ostava sa predlozima i **AI nacrt recepta iz diktata**. Os
   ceduljicom, bez JavaScript-a i prijave. Tekst i izgled se održavaju ručno u oba fajla.
 - Pretraga ignoriše velika/mala slova i dijakritike (`čorba` = `corba`, `đ` = `dj`) i traži po
   nazivu, kategoriji i sastojcima.
+- Jednostavan prikaz (`src/components/simple/`) je podešavanje uređaja, kao veličina slova
+  (`src/lib/simpleMode.ts`, `localStorage`): uključuje se u „Nalog” ili linkom sa
+  `?prikaz=jednostavan` (`?prikaz=obican` ga isključuje), a parametar se odmah briše iz adrese.
+  Ima samo recepte (omiljeni, pretraga, kategorije `#/kategorije` i `#/kategorija/<slug>`),
+  kuvanje i dodavanje recepta korak po korak; ostali ekrani upućuju na običan prikaz. Koristi
+  iste upite i mutacije kao običan prikaz, pa server za njega ne zna. Količina se upisuje u
+  jednom redu („500 g”, „1/2 kašike”, „po ukusu”) i deli na količinu, jedinicu i napomenu
+  (`src/lib/amount.ts`).
 
 ## Postavljanje (jednom, lokalno)
 

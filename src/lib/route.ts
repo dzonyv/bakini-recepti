@@ -16,6 +16,10 @@ export type Screen =
   | { kind: "menu" }
   | { kind: "account" }
   | { kind: "help" }
+  // Simple mode: all categories, one category's recipes and the search screen.
+  | { kind: "categories" }
+  | { kind: "category"; slug: string }
+  | { kind: "search" }
   | { kind: "notFound"; hash: string }
   | RecipeScreen
 
@@ -35,6 +39,10 @@ export function parseHash(hash: string): Screen {
   if (path === "jelovnik") return { kind: "menu" }
   if (path === "nalog") return { kind: "account" }
   if (path === "pomoc") return { kind: "help" }
+  if (path === "kategorije") return { kind: "categories" }
+  if (path === "pretraga") return { kind: "search" }
+  const category = /^kategorija\/([^/]+)$/.exec(path)
+  if (category) return { kind: "category", slug: decodeURIComponent(category[1]) }
   const recipe = /^recept\/([^/]+)(\/izmena)?$/.exec(path)
   if (recipe)
     return {
@@ -62,6 +70,12 @@ export function screenHash(screen: Screen): string {
       return "#/nalog"
     case "help":
       return "#/pomoc"
+    case "categories":
+      return "#/kategorije"
+    case "category":
+      return `#/kategorija/${encodeURIComponent(screen.slug)}`
+    case "search":
+      return "#/pretraga"
     case "detail":
       return `#/recept/${encodeURIComponent(screen.id)}`
     case "edit":
