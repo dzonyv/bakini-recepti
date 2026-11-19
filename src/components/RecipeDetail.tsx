@@ -24,12 +24,16 @@ export default function RecipeDetail({
   id,
   onBack,
   onEdit,
+  simple = false,
 }: {
   id: string
 
   onBack: () => void
 
   onEdit: () => void
+
+  /** Simple mode: reading and cooking only; planning, sharing, editing and notes stay in the full app. */
+  simple?: boolean
 }) {
   const recipe = useQuery(api.recipes.get, { id })
 
@@ -170,7 +174,7 @@ export default function RecipeDetail({
   // recipe has loaded, so it does not jump while reading.
   const [tip, setTip] = useState<"timer" | "cooking">()
 
-  if (recipe && tip === undefined) {
+  if (recipe && tip === undefined && !simple) {
     const next = firstUnseenTip<"timer" | "cooking">(hasDuration ? ["timer", "cooking"] : ["cooking"])
     if (next) setTip(next)
   }
@@ -197,10 +201,13 @@ export default function RecipeDetail({
         <article className="detail">
           <div className="detail-hero">
             <RecipeImage imageUrl={recipe.imageUrl} alt={`Slika recepta ${recipe.title}`} className="detail-image" />
-            <button type="button" className="hero-button hero-back" onClick={onBack}>
-              <Icon name="arrowLeft" size={22} />
-              Nazad
-            </button>
+            {/* Simple mode has "Nazad" in its own header. */}
+            {!simple && (
+              <button type="button" className="hero-button hero-back" onClick={onBack}>
+                <Icon name="arrowLeft" size={22} />
+                Nazad
+              </button>
+            )}
             <button
               type="button"
               className="hero-button hero-heart"
@@ -235,32 +242,40 @@ export default function RecipeDetail({
 
             {recipe.description && <p className="pre-wrap detail-description">{recipe.description}</p>}
 
-            <div className="detail-tools">
-              {recipe.steps.length > 0 && (
-                <button type="button" className="primary" onClick={() => setCooking(true)}>
-                  <Icon name="chef" size={22} />
-                  Kuvaj korak po korak
+            {simple && recipe.steps.length > 0 && (
+              <button type="button" className="primary simple-cook" onClick={() => setCooking(true)}>
+                <Icon name="chef" size={30} />
+                Počni kuvanje
+              </button>
+            )}
+            {!simple && (
+              <div className="detail-tools">
+                {recipe.steps.length > 0 && (
+                  <button type="button" className="primary" onClick={() => setCooking(true)}>
+                    <Icon name="chef" size={22} />
+                    Kuvaj korak po korak
+                  </button>
+                )}
+                {offerKeepScreenOn() && (
+                  <button type="button" aria-pressed={keepAwake} onClick={() => setKeepAwake(!keepAwake)}>
+                    <Icon name="sun" size={22} />
+                    {keepAwake ? "Ekran ostaje upaljen" : "Ne gasi ekran"}
+                  </button>
+                )}
+                <button type="button" onClick={() => setPlanning(true)}>
+                  <Icon name="calendar" size={22} />
+                  U jelovnik
                 </button>
-              )}
-              {offerKeepScreenOn() && (
-                <button type="button" aria-pressed={keepAwake} onClick={() => setKeepAwake(!keepAwake)}>
-                  <Icon name="sun" size={22} />
-                  {keepAwake ? "Ekran ostaje upaljen" : "Ne gasi ekran"}
+                <button type="button" onClick={() => void share(recipe.title)}>
+                  <Icon name="share" size={22} />
+                  Podeli
                 </button>
-              )}
-              <button type="button" onClick={() => setPlanning(true)}>
-                <Icon name="calendar" size={22} />
-                U jelovnik
-              </button>
-              <button type="button" onClick={() => void share(recipe.title)}>
-                <Icon name="share" size={22} />
-                Podeli
-              </button>
-              <button type="button" className="print-button" onClick={() => window.print()}>
-                <Icon name="printer" size={22} />
-                Štampaj
-              </button>
-            </div>
+                <button type="button" className="print-button" onClick={() => window.print()}>
+                  <Icon name="printer" size={22} />
+                  Štampaj
+                </button>
+              </div>
+            )}
             {tip === "cooking" && recipe.steps.length > 0 && (
               <Tip id="cooking">
                 „Kuvaj korak po korak” pokazuje jedan korak po ekranu, velikim slovima, a ekran se ne gasi.
@@ -272,7 +287,7 @@ export default function RecipeDetail({
               </p>
             )}
 
-            {recipe.canEdit && (
+            {recipe.canEdit && !simple && (
               <div className="actions detail-actions">
                 <button type="button" disabled={busy} onClick={onEdit}>
                   Izmeni recept
@@ -340,7 +355,7 @@ export default function RecipeDetail({
               ))}
             </ul>
 
-            {recipe.ingredients.length > 0 && (
+            {recipe.ingredients.length > 0 && !simple && (
               <div className="to-shopping">
                 <button type="button" onClick={() => void shop(shownServings)}>
                   <Icon name="basket" size={22} />
@@ -381,7 +396,7 @@ export default function RecipeDetail({
             </ol>
             <p className="muted tick-hint">Dodirnite sastojak ili korak da ga označite kao završen.</p>
 
-            <RecipeJournal recipeId={recipe.id} />
+            {!simple && <RecipeJournal recipeId={recipe.id} />}
 
             {planning && <DayPicker title="U jelovnik za…" onPick={(day) => void plan(day)} onClose={closePlanning} />}
 

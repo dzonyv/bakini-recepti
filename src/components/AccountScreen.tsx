@@ -15,7 +15,7 @@ const SIZES: {
   { value: "largest", label: "Najveća" },
 ]
 
-/** Account page: identity, account settings, administration, text size and sign-out. */
+/** Account page: identity, account settings, administration, simple mode, text size and sign-out. */
 export default function AccountScreen({
   name,
   email,
@@ -23,6 +23,8 @@ export default function AccountScreen({
   pending,
   onAdmin,
   onHelp,
+  simple,
+  onSimpleChange,
 }: {
   name: string
 
@@ -35,6 +37,11 @@ export default function AccountScreen({
   onAdmin: () => void
 
   onHelp: () => void
+
+  /** Simple mode on this device. */
+  simple: boolean
+
+  onSimpleChange: (on: boolean) => void
 }) {
   const clerk = useClerk()
 
@@ -76,6 +83,30 @@ export default function AccountScreen({
             <Icon name="arrowRight" size={20} />
           </button>
         )}
+      </div>
+
+      <div className="panel simple-setting">
+        <div>
+          <h2 id="simple-mode-label">Jednostavan prikaz</h2>
+          <p className="muted" id="simple-mode-help">
+            Veća dugmad i samo ono najvažnije: recepti, kuvanje i dodavanje recepta. Važi na ovom uređaju.
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          className="switch"
+          aria-checked={simple}
+          aria-labelledby="simple-mode-label"
+          aria-describedby="simple-mode-help"
+          onClick={() => {
+            onSimpleChange(!simple)
+            // Turning simple mode on may raise the text size.
+            setSize(readTextSize())
+          }}
+        >
+          <span className="switch-knob" aria-hidden="true" />
+        </button>
       </div>
 
       <fieldset className="panel text-size">

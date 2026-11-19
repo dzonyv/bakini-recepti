@@ -175,6 +175,22 @@ export const HELP_TOPICS: HelpTopic[] = [
     screen: { kind: "account" },
   },
   {
+    id: "jednostavan-prikaz",
+    icon: "user",
+    title: "Jednostavan prikaz",
+    steps: [
+      "Otvorite „Nalog” i uključite „Jednostavan prikaz”. Važi samo na tom uređaju.",
+      "Početni ekran tada ima samo „Moji omiljeni”, „Nađi recept”, „Svi recepti” i „Dodaj recept”, a gore su uvek „Nazad” i „Početna”.",
+      "U receptu dodirnite „Počni kuvanje” i koraci idu jedan po jedan, velikim slovima.",
+      "„Dodaj recept” nudi tri načina: „Ispričajte recept” (aplikacija zapiše ono što kažete), „Fotografišite recept” (iz sveske ili sa isečka) i „Upišite korak po korak”.",
+      "Posle pričanja ili fotografije proverite zapisan tekst i dodirnite „Zapiši recept”. Zatim recept prolazite pitanje po pitanje i ispravljate pre čuvanja.",
+      "Član porodice može da uključi prikaz i linkom koji se završava sa „?prikaz=jednostavan”, otvorenim na tom telefonu.",
+      "Za sve mogućnosti aplikacije dodirnite „Običan prikaz” na dnu početnog ekrana.",
+    ],
+    keywords: "jednostavno lako baka deda stariji velika dugmad prikaz pojednostavljen",
+    screen: { kind: "account" },
+  },
+  {
     id: "pocetni-ekran",
     icon: "leaf",
     title: "Na početni ekran telefona",

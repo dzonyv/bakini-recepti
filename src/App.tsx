@@ -22,6 +22,7 @@ import { clerkAppearance } from "./lib/clerkAppearance"
 import { srLatin } from "./lib/latin"
 import { visitBaseline } from "./lib/lastVisit"
 import { rememberRequestedScreen, screenHash, useScreen } from "./lib/route"
+import { readSimpleMode, saveSimpleMode } from "./lib/simpleMode"
 import useNewVersion from "./lib/useNewVersion"
 
 // Screens most visits never open load on demand: the form (with the AI assistant and photo
@@ -35,6 +36,9 @@ const AdminScreen = lazy(() => import("./components/AdminScreen"))
 const AccountScreen = lazy(() => import("./components/AccountScreen"))
 
 const Help = lazy(() => import("./components/Help"))
+
+// Only devices switched to simple mode load its screens.
+const SimpleApp = lazy(() => import("./components/simple/SimpleApp"))
 
 /** Clerk handles accounts; Convex holds the family data and server functions. */
 export default function App({ convexUrl, clerkPublishableKey }: { convexUrl: string; clerkPublishableKey: string }) {
@@ -175,6 +179,14 @@ function FamilyApp() {
 
   const closeNews = useCallback(() => setNews(null), [])
 
+  // Simple mode is chosen per device (Nalog → "Jednostavan prikaz" or a "?prikaz=" link).
+  const [simple, setSimple] = useState(readSimpleMode)
+
+  const changeSimple = useCallback((on: boolean) => {
+    saveSimpleMode(on)
+    setSimple(on)
+  }, [])
+
   const confirm = useConfirm()
 
   const newVersion = useNewVersion()
@@ -267,6 +279,46 @@ function FamilyApp() {
       </Shell>
     )
 
+  const overlays = (
+    <>
+      {/* Unasked, not over the recipe form, which the member may have reopened to finish. */}
+      {(news === "history" || (news === "update" && screen.kind !== "new" && screen.kind !== "edit")) && (
+        <WhatsNew
+          history={news === "history"}
+          onClose={closeNews}
+          onHelp={(topic) => {
+            setNews(null)
+            setHelpTopic(topic)
+            setScreen({ kind: "help" })
+          }}
+        />
+      )}
+      {/* Never inside the recipe form: a reload there would lose what the user typed. */}
+      {newVersion && screen.kind !== "new" && screen.kind !== "edit" && <UpdateBanner />}
+    </>
+  )
+
+  if (simple)
+    return (
+      <Suspense fallback={<AppSkeleton />}>
+        <SimpleApp
+          screen={screen}
+          navigate={setScreen}
+          content={content}
+          name={me.displayName}
+          email={me.email}
+          isAdmin={me.role === "ADMIN"}
+          pending={pending ?? 0}
+          helpTopic={helpTopic}
+          onFormDirty={setFormDirty}
+          onSimpleChange={changeSimple}
+          onNews={() => setNews("history")}
+        >
+          {overlays}
+        </SimpleApp>
+      </Suspense>
+    )
+
   return (
     <div className="app-shell">
       <header className="app-header">
@@ -355,6 +407,16 @@ function FamilyApp() {
             }
           >
             <Suspense fallback={<ScreenLoading />}>
+              {/* The simple-mode lists open the full recipe list in the full app. */}
+              {(screen.kind === "categories" || screen.kind === "category" || screen.kind === "search") && (
+                <RecipeList
+                  name={me.displayName}
+                  onOpen={(id) => {
+                    setBack("list")
+                    setScreen({ kind: "detail", id })
+                  }}
+                />
+              )}
               {(screen.kind === "list" || screen.kind === "favorites") && (
                 <RecipeList
                   key={screen.kind}
@@ -391,6 +453,8 @@ function FamilyApp() {
                   pending={pending ?? 0}
                   onAdmin={() => setScreen({ kind: "admin" })}
                   onHelp={() => setScreen({ kind: "help" })}
+                  simple={false}
+                  onSimpleChange={changeSimple}
                 />
               )}
               {screen.kind === "help" && (
@@ -425,20 +489,7 @@ function FamilyApp() {
         </div>
         <Footer onVersion={() => setNews("history")} />
       </main>
-      {/* Unasked, not over the recipe form, which the member may have reopened to finish. */}
-      {(news === "history" || (news === "update" && screen.kind !== "new" && screen.kind !== "edit")) && (
-        <WhatsNew
-          history={news === "history"}
-          onClose={closeNews}
-          onHelp={(topic) => {
-            setNews(null)
-            setHelpTopic(topic)
-            setScreen({ kind: "help" })
-          }}
-        />
-      )}
-      {/* Never inside the recipe form: a reload there would lose what the user typed. */}
-      {newVersion && screen.kind !== "new" && screen.kind !== "edit" && <UpdateBanner />}
+      {overlays}
     </div>
   )
 }

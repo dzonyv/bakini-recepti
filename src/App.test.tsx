@@ -1946,6 +1946,293 @@ describe("account screen and text size", () => {
   })
 })
 
+describe("simple mode", () => {
+  const detail = {
+    ...summary,
+    description: null,
+    ownerName: "Mira",
+    canEdit: true,
+    version: 3,
+    ingredients: [{ ingredientId: "i1", name: "Pasulj", quantity: 500, unit: "g", note: null, position: 1 }],
+    steps: [{ position: 1, instruction: "Skuvati." }],
+  }
+
+  beforeEach(() => {
+    results["users:me"] = { displayName: "Mira", email: "mira@example.test", status: "ACTIVE", role: "USER" }
+    results["ingredients:list"] = [
+      { id: "i1", name: "Pasulj" },
+      { id: "i2", name: "Šargarepa" },
+    ]
+  })
+
+  afterEach(() => {
+    delete document.documentElement.dataset.textSize
+  })
+
+  function turnOn() {
+    localStorage.setItem("bakini-recepti:simple-mode", "on")
+  }
+
+  it("turns on from the account screen, raises the text size and is left only after confirming", async () => {
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Nalog" }))
+    await user.click(await screen.findByRole("switch", { name: "Jednostavan prikaz" }))
+
+    expect(await screen.findByRole("switch", { name: "Jednostavan prikaz" })).toHaveAttribute("aria-checked", "true")
+    expect(localStorage.getItem("bakini-recepti:simple-mode")).toBe("on")
+    expect(document.documentElement.dataset.textSize).toBe("large")
+    // The full app's bottom bar is gone.
+    expect(screen.queryByRole("navigation", { name: "Glavna navigacija" })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Početna" }))
+    expect(await screen.findByRole("button", { name: "Moji omiljeni" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Dodaj recept" })).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Običan prikaz" }))
+    const dialog = await screen.findByRole("alertdialog", { name: "Preći na običan prikaz?" })
+    await user.click(within(dialog).getByRole("button", { name: "Ostani ovde" }))
+    expect(screen.getByRole("button", { name: "Moji omiljeni" })).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Običan prikaz" }))
+    await user.click(await screen.findByRole("button", { name: "Da, običan prikaz" }))
+    expect(screen.getByRole("navigation", { name: "Glavna navigacija" })).toBeInTheDocument()
+    expect(localStorage.getItem("bakini-recepti:simple-mode")).toBeNull()
+  })
+
+  it("opens a category's recipes and shows only reading and cooking on the recipe", async () => {
+    turnOn()
+    results["recipes:get:r1"] = detail
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(await screen.findByRole("button", { name: "Svi recepti" }))
+    await user.click(await screen.findByRole("button", { name: "Glavno jelo" }))
+    expect(window.location.hash).toBe("#/kategorija/glavno-jelo")
+    expect(await screen.findByRole("heading", { name: "Glavno jelo" })).toBeInTheDocument()
+    expect(queryArgs["recipes:list"]).toMatchObject({ categorySlug: "glavno-jelo" })
+
+    await user.click(screen.getByRole("button", { name: /Prebranac iz rerne/ }))
+    expect(await screen.findByRole("button", { name: "Počni kuvanje" })).toBeInTheDocument()
+    for (const hidden of ["U jelovnik", "Podeli", "Izmeni recept", "Obriši recept", "Na spisak za kupovinu"])
+      expect(screen.queryByRole("button", { name: hidden })).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Dodaj u omiljene" })).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Nazad" }))
+    expect(window.location.hash).toBe("#/kategorija/glavno-jelo")
+    await user.click(screen.getByRole("button", { name: "Nazad" }))
+    expect(window.location.hash).toBe("#/kategorije")
+  })
+
+  it("searches only after something is typed", async () => {
+    turnOn()
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(await screen.findByRole("button", { name: "Nađi recept" }))
+    expect(await screen.findByText(/Upišite ili izgovorite/)).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /Prebranac iz rerne/ })).not.toBeInTheDocument()
+
+    await user.type(screen.getByLabelText("Naziv jela ili sastojak"), "pasulj")
+    expect(await screen.findByRole("button", { name: /Prebranac iz rerne/ })).toBeInTheDocument()
+    expect(queryArgs["recipes:list"]).toMatchObject({ q: "pasulj" })
+  })
+
+  it("adds a recipe one question at a time and reads typed amounts", async () => {
+    turnOn()
+    const create = vi.fn(() => Promise.resolve("r9"))
+    mutations["recipes:create"] = create
+    results["recipes:get:r9"] = { ...detail, id: "r9", title: "Čorba" }
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(await screen.findByRole("button", { name: "Dodaj recept" }))
+    await user.click(await screen.findByRole("button", { name: "Upišite korak po korak" }))
+
+    await user.click(screen.getByRole("button", { name: "Dalje" }))
+    expect(screen.getByRole("alert")).toHaveTextContent("Upišite kako se jelo zove.")
+    await user.type(screen.getByLabelText("Naziv recepta"), "Čorba")
+    await user.click(screen.getByRole("button", { name: "Dalje" }))
+
+    await user.click(screen.getByRole("button", { name: "Dalje" }))
+    expect(screen.getByRole("alert")).toHaveTextContent("Izaberite vrstu jela.")
+    await user.click(screen.getByRole("button", { name: "Glavno jelo" }))
+    await user.click(screen.getByRole("button", { name: "Dalje" }))
+
+    expect(screen.getByRole("heading", { name: "Šta vam treba?" })).toBeInTheDocument()
+    await user.type(screen.getByLabelText("Dodajte sastojak"), "sargar")
+    await user.click(screen.getByRole("button", { name: "Šargarepa" }))
+    await user.type(screen.getByLabelText("Koliko? Šargarepa"), "1/2 kg")
+    await user.type(screen.getByLabelText("Dodajte sastojak"), "pasu")
+    await user.click(screen.getByRole("button", { name: "Pasulj" }))
+    await user.type(screen.getByLabelText("Koliko? Pasulj"), "0 g")
+    await user.click(screen.getByRole("button", { name: "Dalje" }))
+    expect(screen.getByRole("alert")).toHaveTextContent("Pasulj: Količina mora biti veća od nule.")
+    await user.clear(screen.getByLabelText("Koliko? Pasulj"))
+    await user.type(screen.getByLabelText("Koliko? Pasulj"), "po ukusu")
+    await user.click(screen.getByRole("button", { name: "Dalje" }))
+
+    await user.type(screen.getByLabelText("Korak 1"), "Iseckati.")
+    await user.click(screen.getByRole("button", { name: "Dodaj još jedan korak" }))
+    await user.click(screen.getByRole("button", { name: "Dalje" }))
+
+    await user.click(screen.getByRole("button", { name: "Jedna osoba više" }))
+    await user.click(screen.getByRole("button", { name: "1 sat" }))
+    await user.click(screen.getByRole("button", { name: "Sačuvaj recept" }))
+
+    expect(create).toHaveBeenCalledWith({
+      recipe: {
+        title: "Čorba",
+        description: null,
+        categoryId: "c1",
+        prepTimeMinutes: 60,
+        servings: 5,
+        difficulty: "EASY",
+        imageUrl: null,
+        ingredients: [
+          { ingredientId: "i2", quantity: 0.5, unit: "kg", note: null },
+          { ingredientId: "i1", quantity: null, unit: null, note: "po ukusu" },
+        ],
+        // The empty second step is left out.
+        steps: ["Iseckati."],
+      },
+    })
+    expect(await screen.findByRole("heading", { name: "Čorba" })).toBeInTheDocument()
+    expect(window.location.hash).toBe("#/recept/r9")
+  })
+
+  it("fills the questions from a photographed recipe for checking", async () => {
+    turnOn()
+    const readPhoto = vi.fn(() => Promise.resolve({ text: "Posni pasulj\npola kile pasulja" }))
+    mutations["aiDrafts:readPhoto"] = readPhoto
+    mutations["aiDrafts:createDraft"] = vi.fn(() =>
+      Promise.resolve({
+        title: "Posni pasulj",
+        description: "Pasulj sa lukom.",
+        categoryId: "c1",
+        difficulty: "EASY",
+        prepTimeMinutes: 150,
+        servings: 4,
+        ingredients: [{ ingredientId: "i1", name: "Pasulj", quantity: 0.5, unit: "kg", note: "preko noći potopljen" }],
+        steps: ["Kuvati pasulj dva sata."],
+        warnings: ["Sastojak „Lovor” nije pronađen u katalogu."],
+        unknownFields: [],
+      }),
+    )
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(await screen.findByRole("button", { name: "Dodaj recept" }))
+    // Without speech recognition there is nothing to tell the recipe to.
+    expect(await screen.findByRole("button", { name: /Fotografišite recept/ })).toHaveClass("primary")
+    expect(screen.queryByRole("button", { name: /Ispričajte recept/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: /Fotografišite recept/ }))
+    // Only the photo here: no dictation and no text box until something is read.
+    expect(screen.queryByRole("button", { name: /pričate|Diktiraj/ })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText("Pročitano sa fotografije")).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText("Fotografija recepta"), {
+      target: { files: [new File(["x"], "sveska.jpg", { type: "image/jpeg" })] },
+    })
+    const read = await screen.findByLabelText("Pročitano sa fotografije")
+    expect(read).toHaveValue("Posni pasulj\npola kile pasulja")
+    expect(readPhoto).toHaveBeenCalledWith({ image: expect.any(ArrayBuffer) })
+    await user.type(read, " za četiri osobe")
+    await user.click(screen.getByRole("button", { name: "Zapiši recept" }))
+    expect(mutations["aiDrafts:createDraft"]).toHaveBeenCalledWith({
+      transcript: "Posni pasulj\npola kile pasulja za četiri osobe",
+    })
+
+    expect(await screen.findByLabelText("Naziv recepta")).toHaveValue("Posni pasulj")
+    expect(screen.getByText("Sastojak „Lovor” nije pronađen u katalogu.")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Dalje" }))
+    expect(screen.getByRole("button", { name: /Glavno jelo/ })).toHaveAttribute("aria-pressed", "true")
+    await user.click(screen.getByRole("button", { name: "Dalje" }))
+    expect(screen.getByLabelText("Koliko? Pasulj")).toHaveValue("0,5 kg")
+    expect(screen.getByText("preko noći potopljen")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Dalje" }))
+    await user.click(screen.getByRole("button", { name: "Dalje" }))
+    // A time outside the usual choices is kept as its own choice.
+    expect(screen.getByRole("button", { name: "150 min" })).toHaveAttribute("aria-pressed", "true")
+  })
+
+  it("writes down a told recipe without offering a photo", async () => {
+    turnOn()
+    const instances: { onresult: ((event: unknown) => void) | null }[] = []
+    class FakeRecognition {
+      lang = ""
+      continuous = false
+      interimResults = false
+      onstart: (() => void) | null = null
+      onend: (() => void) | null = null
+      onerror: ((event: { error: string }) => void) | null = null
+      onresult: ((event: unknown) => void) | null = null
+      constructor() {
+        instances.push(this)
+      }
+      start() {
+        this.onstart?.()
+      }
+      stop() {
+        this.onend?.()
+      }
+      abort() {}
+    }
+    Object.assign(window, { SpeechRecognition: FakeRecognition })
+    const createDraft = vi.fn(() => new Promise(() => {}))
+    mutations["aiDrafts:createDraft"] = createDraft
+    const user = userEvent.setup()
+
+    try {
+      render(<SignedInApp />)
+      await user.click(await screen.findByRole("button", { name: "Dodaj recept" }))
+      await user.click(await screen.findByRole("button", { name: /Ispričajte recept/ }))
+      expect(screen.queryByRole("button", { name: /Fotografiši/ })).not.toBeInTheDocument()
+      // Nothing to write down yet.
+      expect(screen.queryByRole("button", { name: "Zapiši recept" })).not.toBeInTheDocument()
+
+      await user.click(screen.getByRole("button", { name: "Počnite da pričate" }))
+      expect(screen.getByRole("status")).toHaveTextContent("Slušamo")
+      act(() =>
+        instances[0].onresult?.({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: "Posni pasulj." } }] }),
+      )
+      expect(screen.getByLabelText("Zapisano")).toHaveValue("Posni pasulj.")
+      await user.click(screen.getByRole("button", { name: "Završite pričanje" }))
+      await user.click(screen.getByRole("button", { name: "Zapiši recept" }))
+
+      expect(createDraft).toHaveBeenCalledWith({ transcript: "Posni pasulj." })
+      expect(screen.getByRole("button", { name: "Zapisujemo recept…" })).toBeDisabled()
+    } finally {
+      Reflect.deleteProperty(window, "SpeechRecognition")
+    }
+  })
+
+  it("asks before leaving a started recipe", async () => {
+    turnOn()
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(await screen.findByRole("button", { name: "Dodaj recept" }))
+    await user.click(await screen.findByRole("button", { name: "Upišite korak po korak" }))
+    await user.type(screen.getByLabelText("Naziv recepta"), "Čorba")
+    await user.click(screen.getByRole("button", { name: "Odustani" }))
+
+    expect(await screen.findByRole("alertdialog", { name: "Napustiti formu bez čuvanja?" })).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Nastavi unos" }))
+    expect(screen.getByLabelText("Naziv recepta")).toHaveValue("Čorba")
+  })
+
+  it("points to the full app for screens it does not have", async () => {
+    turnOn()
+    window.history.replaceState(null, "", "/#/spisak")
+
+    render(<SignedInApp />)
+
+    expect(await screen.findByRole("heading", { name: "Ovo je u običnom prikazu" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Pređi na običan prikaz" })).toBeInTheDocument()
+  })
+})
+
 describe("quantity format", () => {
   it("uses the Serbian decimal comma", () => {
     expect([formatQuantity(0.5), formatQuantity(500), formatQuantity(1.25)]).toEqual(["0,5", "500", "1,25"])

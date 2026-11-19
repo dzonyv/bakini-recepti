@@ -9,6 +9,7 @@ import { normalize } from "../../convex/lib/normalize"
 import { convexErrorMessage } from "../lib/errors"
 import { MAX_SERVINGS } from "../lib/servings"
 import { prepareImage } from "../lib/prepareImage"
+import { uploadRecipeImage } from "../lib/uploadRecipeImage"
 import { appendTranscript } from "../lib/useSpeechRecognition"
 import Icon from "./Icon"
 import RecipeImage from "./RecipeImage"
@@ -332,17 +333,7 @@ export default function RecipeForm({
 
       try {
         if (imageFile) {
-          const response = await fetch(await generateUploadUrl(), {
-            method: "POST",
-            headers: { "Content-Type": imageFile.type },
-            body: imageFile,
-          })
-
-          if (!response.ok) throw new Error(`Upload failed: ${response.status}`)
-
-          const { storageId } = (await response.json()) as { storageId: Id<"_storage"> }
-
-          await setRecipeImage({ recipeId: id, storageId })
+          await uploadRecipeImage(imageFile, id, generateUploadUrl, setRecipeImage)
         } else if (removeImage && initial?.hasUploadedImage) {
           await removeRecipeImage({ recipeId: id })
         }
