@@ -25,6 +25,17 @@ export type WhatsNewRelease = {
  */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: "1.4.0",
+    items: [
+      {
+        icon: "user",
+        title: "Jednostavan prikaz",
+        text: "Velika dugmad i samo ono najvažnije: recepti, kuvanje i dodavanje recepta pričom, fotografijom ili pitanje po pitanje. Uključite ga u „Nalog”, važi samo na tom telefonu.",
+        topic: "jednostavan-prikaz",
+      },
+    ],
+  },
+  {
     version: "1.3.0",
     items: [
       {
