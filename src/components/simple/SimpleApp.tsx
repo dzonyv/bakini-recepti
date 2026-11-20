@@ -125,9 +125,7 @@ export default function SimpleApp({
             notFound={screen.kind === "detail" ? <NotFound onHome={() => navigate({ kind: "list" })} /> : undefined}
           >
             <Suspense fallback={<ScreenLoading />}>
-              {screen.kind === "list" && (
-                <SimpleHome name={name} onShow={(next) => navigate(next)} onFullApp={() => onSimpleChange(false)} />
-              )}
+              {screen.kind === "list" && <SimpleHome name={name} onShow={(next) => navigate(next)} />}
               {screen.kind === "categories" && (
                 <SimpleCategories onPick={(slug) => navigate({ kind: "category", slug })} />
               )}

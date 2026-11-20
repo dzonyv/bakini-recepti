@@ -1973,7 +1973,7 @@ describe("simple mode", () => {
     localStorage.setItem("bakini-recepti:simple-mode", "on")
   }
 
-  it("turns on from the account screen, raises the text size and is left only after confirming", async () => {
+  it("turns on and off only with the account switch and raises the text size", async () => {
     const user = userEvent.setup()
 
     render(<SignedInApp />)
@@ -1989,15 +1989,16 @@ describe("simple mode", () => {
     await user.click(screen.getByRole("button", { name: "Početna" }))
     expect(await screen.findByRole("button", { name: "Moji omiljeni" })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Dodaj recept" })).toBeInTheDocument()
+    // The start screen has no second way out of simple mode, only the account.
+    expect(screen.queryByRole("button", { name: /Običan prikaz/ })).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Nalog i pomoć" })).toHaveAccessibleDescription(
+      "Ime, veličina slova, prikaz i uputstvo",
+    )
 
-    await user.click(screen.getByRole("button", { name: "Običan prikaz" }))
-    const dialog = await screen.findByRole("alertdialog", { name: "Preći na običan prikaz?" })
-    await user.click(within(dialog).getByRole("button", { name: "Ostani ovde" }))
-    expect(screen.getByRole("button", { name: "Moji omiljeni" })).toBeInTheDocument()
-
-    await user.click(screen.getByRole("button", { name: "Običan prikaz" }))
-    await user.click(await screen.findByRole("button", { name: "Da, običan prikaz" }))
+    await user.click(screen.getByRole("button", { name: "Nalog i pomoć" }))
+    await user.click(await screen.findByRole("switch", { name: "Jednostavan prikaz" }))
     expect(screen.getByRole("navigation", { name: "Glavna navigacija" })).toBeInTheDocument()
+    expect(screen.getByRole("switch", { name: "Jednostavan prikaz" })).toHaveAttribute("aria-checked", "false")
     expect(localStorage.getItem("bakini-recepti:simple-mode")).toBeNull()
   })
 
