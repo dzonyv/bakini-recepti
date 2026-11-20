@@ -791,7 +791,7 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .app-content { flex: 1 0 auto; width: 100%; display: flex; flex-direction: column; }
 .app-screen { flex: 1 0 auto; }
 .app-footer { margin-top: 40px; padding: 16px 0 4px; border-top: 1px solid #eadfd2; text-align: center; font-size: 14px; color: #66615d; }
-.app-footer a { color: #9a4527; font-weight: 700; text-decoration: none; padding: 6px 2px; }
+.app-footer a { color: #9a4527; font-weight: 700; text-decoration: none; padding: 6px 2px; white-space: nowrap; }
 .app-footer a:hover { text-decoration: underline; }
 .app-footer a:focus-visible { outline: 2px solid #9a4527; outline-offset: 2px; border-radius: 4px; }
 .auth-shell .app-footer { margin-top: 32px; }
@@ -818,7 +818,9 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .not-found h1 { margin: 28px 0 18px; font-family: 'Nunito', sans-serif; font-size: 18px; font-weight: 600; color: #6b6b6b; }
 
 /* Simple mode: one column, large buttons with words, high contrast and nothing that needs hover. */
-.simple-app .app-content { max-width: 640px; padding: 20px 16px 40px; }
+.simple-app .app-content { max-width: 640px; padding: 20px 16px 0; }
+/* The footer closes the screen flush with its bottom edge; on short screens it sits at the very bottom. */
+.simple-app .app-footer { margin-top: 32px; padding: 14px 0 max(14px, env(safe-area-inset-bottom)); font-size: 14px; }
 .simple-app h1 { font-size: 30px; margin: 8px 0 18px; }
 :where(.simple-app) button { min-height: 56px; font-size: 18px; }
 :where(.simple-app) :is(input, textarea) { font-size: 19px; min-height: 56px; }
@@ -832,8 +834,13 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .simple-choice.primary { border-color: #b4532f; background: #b4532f; color: #fff; }
 .simple-choice.primary:hover { background: #9a4527; }
 .simple-choice-note { font-size: 16px; font-weight: 600; }
-.simple-home-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; }
-.simple-home-links .link-button { display: inline-flex; gap: 8px; font-size: 18px; color: #6b3a26; }
+.simple-app .simple-more-row { display: flex; align-items: center; justify-content: flex-start; gap: 14px; width: 100%; min-height: 76px; margin-top: 6px; padding: 12px 16px; border: 1px solid #eadfd2; border-radius: 18px; background: #fffdf9; color: #2b2622; text-align: left; }
+.simple-app .simple-more-row:not(:disabled):hover { background: #fdf3ec; border-color: #e0cfc1; transform: none; }
+.simple-more-row:focus-visible { outline-offset: -3px; }
+.simple-more-icon { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 50%; background: #f6e8de; color: #9a4527; }
+.simple-more-text { display: grid; gap: 2px; flex: 1; min-width: 0; font-size: 19px; font-weight: 800; }
+.simple-more-note { font-size: 15px; font-weight: 600; color: #6b625c; }
+.simple-more-row > svg:last-child { flex: none; color: #9a8c80; }
 .simple-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .simple-tile { min-height: 80px; padding: 12px; border: 2px solid #c9b8a8; border-radius: 16px; font-size: 19px; font-weight: 800; color: #2b2622; overflow-wrap: anywhere; }
 .simple-tiles.small .simple-tile { min-height: 60px; }

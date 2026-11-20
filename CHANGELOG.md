@@ -7,6 +7,10 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ## [Unreleased]
 
+### Changed
+
+- Jednostavan prikaz: „Nalog i pomoć” na početnom ekranu više nije podvučen link nego kartica sa ikonicom u krugu, kratkim objašnjenjem („Ime, veličina slova, prikaz i uputstvo”) i strelicom. Prečica „Običan prikaz” sa početnog ekrana je uklonjena: prikaz se menja samo prekidačem „Jednostavan prikaz” u „Nalog”, pa se iz njega ne izlazi slučajno. Footer se završava uz donju ivicu ekrana, bez praznog prostora ispod, a ime autora se ne prelama u dva reda.
+
 ## [1.4.0] - 2026-11-19
 
 ### Added

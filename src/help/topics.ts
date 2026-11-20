@@ -185,7 +185,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       "„Dodaj recept” nudi tri načina: „Ispričajte recept” (aplikacija zapiše ono što kažete), „Fotografišite recept” (iz sveske ili sa isečka) i „Upišite korak po korak”.",
       "Posle pričanja ili fotografije proverite zapisan tekst i dodirnite „Zapiši recept”. Zatim recept prolazite pitanje po pitanje i ispravljate pre čuvanja.",
       "Član porodice može da uključi prikaz i linkom koji se završava sa „?prikaz=jednostavan”, otvorenim na tom telefonu.",
-      "Za sve mogućnosti aplikacije dodirnite „Običan prikaz” na dnu početnog ekrana.",
+      "Za sve mogućnosti aplikacije dodirnite „Nalog i pomoć” na početnom ekranu i isključite „Jednostavan prikaz”.",
     ],
     keywords: "jednostavno lako baka deda stariji velika dugmad prikaz pojednostavljen",
     screen: { kind: "account" },

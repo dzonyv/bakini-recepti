@@ -1,5 +1,4 @@
 import type { Screen } from "../../lib/route"
-import { useConfirm } from "../ConfirmDialog"
 import Icon, { type IconName } from "../Icon"
 import { greeting } from "../RecipeList"
 
@@ -15,32 +14,11 @@ const CHOICES: {
   { screen: { kind: "categories" }, icon: "book", label: "Svi recepti" },
 ]
 
-/** Simple mode's start screen: a few large choices and a quiet way back to the full app. */
-export default function SimpleHome({
-  name,
-  onShow,
-  onFullApp,
-}: {
-  name: string
-
-  onShow: (screen: Screen) => void
-
-  onFullApp: () => void
-}) {
-  const confirm = useConfirm()
-
-  async function leave() {
-    if (
-      await confirm({
-        title: "Preći na običan prikaz?",
-        message: "Videćete sve mogućnosti aplikacije. Jednostavan prikaz ponovo uključujete u „Nalog”.",
-        confirmLabel: "Da, običan prikaz",
-        cancelLabel: "Ostani ovde",
-      })
-    )
-      onFullApp()
-  }
-
+/**
+ * Simple mode's start screen: four large choices and, quieter below them, the account. The way
+ * back to the full app is only the "Jednostavan prikaz" switch there, so it is not left by mistake.
+ */
+export default function SimpleHome({ name, onShow }: { name: string; onShow: (screen: Screen) => void }) {
   return (
     <section className="simple-home">
       <h1>
@@ -58,16 +36,24 @@ export default function SimpleHome({
           Dodaj recept
         </button>
       </div>
-      <div className="simple-home-links">
-        <button type="button" className="link-button" onClick={() => onShow({ kind: "account" })}>
-          <Icon name="user" size={22} />
-          Nalog i pomoć
-        </button>
-        <button type="button" className="link-button" onClick={() => void leave()}>
-          <Icon name="refresh" size={22} />
-          Običan prikaz
-        </button>
-      </div>
+      <button
+        type="button"
+        className="simple-more-row"
+        aria-labelledby="simple-account-label"
+        aria-describedby="simple-account-note"
+        onClick={() => onShow({ kind: "account" })}
+      >
+        <span className="simple-more-icon" aria-hidden="true">
+          <Icon name="user" size={24} />
+        </span>
+        <span className="simple-more-text">
+          <span id="simple-account-label">Nalog i pomoć</span>
+          <span id="simple-account-note" className="simple-more-note">
+            Ime, veličina slova, prikaz i uputstvo
+          </span>
+        </span>
+        <Icon name="arrowRight" size={22} />
+      </button>
     </section>
   )
 }
