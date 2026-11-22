@@ -1,4 +1,4 @@
-# BakiniRecepti (Figma Make App)
+# BakiniRecepti
 
 React + Vite + Tailwind CSS project running inside Figma Make.
 
@@ -36,6 +36,8 @@ This is the canonical project structure. Start with task-relevant files below. O
 - `vitest.config.ts` - Two test projects: `web` (jsdom) and `convex` (convex-test on edge-runtime)
 - `.mise.toml` - Toolchain versions for Node.js and pnpm
 - `docs/14-convex-migration.md` - Architecture, setup steps and remaining migration phases
+- `docs/adr/` - Architecture decision records; `docs/adr/README.md` lists them
+- `SECURITY.md` - How to report a vulnerability privately; `LICENSE` - MIT
 - `video/` - Remotion demo video; a separate pnpm project outside the app build and CI (`video/README.md`)
 
 ## Dependencies
@@ -114,7 +116,10 @@ From the repository root:
 - Add an ADR under `docs/adr/` when a durable data-model or architectural decision changes.
 - Record user-visible changes in `CHANGELOG.md` under `Unreleased`.
 - Clearly label proposals that have not yet been implemented.
-- Documents marked as historical describe the Spring Boot phase; do not update them.
+- ADRs 0001–0014 describe the Spring Boot phase and are historical; do not update them. The rest
+  of the Spring Boot documentation lives only in the `spring-boot` branch.
+- Production backups run in the separate private repository `bakini-recepti-backup`; never add
+  a workflow here that uploads exported data, since this repository is public.
 
 ## Versioning
 
