@@ -1,6 +1,6 @@
 # ADR 0015 — Prelazak sa Spring Boot backend-a na Clerk + Convex
 
-- Status: Prihvaćeno; vertikalni presek implementiran, ostale faze u toku
+- Status: Prihvaćeno i implementirano
 - Datum: 2026-10-14
 
 ## Kontekst
@@ -39,4 +39,4 @@ ovu veličinu sa velikom rezervom.
 - Obrada slika (EXIF, ponovno kodiranje) seli se u browser; server proverava tip i veličinu.
 - Stranice prelaze sa brojeva strana na „Učitaj još”.
 - `AGENTS.md`, CI i dokumentacija na `main` opisuju Clerk + Convex; dokumenti iz Spring Boot
-  faze su označeni kao istorijski, a ADR-ovi 0001–0014 važe samo za granu `spring-boot`.
+  faze su sačuvani u grani `spring-boot`, a ADR-ovi 0001–0014 važe samo za tu granu.

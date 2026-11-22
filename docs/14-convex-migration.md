@@ -1,8 +1,9 @@
 # Clerk + Convex: arhitektura, postavljanje i faze
 
-Status: implementirani su prijava, lista i prikaz recepta (vertikalni presek), unos, izmena
-i brisanje recepata, favoriti sa filterima i sortiranjem, administracija (korisnici i katalog),
-fotografije recepata, ostava sa predlozima i **AI nacrt recepta iz diktata**. Ostale celine su predlog i još nisu implementirane. Odluka je zabeležena u
+Status: aplikacija je u upotrebi (Vercel + Convex produkcija). Implementirani su prijava sa
+odobravanjem naloga, recepti sa fotografijama, favoriti, pretraga i filteri, administracija,
+kuhinja (ostava, spisak za kupovinu, jelovnik), dnevnik recepta, AI nacrt iz diktata i sa
+fotografije, jednostavan prikaz i uputstvo. Preostale faze su na kraju dokumenta. Odluka je zabeležena u
 [ADR 0015](adr/0015-clerk-convex-migration.md). Prethodna Spring Boot verzija je u grani
 `spring-boot` (tag `spring-boot-v1`).
 
@@ -126,7 +127,7 @@ fotografije recepata, ostava sa predlozima i **AI nacrt recepta iz diktata**. Os
 
 ## Postavljanje (jednom, lokalno)
 
-Nalozi i ključevi su tvoji; ništa od ovoga ne ide u git (`.env.local` je ignorisan).
+Nalozi i ključevi su lični; ništa od ovoga ne ide u git (`.env.local` je ignorisan).
 
 1. **Convex projekat.** U root folderu pokreni `pnpm convex:dev` (isto što i `npx convex dev`).
    Prvi put otvara browser za prijavu, pravi projekat i upisuje `CONVEX_DEPLOYMENT` i
@@ -221,20 +222,12 @@ Jednom, ručno:
 
 ## Rezervne kopije
 
-`.github/workflows/backup.yml` svake noći (02:30 UTC) izvozi produkcijsku bazu zajedno sa
-fotografijama (`npx convex export --include-file-storage`) u ZIP i čuva ga kao artefakt
-workflow-a 14 dana. Repozitorijum je privatan, pa kopije mogu da preuzmu samo njegovi članovi;
-ZIP sadrži i imena i e-mail adrese članova, zato se ne deli dalje. Kopija se može napraviti i
-ručno: GitHub → Actions → Backup → Run workflow. Neuspešan noćni izvoz GitHub javlja e-mailom.
-
-Jednom, ručno:
-
-1. Convex dashboard → Production → Settings → Deploy Keys: novi ključ `github-backup` samo sa
-   dozvolama `deployment:backups:view`, `deployment:backups:create` i
-   `deployment:backups:download` (bez `deploy`, `data:write` i `backups:import`).
-2. GitHub → repozitorijum → Settings → Secrets and variables → Actions → New repository secret:
-   `CONVEX_BACKUP_KEY` sa tim ključem.
-3. Actions → Backup → Run workflow, pa proveriti da je artefakt napravljen.
+Noćni izvoz produkcijske baze zajedno sa fotografijama (`npx convex export
+--include-file-storage`, 02:30 UTC, 14 dnevnih kopija) radi u zasebnom **privatnom**
+repozitorijumu `bakini-recepti-backup`, ne u ovom. ZIP sadrži imena i e-mail adrese članova, a
+artefakte workflow-a javnog repozitorijuma može da preuzme svaki GitHub korisnik. Tamo su i
+podešavanje ključa (Convex deploy key samo sa `backups` dozvolama, secret `CONVEX_BACKUP_KEY`) i
+ručno pokretanje.
 
 Vraćanje iz kopije (briše trenutne podatke na produkciji i zamenjuje ih kopijom; prethodno
 napraviti svežu kopiju):

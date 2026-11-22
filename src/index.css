@@ -285,7 +285,7 @@ section.panel + section.panel { margin-top: 24px; }
 .greeting { color: #5f5750; font-weight: 700; font-size: 15px; }
 @media (max-width: 600px) { .greeting { display: none; } }
 
-/* ── Redesign (Claude Design canvas): larger text, stronger contrast, phone-first navigation ── */
+/* ── Redesign: larger text, stronger contrast, phone-first navigation ── */
 .app-shell { font-size: 17px; color: #2b2622; }
 html[data-text-size="large"] body { zoom: 1.12; }
 html[data-text-size="largest"] body { zoom: 1.25; }
