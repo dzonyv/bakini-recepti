@@ -17,7 +17,7 @@ export const clerkAppearance: ComponentProps<typeof ClerkProvider>["appearance"]
     colorBorder: "#D9CCBD",
     colorRing: "#3F6E67",
     colorDanger: "#A52525",
-    fontFamily: "Nunito, system-ui, sans-serif",
+    fontFamily: "'Nunito Variable', system-ui, sans-serif",
     fontSize: "17px",
     borderRadius: "14px",
   },
