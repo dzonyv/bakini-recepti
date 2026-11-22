@@ -1,5 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,600;0,700;1,500&display=swap');
+/* Fonts are served from our own domain (Fontsource variable fonts): no extra request chain to
+   Google before the first paint. The browser downloads only the subsets the text needs. */
+@import '@fontsource-variable/nunito/wght.css';
+@import '@fontsource-variable/nunito/wght-italic.css';
+@import '@fontsource-variable/lora/wght.css';
+@import '@fontsource-variable/lora/wght-italic.css';
 @import 'tailwindcss';
 
 @theme inline {
@@ -13,8 +17,8 @@
   --color-border: #E5E0D8;
   --color-success: #7CB342;
   --color-warning: #F9A825;
-  --font-sans: 'Nunito', sans-serif;
-  --font-display: 'Lora', serif;
+  --font-sans: 'Nunito Variable', sans-serif;
+  --font-display: 'Lora Variable', serif;
   --radius-card: 14px;
   --radius-btn: 10px;
 }
@@ -30,7 +34,7 @@ html, body, #root {
 }
 
 body {
-  font-family: 'Nunito', sans-serif;
+  font-family: 'Nunito Variable', sans-serif;
   background-color: #FDF8F3;
   color: #2D2D2D;
   -webkit-font-smoothing: antialiased;
@@ -79,7 +83,7 @@ button { cursor: pointer; border: 1px solid transparent; border-radius: 10px; ba
 button:hover { background: #ecdfd2; }
 button:disabled { opacity: .55; cursor: wait; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #5b8c85; outline-offset: 3px; }
-h1, h2, .brand { font-family: 'Lora', serif; }
+h1, h2, .brand { font-family: 'Lora Variable', serif; }
 h1 { font-size: clamp(25px, 4vw, 34px); margin: 12px 0 22px; }
 h2 { font-size: 22px; margin: 24px 0 12px; }
 p { line-height: 1.6; }
@@ -488,7 +492,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .pantry-intro { font-size: 17px; margin-top: 0; }
 .pantry-panel { display: grid; gap: 14px; padding: 18px; border-radius: 22px; }
 .pantry-panel h2 { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 22px; }
-.count-pill { display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 8px; border-radius: 15px; background: #e2efec; color: #2f5952; font-family: Nunito, system-ui, sans-serif; font-size: 16px; font-weight: 800; }
+.count-pill { display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 8px; border-radius: 15px; background: #e2efec; color: #2f5952; font-family: 'Nunito Variable', system-ui, sans-serif; font-size: 16px; font-weight: 800; }
 .pantry-items { margin: 0; gap: 10px; }
 .pantry-items li { padding: 4px 4px 4px 16px; min-height: 48px; border-color: #b8d3ce; background: #eef6f4; color: #2f5952; font-size: 17px; font-weight: 700; }
 .pantry-items button { min-height: 40px; min-width: 40px; color: #2f5952; }
@@ -524,7 +528,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .auth-status p { color: #2b2622; font-size: 18px; }
 .auth-status .muted { font-size: 16px; color: #5f5750; }
 .clerk-card { box-shadow: 0 6px 24px rgba(43, 38, 34, .1); border: 1px solid #eadfd2; }
-.clerk-title { font-family: Lora, Georgia, serif; }
+.clerk-title { font-family: 'Lora Variable', Georgia, serif; }
 .clerk-input { min-height: 52px; font-size: 17px; }
 .clerk-primary, .clerk-social { min-height: 52px; font-size: 17px; }
 .clerk-link { font-weight: 800; }
@@ -584,7 +588,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 /* Cooking mode: one step at a time in large text, over the whole screen. */
 .cooking { position: fixed; inset: 0; z-index: 70; display: grid; grid-template-rows: auto auto 1fr; grid-auto-rows: auto; background: #fdf8f3; padding: max(12px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom)); }
 .cooking-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 760px; width: 100%; margin: 0 auto; }
-.cooking-header p { margin: 0; font-family: 'Lora', serif; font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+.cooking-header p { margin: 0; font-family: 'Lora Variable', serif; font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
 .cooking-close { flex: none; width: 52px; min-height: 52px; padding: 0; border-radius: 50%; }
 .cooking-progress { height: 6px; max-width: 760px; width: 100%; margin: 12px auto 0; border-radius: 3px; background: #eadfd2; overflow: hidden; }
 .cooking-progress span { display: block; height: 100%; background: #5b8c85; transition: width .2s ease; }
@@ -813,9 +817,9 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .not-found-note { position: relative; width: 100%; max-width: 320px; margin: 0; padding: 26px 22px 18px; background: #fff; border-radius: 4px; transform: rotate(-1.5deg); backface-visibility: hidden; box-shadow: 0 1px 2px rgba(60, 40, 20, .08), 0 10px 28px rgba(60, 40, 20, .08); }
 .not-found-note::before { content: ""; position: absolute; top: -9px; left: 50%; width: 64px; height: 20px; margin-left: -32px; background: rgba(91, 140, 133, .35); border-radius: 2px; }
 .not-found-note blockquote { margin: 0; }
-.not-found-note p { margin: 0; font-family: 'Lora', serif; font-style: italic; font-size: 18px; line-height: 30px; text-align: left; color: #2d2d2d; background-image: linear-gradient(transparent 28px, #e5e0d8 28px 30px); background-size: 100% 30px; }
-.not-found-note figcaption { margin-top: 6px; font-family: 'Lora', serif; font-style: italic; font-size: 16px; color: #b4532f; text-align: right; }
-.not-found h1 { margin: 28px 0 18px; font-family: 'Nunito', sans-serif; font-size: 18px; font-weight: 600; color: #6b6b6b; }
+.not-found-note p { margin: 0; font-family: 'Lora Variable', serif; font-style: italic; font-size: 18px; line-height: 30px; text-align: left; color: #2d2d2d; background-image: linear-gradient(transparent 28px, #e5e0d8 28px 30px); background-size: 100% 30px; }
+.not-found-note figcaption { margin-top: 6px; font-family: 'Lora Variable', serif; font-style: italic; font-size: 16px; color: #b4532f; text-align: right; }
+.not-found h1 { margin: 28px 0 18px; font-family: 'Nunito Variable', sans-serif; font-size: 18px; font-weight: 600; color: #6b6b6b; }
 
 /* Simple mode: one column, large buttons with words, high contrast and nothing that needs hover. */
 .simple-app .app-content { max-width: 640px; padding: 20px 16px 0; }
@@ -889,7 +893,7 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 @media (max-width: 360px) { .simple-tiles { grid-template-columns: 1fr; } }
 /* "Jednostavan prikaz" switch on the account screen. */
 .simple-setting { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.simple-setting h2 { margin: 0 0 4px; font-size: 18px; font-family: 'Nunito', sans-serif; font-weight: 800; }
+.simple-setting h2 { margin: 0 0 4px; font-size: 18px; font-family: 'Nunito Variable', sans-serif; font-weight: 800; }
 .simple-setting p { margin: 0; }
 .switch { flex: 0 0 auto; position: relative; width: 64px; min-height: 36px; height: 36px; padding: 0; border: 2px solid #b9aa9b; border-radius: 18px; background: #e9e1d8; }
 .switch-knob { position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .18s ease; }
