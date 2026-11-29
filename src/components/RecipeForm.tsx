@@ -11,6 +11,7 @@ import { MAX_SERVINGS } from "../lib/servings"
 import { prepareImage } from "../lib/prepareImage"
 import { uploadRecipeImage } from "../lib/uploadRecipeImage"
 import { appendTranscript } from "../lib/useSpeechRecognition"
+import useOnline from "../lib/useOnline"
 import Icon from "./Icon"
 import RecipeImage from "./RecipeImage"
 import RecipeVoiceAssistant, { type RecipeDraft } from "./RecipeVoiceAssistant"
@@ -90,6 +91,9 @@ export default function RecipeForm({
   /** Reports whether the form holds changes that are not saved yet. */
   onDirtyChange?: (dirty: boolean) => void
 }) {
+  // Saving needs the server; the draft stays on the device until the connection is back.
+  const online = useOnline()
+
   const categories = useQuery(api.categories.list)
 
   const catalog = useQuery(api.ingredients.list)
@@ -716,7 +720,7 @@ export default function RecipeForm({
             </div>
           )}
           <div className="form-savebar">
-            <button type="submit" className="primary" disabled={conflict}>
+            <button type="submit" className="primary" disabled={conflict || !online}>
               {busy ? "Čuvanje…" : "Sačuvaj recept"}
             </button>
             <button type="button" onClick={onCancel}>

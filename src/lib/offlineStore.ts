@@ -1,0 +1,132 @@
+import type { FunctionReturnType } from "convex/server"
+
+import type { api } from "../../convex/_generated/api"
+import { PHOTO_CACHE } from "../serviceWorker/rules"
+import { ownerChanged, pruneOffline, type OfflineEntry } from "./offlineRecipes"
+
+/** A recipe exactly as `recipes.get` returns it, saved for reading without the internet. */
+export type OfflineRecipe = FunctionReturnType<typeof api.recipes.get>
+
+const DB_NAME = "bakini-offline"
+const RECIPES = "recipes"
+const META = "meta"
+
+function available() {
+  return typeof indexedDB !== "undefined"
+}
+
+function open(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 1)
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore(RECIPES, { keyPath: "id" })
+      request.result.createObjectStore(META)
+    }
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error)
+  })
+}
+
+function done(request: IDBRequest): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error)
+  })
+}
+
+async function withStores<T>(mode: IDBTransactionMode, run: (tx: IDBTransaction) => Promise<T>): Promise<T> {
+  const db = await open()
+  try {
+    const tx = db.transaction([RECIPES, META], mode)
+    const finished = new Promise<void>((resolve, reject) => {
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => reject(tx.error)
+      tx.onabort = () => reject(tx.error)
+    })
+    const result = await run(tx)
+    await finished
+    return result
+  } finally {
+    db.close()
+  }
+}
+
+// Saves wait until the account has claimed the cache, so a recipe opened right after signing in
+// never lands next to another account's recipes.
+let claimed: Promise<void> | undefined
+let onFirstClaim: () => void = () => {}
+const firstClaim = new Promise<void>((resolve) => (onFirstClaim = resolve))
+
+/**
+ * Called once the signed-in account is known: a cache left by another account is deleted before
+ * anything of the new account is saved.
+ */
+export async function claimOfflineData(owner: string) {
+  if (!available()) return
+  claimed = (async () => {
+    try {
+      const stored = await withStores("readonly", (tx) => done(tx.objectStore(META).get("owner")))
+      if (ownerChanged(typeof stored === "string" ? stored : undefined, owner)) await clearOfflineData()
+      await withStores("readwrite", (tx) => done(tx.objectStore(META).put(owner, "owner")))
+    } catch {
+      // Private mode or blocked storage: the app simply works without the offline copy.
+    }
+  })()
+  await claimed
+  onFirstClaim()
+}
+
+/** Saves a recipe the member just opened, then drops the oldest beyond the limits. */
+export async function saveOfflineRecipe(recipe: OfflineRecipe, now = Date.now()) {
+  if (!available()) return
+  await (claimed ?? firstClaim)
+  try {
+    await withStores("readwrite", async (tx) => {
+      const store = tx.objectStore(RECIPES)
+      await done(store.put({ id: recipe.id, savedAt: now, recipe } satisfies OfflineEntry<OfflineRecipe>))
+      const entries = (await done(store.getAll())) as OfflineEntry<OfflineRecipe>[]
+      for (const id of pruneOffline(entries, now).drop) store.delete(id)
+    })
+  } catch {
+    // See claimOfflineData.
+  }
+}
+
+export async function readOfflineRecipe(id: string): Promise<OfflineRecipe | undefined> {
+  if (!available()) return undefined
+  try {
+    const entry = (await withStores("readonly", (tx) => done(tx.objectStore(RECIPES).get(id)))) as
+      | OfflineEntry<OfflineRecipe>
+      | undefined
+    return entry?.recipe
+  } catch {
+    return undefined
+  }
+}
+
+/** Saved recipes, most recently opened first, without those past the age limit. */
+export async function listOfflineRecipes(now = Date.now()): Promise<OfflineRecipe[]> {
+  if (!available()) return []
+  try {
+    const entries = (await withStores("readonly", (tx) =>
+      done(tx.objectStore(RECIPES).getAll()),
+    )) as OfflineEntry<OfflineRecipe>[]
+    return pruneOffline(entries, now).keep.map((entry) => entry.recipe)
+  } catch {
+    return []
+  }
+}
+
+/** Sign-out: nothing of the account stays on the device (recipes and their photos). */
+export async function clearOfflineData() {
+  const work: Promise<unknown>[] = []
+  if (available())
+    work.push(
+      new Promise<void>((resolve) => {
+        const request = indexedDB.deleteDatabase(DB_NAME)
+        request.onsuccess = request.onerror = request.onblocked = () => resolve()
+      }),
+    )
+  if (typeof caches !== "undefined") work.push(caches.delete(PHOTO_CACHE).catch(() => false))
+  await Promise.all(work)
+}

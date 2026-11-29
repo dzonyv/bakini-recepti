@@ -3,11 +3,15 @@ import ReactDOM from "react-dom/client"
 import App from "./App"
 import ErrorBoundary from "./components/ErrorBoundary"
 import "./index.css"
+import registerServiceWorker from "./lib/registerServiceWorker"
 import reloadOnStaleChunk from "./lib/reloadOnStaleChunk"
 import { applySimpleModeLink } from "./lib/simpleMode"
 import { applyTextSize, readTextSize } from "./lib/textSize"
 
 reloadOnStaleChunk()
+
+// Opens the app and the recipes opened before without the internet (production builds only).
+registerServiceWorker()
 
 // A "?prikaz=jednostavan" link sets the mode (and may raise the text size) before it is read.
 applySimpleModeLink()

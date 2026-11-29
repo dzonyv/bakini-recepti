@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "convex/react"
-import { lazy, Suspense, useCallback, useState } from "react"
+import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react"
 
 import { api } from "../../convex/_generated/api"
 import type { Id } from "../../convex/_generated/dataModel"
@@ -16,16 +16,13 @@ import { splitDurations } from "../lib/durations"
 import { useConfirm } from "./ConfirmDialog"
 import DayPicker from "./DayPicker"
 import { dayLabel } from "../lib/week"
+import { readOfflineRecipe, saveOfflineRecipe, type OfflineRecipe } from "../lib/offlineStore"
+import useOnline from "../lib/useOnline"
 
 // Opened only while cooking, so it loads on demand.
 const CookingMode = lazy(() => import("./CookingMode"))
 
-export default function RecipeDetail({
-  id,
-  onBack,
-  onEdit,
-  simple = false,
-}: {
+type DetailProps = {
   id: string
 
   onBack: () => void
@@ -34,12 +31,94 @@ export default function RecipeDetail({
 
   /** Simple mode: reading and cooking only; planning, sharing, editing and notes stay in the full app. */
   simple?: boolean
+}
+
+/** What the recipe page changes on the server; absent when the app opened without the internet. */
+export type RecipeActions = {
+  remove: (args: { id: Id<"recipes"> }) => Promise<unknown>
+
+  setFavorite: (args: { recipeId: Id<"recipes">; favorite: boolean }) => Promise<unknown>
+
+  addToShopping: (args: { recipeId: Id<"recipes">; servings: number }) => Promise<{ added: number; skipped: string[] }>
+
+  planDay: (args: { day: string; recipeId: Id<"recipes"> }) => Promise<unknown>
+}
+
+/**
+ * Every recipe opened with a connection is saved on the device; while the server cannot answer,
+ * the saved copy is shown instead of waiting.
+ */
+export function useOfflineRecipe(id: string, live: OfflineRecipe | undefined) {
+  const [saved, setSaved] = useState<{ id: string; recipe: OfflineRecipe }>()
+
+  useEffect(() => {
+    if (live) void saveOfflineRecipe(live)
+  }, [live])
+
+  const waiting = live === undefined
+
+  useEffect(() => {
+    if (!waiting) return
+    let cancelled = false
+    void readOfflineRecipe(id).then((recipe) => {
+      if (!cancelled && recipe) setSaved({ id, recipe })
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [id, waiting])
+
+  return saved?.id === id ? saved.recipe : undefined
+}
+
+export default function RecipeDetail(props: DetailProps) {
+  const live = useQuery(api.recipes.get, { id: props.id })
+
+  const saved = useOfflineRecipe(props.id, live)
+
+  const online = useOnline()
+
+  const actions: RecipeActions = {
+    remove: useMutation(api.recipes.remove),
+    setFavorite: useMutation(api.favorites.set),
+    addToShopping: useMutation(api.shopping.addRecipe),
+    planDay: useMutation(api.mealPlan.add),
+  }
+
+  return (
+    <RecipeView
+      {...props}
+      recipe={live ?? saved}
+      offline={!online}
+      actions={actions}
+      journal={(recipeId) => <RecipeJournal recipeId={recipeId} />}
+    />
+  )
+}
+
+/**
+ * The recipe page itself. Without a connection (`offline`, or no `actions` at all) it still reads,
+ * scales, ticks and cooks; changes wait until the connection is back.
+ */
+export function RecipeView({
+  id,
+  onBack,
+  onEdit,
+  simple = false,
+  recipe,
+  offline,
+  actions,
+  journal,
+}: DetailProps & {
+  recipe: OfflineRecipe | undefined
+
+  offline: boolean
+
+  actions?: RecipeActions
+
+  journal?: (recipeId: Id<"recipes">) => ReactNode
 }) {
-  const recipe = useQuery(api.recipes.get, { id })
-
-  const remove = useMutation(api.recipes.remove)
-
-  const setFavorite = useMutation(api.favorites.set)
+  const locked = offline || !actions
 
   const confirm = useConfirm()
 
@@ -63,18 +142,15 @@ export default function RecipeDetail({
 
   const closePlanning = useCallback(() => setPlanning(false), [])
 
-  const addToShopping = useMutation(api.shopping.addRecipe)
-
-  const planDay = useMutation(api.mealPlan.add)
-
   const [listStatus, setListStatus] = useState("")
 
   async function plan(day: string) {
     setPlanning(false)
     setListStatus("")
     setError("")
+    if (!actions) return
     try {
-      await planDay({ day, recipeId: id as Id<"recipes"> })
+      await actions.planDay({ day, recipeId: id as Id<"recipes"> })
       setShareStatus(`Dodato u jelovnik: ${dayLabel(day)}.`)
     } catch (failure) {
       setError(convexErrorMessage(failure))
@@ -84,8 +160,9 @@ export default function RecipeDetail({
   async function shop(servings: number) {
     setListStatus("")
     setError("")
+    if (!actions) return
     try {
-      const result = await addToShopping({ recipeId: id as Id<"recipes">, servings })
+      const result = await actions.addToShopping({ recipeId: id as Id<"recipes">, servings })
       setListStatus(
         `Na spisak za kupovinu je dodato ${result.added} sastojaka.` +
           (result.skipped.length ? ` Preskočeno jer je u ostavi: ${result.skipped.join(", ")}.` : ""),
@@ -125,12 +202,13 @@ export default function RecipeDetail({
   }
 
   async function toggleFavorite(favorite: boolean) {
+    if (!actions) return
     setBusy(true)
 
     setError("")
 
     try {
-      await setFavorite({ recipeId: id as Id<"recipes">, favorite })
+      await actions.setFavorite({ recipeId: id as Id<"recipes">, favorite })
     } catch (failure) {
       setError(convexErrorMessage(failure))
     } finally {
@@ -141,6 +219,7 @@ export default function RecipeDetail({
   async function askDelete() {
     if (
       !recipe ||
+      !actions ||
       !(await confirm({
         title: `Trajno obrisati recept „${recipe.title}“?`,
         message: "Recept nestaje i iz omiljenih kod svih članova. Ovo se ne može poništiti.",
@@ -155,7 +234,7 @@ export default function RecipeDetail({
     setError("")
 
     try {
-      await remove({ id: id as Id<"recipes"> })
+      await actions.remove({ id: id as Id<"recipes"> })
 
       onBack()
     } catch (failure) {
@@ -211,7 +290,7 @@ export default function RecipeDetail({
             <button
               type="button"
               className="hero-button hero-heart"
-              disabled={busy}
+              disabled={busy || locked}
               aria-pressed={recipe.isFavorite}
               aria-label={recipe.isFavorite ? "Ukloni iz omiljenih" : "Dodaj u omiljene"}
               onClick={() => void toggleFavorite(!recipe.isFavorite)}
@@ -262,7 +341,7 @@ export default function RecipeDetail({
                     {keepAwake ? "Ekran ostaje upaljen" : "Ne gasi ekran"}
                   </button>
                 )}
-                <button type="button" onClick={() => setPlanning(true)}>
+                <button type="button" disabled={locked} onClick={() => setPlanning(true)}>
                   <Icon name="calendar" size={22} />
                   U jelovnik
                 </button>
@@ -289,13 +368,19 @@ export default function RecipeDetail({
 
             {recipe.canEdit && !simple && (
               <div className="actions detail-actions">
-                <button type="button" disabled={busy} onClick={onEdit}>
+                <button type="button" disabled={busy || locked} onClick={onEdit}>
                   Izmeni recept
                 </button>
-                <button type="button" className="danger" disabled={busy} onClick={() => void askDelete()}>
+                <button type="button" className="danger" disabled={busy || locked} onClick={() => void askDelete()}>
                   Obriši recept
                 </button>
               </div>
+            )}
+            {locked && (
+              <p className="notice offline-note">
+                Bez interneta recept možete da čitate i kuvate. Omiljeni, jelovnik, spisak i izmene rade kada se veza
+                vrati.
+              </p>
             )}
             {error && (
               <p role="alert" className="notice error">
@@ -357,7 +442,7 @@ export default function RecipeDetail({
 
             {recipe.ingredients.length > 0 && !simple && (
               <div className="to-shopping">
-                <button type="button" onClick={() => void shop(shownServings)}>
+                <button type="button" disabled={locked} onClick={() => void shop(shownServings)}>
                   <Icon name="basket" size={22} />
                   Na spisak za kupovinu
                 </button>
@@ -396,7 +481,7 @@ export default function RecipeDetail({
             </ol>
             <p className="muted tick-hint">Dodirnite sastojak ili korak da ga označite kao završen.</p>
 
-            {!simple && <RecipeJournal recipeId={recipe.id} />}
+            {!simple && !locked && journal?.(recipe.id)}
 
             {planning && <DayPicker title="U jelovnik za…" onPick={(day) => void plan(day)} onClose={closePlanning} />}
 

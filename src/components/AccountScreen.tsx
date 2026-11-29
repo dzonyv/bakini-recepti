@@ -3,6 +3,7 @@ import { useState } from "react"
 
 import { applyTextSize, readTextSize, type TextSize } from "../lib/textSize"
 import { initials } from "./AccountMenu"
+import signOut from "../lib/signOut"
 import Icon from "./Icon"
 
 const SIZES: {
@@ -130,7 +131,7 @@ export default function AccountScreen({
         <p className="muted">Važi na ovom uređaju.</p>
       </fieldset>
 
-      <button type="button" className="sign-out" onClick={() => void clerk.signOut()}>
+      <button type="button" className="sign-out" onClick={() => void signOut(clerk)}>
         <Icon name="arrowLeft" size={22} />
         Odjavi se
       </button>

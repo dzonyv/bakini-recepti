@@ -202,6 +202,19 @@ export const HELP_TOPICS: HelpTopic[] = [
     keywords: "ikonica instaliraj aplikacija telefon prečica",
   },
   {
+    id: "bez-interneta",
+    icon: "offline",
+    title: "Bez interneta u kuhinji",
+    steps: [
+      "Dok ste na internetu, otvorite recepte koje ćete kuvati. Telefon pamti poslednjih 30 otvorenih recepata, najduže 30 dana.",
+      "Kada nema signala, aplikacija se i dalje otvori i piše „Niste povezani na internet”. Pod „Sačuvani recepti” su recepti koje ste otvorili.",
+      "Recept možete da čitate, menjate broj porcija, štiklirate sastojke, „Kuvaj korak po korak” i tajmeri rade.",
+      "Omiljeni, jelovnik, spisak za kupovinu, izmene i dodavanje recepta rade kada se veza vrati. Tada dodirnite „Osveži”.",
+      "„Odjavi se” briše sačuvane recepte sa telefona, pa ih sledeća osoba na istom telefonu ne vidi.",
+    ],
+    keywords: "internet signal mreža offline bez veze kuhinja sačuvani wifi",
+  },
+  {
     id: "nova-verzija",
     icon: "refresh",
     title: "Nova verzija aplikacije",
