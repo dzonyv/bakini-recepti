@@ -105,7 +105,7 @@ fotografije, jednostavan prikaz i uputstvo. Preostale faze su na kraju dokumenta
   mora da pomene sastojak iz kataloga, i tekst se upisuje u polje „Tekst recepta”. Član ispravi
   pogrešno pročitane reči, pa „Napravi predlog” ide istim putem i istim proverama kao diktat.
   Fotografija se ne čuva; čitanje troši jednu AI kvotu, a predlog još jednu.
-- Ekran je u hash delu adrese (`#/`, `#/omiljeni`, `#/ostava`, `#/spisak`, `#/jelovnik`, `#/novi-recept`, `#/admin`, `#/pretraga`, `#/recept/<id>`,
+- Ekran je u hash delu adrese (`#/`, `#/omiljeni`, `#/ostava`, `#/spisak`, `#/jelovnik`, `#/novi-recept`, `#/admin`, `#/pretraga`, `#/kuvar`, `#/recept/<id>`,
   `#/recept/<id>/izmena`; `src/lib/route.ts`), pa refresh i linkovi otvaraju isti ekran bez
   podešavanja servera. Clerk-ova forma za prijavu koristi isti hash za svoje korake, zato se
   traženi ekran pamti pre prijave i otvara posle nje. Nepoznat hash i recept koji ne postoji
@@ -124,6 +124,19 @@ fotografije, jednostavan prikaz i uputstvo. Preostale faze su na kraju dokumenta
   iste upite i mutacije kao običan prikaz, pa server za njega ne zna. Količina se upisuje u
   jednom redu („500 g”, „1/2 kašike”, „po ukusu”) i deli na količinu, jedinicu i napomenu
   (`src/lib/amount.ts`).
+- Porodični kuvar (`#/kuvar`, `src/components/Cookbook.tsx`, `CookbookBooklet.tsx`,
+  `src/lib/cookbook.ts`): član bira recepte (omiljeni, svoji preko `recipes.list` sa
+  `mineOnly`, svi, kategorija, pretraga), a aplikacija slaže knjižicu sa naslovnom stranom,
+  sadržajem po kategorijama i po jednim receptom na strani. Štampa i PDF idu preko browser-a
+  (`window.print()` i `@media print` u `src/index.css`, A4), bez PDF biblioteke: paket ne raste,
+  lokalni fontovi Nunito i Lora daju č, ć, š, ž, đ, a tekst u PDF-u se može pretraživati.
+  Brojevi strana se zato ne ispisuju; recepti su numerisani redom u knjižici. `recipes.cookbook`
+  (počinje sa `requireUser`) vraća najviše 60 recepata (`convex/lib/cookbook.ts`, ista granica i
+  u izboru), odbija prazan izbor i duplikate, a obrisane recepte preskače. Pre štampe browser
+  čeka da se fotografije učitaju (najviše 10 s); fotografija koja se ne učita, ili sve uz
+  „Sa fotografijama” isključeno, izostaje bez praznog okvira. Izbor, naslov i posveta pamte se u
+  `sessionStorage` kartice. Jednostavan prikaz pravi knjižicu od omiljenih
+  („Odštampaj omiljene kao knjižicu” na „Moji omiljeni”), bez biranja.
 
 ## Postavljanje (jednom, lokalno)
 

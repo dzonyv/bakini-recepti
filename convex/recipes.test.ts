@@ -179,3 +179,96 @@ describe("recipes", () => {
     expect(await errorCode(pending.withIdentity(member).query(api.categories.list, {}))).toBe("ACCOUNT_PENDING")
   })
 })
+
+describe("family cookbook", () => {
+  const other = { tokenIdentifier: "clerk|other", email: "drugi@example.test", name: "Drugi član" }
+
+  /** The seeded family, the member and a second active member who owns one recipe. */
+  async function withTwoMembers(status: "ACTIVE" | "PENDING" = "ACTIVE") {
+    const t = await seededWithMember(status)
+    const ids = await t.run(async (ctx) => {
+      const otherId = await ctx.db.insert("users", {
+        tokenIdentifier: other.tokenIdentifier,
+        email: other.email,
+        displayName: other.name,
+        role: "USER",
+        status: "ACTIVE",
+      })
+      const recipes = await ctx.db.query("recipes").collect()
+      const byTitle = (title: string) => recipes.find((recipe) => recipe.title === title)!._id
+      await ctx.db.patch(byTitle("Pita sa jabukama i cimetom"), { ownerId: otherId })
+      return {
+        prebranac: byTitle("Prebranac iz rerne"),
+        pita: byTitle("Pita sa jabukama i cimetom"),
+        paprike: byTitle("Punjene paprike u paradajz sosu"),
+      }
+    })
+    return { t, ids }
+  }
+
+  it("returns the chosen recipes with category, author, ingredients, steps and photo", async () => {
+    const { t, ids } = await withTwoMembers()
+
+    const book = await t.withIdentity(member).query(api.recipes.cookbook, { ids: [ids.pita, ids.prebranac] })
+
+    expect(book.map((recipe) => recipe.title)).toEqual(["Pita sa jabukama i cimetom", "Prebranac iz rerne"])
+    // Another member's recipe belongs to the shared family collection and prints too.
+    expect(book[0]).toMatchObject({
+      ownerName: other.name,
+      category: { name: "Deserti" },
+      imageUrl: "demo-images/pita-sa-jabukama.jpg",
+      servings: 8,
+    })
+    expect(book[1].ingredients[0]).toEqual({ position: 1, name: "Pasulj", quantity: 500, unit: "g", note: null })
+    expect(book[1].steps).toHaveLength(4)
+    expect(typeof book[1].category?.displayOrder).toBe("number")
+  })
+
+  it("skips deleted recipes and ids that are not recipes", async () => {
+    const { t, ids } = await withTwoMembers()
+    await t.run(async (ctx) => ctx.db.delete(ids.paprike))
+
+    const book = await t
+      .withIdentity(member)
+      .query(api.recipes.cookbook, { ids: [ids.paprike, "nije-recept", ids.prebranac] })
+
+    expect(book.map((recipe) => recipe.id)).toEqual([ids.prebranac])
+  })
+
+  it("rejects an empty, too large or repeated selection", async () => {
+    const { t, ids } = await withTwoMembers()
+    const me = t.withIdentity(member)
+
+    expect(await errorCode(me.query(api.recipes.cookbook, { ids: [] }))).toBe("VALIDATION_FAILED")
+    expect(
+      await errorCode(me.query(api.recipes.cookbook, { ids: Array.from({ length: 61 }, (_, index) => `r${index}`) })),
+    ).toBe("VALIDATION_FAILED")
+    expect(await errorCode(me.query(api.recipes.cookbook, { ids: [ids.pita, ids.pita] }))).toBe("VALIDATION_FAILED")
+    // Sixty different ids are allowed; the unknown ones are skipped.
+    const sixty = [ids.pita, ...Array.from({ length: 59 }, (_, index) => `r${index}`)]
+    expect(await me.query(api.recipes.cookbook, { ids: sixty })).toHaveLength(1)
+  })
+
+  it("is closed to anonymous, unknown and pending accounts", async () => {
+    const { t, ids } = await withTwoMembers("PENDING")
+    const args = { ids: [ids.prebranac] }
+
+    expect(await errorCode(t.query(api.recipes.cookbook, args))).toBe("UNAUTHENTICATED")
+    expect(
+      await errorCode(t.withIdentity({ tokenIdentifier: "clerk|stranger" }).query(api.recipes.cookbook, args)),
+    ).toBe("NOT_REGISTERED")
+    expect(await errorCode(t.withIdentity(member).query(api.recipes.cookbook, args))).toBe("ACCOUNT_PENDING")
+    // The active second member still gets the recipe.
+    expect(await t.withIdentity(other).query(api.recipes.cookbook, args)).toHaveLength(1)
+  })
+
+  it('lists only the caller\'s own recipes for "Moji recepti"', async () => {
+    const { t, ids } = await withTwoMembers()
+
+    expect((await t.withIdentity(member).query(api.recipes.list, { mineOnly: true })).items).toEqual([])
+    expect((await t.withIdentity(other).query(api.recipes.list, { mineOnly: true })).items.map((r) => r.id)).toEqual([
+      ids.pita,
+    ])
+    expect(await errorCode(t.query(api.recipes.list, { mineOnly: true }))).toBe("UNAUTHENTICATED")
+  })
+})

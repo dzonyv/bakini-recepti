@@ -17,6 +17,8 @@ const AccountScreen = lazy(() => import("../AccountScreen"))
 
 const Help = lazy(() => import("../Help"))
 
+const Cookbook = lazy(() => import("../Cookbook"))
+
 type Navigate = (screen: Screen, options?: { replace?: boolean; force?: boolean }) => void
 
 /** Where "Nazad" leads; undefined on the start screen. */
@@ -28,6 +30,8 @@ function parentOf(screen: Screen, recipeFrom: Screen): Screen | undefined {
       return { kind: "categories" }
     case "help":
       return { kind: "account" }
+    case "cookbook":
+      return { kind: "favorites" }
     case "detail":
       return recipeFrom
     default:
@@ -130,7 +134,12 @@ export default function SimpleApp({
                 <SimpleCategories onPick={(slug) => navigate({ kind: "category", slug })} />
               )}
               {(screen.kind === "favorites" || screen.kind === "search" || screen.kind === "category") && (
-                <SimpleRecipeList key={screenHash(screen)} mode={screen} onOpen={open} />
+                <SimpleRecipeList
+                  key={screenHash(screen)}
+                  mode={screen}
+                  onOpen={open}
+                  onCookbook={() => navigate({ kind: "cookbook" })}
+                />
               )}
               {screen.kind === "detail" && (
                 <RecipeDetail
@@ -157,6 +166,7 @@ export default function SimpleApp({
                   pending={pending}
                   onAdmin={() => navigate({ kind: "admin" })}
                   onHelp={() => navigate({ kind: "help" })}
+                  onCookbook={() => navigate({ kind: "cookbook" })}
                   simple
                   onSimpleChange={onSimpleChange}
                 />
@@ -164,6 +174,7 @@ export default function SimpleApp({
               {screen.kind === "help" && (
                 <Help isAdmin={isAdmin} initialTopic={helpTopic} onShow={(next) => navigate(next)} />
               )}
+              {screen.kind === "cookbook" && <Cookbook simple name={name} />}
               {screen.kind === "notFound" && <NotFound onHome={() => navigate({ kind: "list" })} />}
               {(screen.kind === "edit" ||
                 screen.kind === "admin" ||

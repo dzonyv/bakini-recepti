@@ -7,6 +7,10 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ## [Unreleased]
 
+### Added
+
+- „Porodični kuvar”: član izabere recepte (iz omiljenih, svojih, svih ili jedne kategorije, najviše 60), a aplikacija od njih složi knjižicu za štampu ili PDF. Prva strana ima naslov (predlog je „Kuvar porodice” i prezime člana), posvetu po želji, broj recepata i mesec; zatim ide sadržaj po kategorijama, a svaki recept je na svojoj strani sa fotografijom, sastojcima i koracima. „Štampaj ili sačuvaj PDF” sačeka da se fotografije učitaju, a fotografije se mogu i isključiti. Ulaz je dugme „Napravi kuvar” na listi recepata i u omiljenima, i „Porodični kuvar” u meniju „Nalog”. U jednostavnom prikazu „Odštampaj omiljene kao knjižicu” na ekranu „Moji omiljeni” odmah pravi knjižicu od omiljenih.
+
 ### Changed
 
 - Jednostavan prikaz: „Nalog i pomoć” na početnom ekranu više nije podvučen link nego kartica sa ikonicom u krugu, kratkim objašnjenjem („Ime, veličina slova, prikaz i uputstvo”) i strelicom. Prečica „Običan prikaz” sa početnog ekrana je uklonjena: prikaz se menja samo prekidačem „Jednostavan prikaz” u „Nalog”, pa se iz njega ne izlazi slučajno. Footer se završava uz donju ivicu ekrana, bez praznog prostora ispod, a ime autora se ne prelama u dva reda.

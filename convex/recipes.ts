@@ -3,6 +3,7 @@ import { v } from "convex/values"
 import type { Doc, Id } from "./_generated/dataModel"
 import { mutation, query, type QueryCtx } from "./_generated/server"
 import { fail, requireUser } from "./lib/access"
+import { MAX_COOKBOOK_RECIPES } from "./lib/cookbook"
 import { normalize } from "./lib/normalize"
 import { recipeImageUrl } from "./lib/recipeImage"
 import { cleanRecipeInput, recipeInput } from "./lib/recipeInput"
@@ -73,6 +74,8 @@ export const list = query({
     minPrepTime: v.optional(v.number()),
     maxPrepTime: v.optional(v.number()),
     favoritesOnly: v.optional(v.boolean()),
+    /** Only recipes the caller added ("Moji recepti" in the cookbook picker). */
+    mineOnly: v.optional(v.boolean()),
     sort: v.optional(sortOrder),
     limit: v.optional(v.number()),
     /** Results to skip: "Učitaj još" asks for the next page of `limit` results. */
@@ -133,6 +136,7 @@ export const list = query({
       (minPrepTime === undefined || recipe.prepTimeMinutes >= minPrepTime) &&
       (maxPrepTime === undefined || recipe.prepTimeMinutes <= maxPrepTime) &&
       (!args.favoritesOnly || favorites.has(recipe._id)) &&
+      (!args.mineOnly || recipe.ownerId === user._id) &&
       (!text ||
         normalize(recipe.title).includes(text) ||
         normalize(categories.get(recipe.categoryId)?.name ?? "").includes(text) ||
@@ -228,6 +232,64 @@ export const get = query({
       ingredients,
       steps: recipe.steps.map((instruction, index) => ({ position: index + 1, instruction })),
     }
+  },
+})
+
+/**
+ * Everything the printed family cookbook needs for the chosen recipes, at most
+ * MAX_COOKBOOK_RECIPES of them. Every active member may read the whole family collection, so
+ * any recipe id is allowed; ids of deleted recipes are skipped, so an old selection still
+ * prints. The browser orders the recipes into chapters by category.
+ */
+export const cookbook = query({
+  args: { ids: v.array(v.string()) },
+  handler: async (ctx, args) => {
+    await requireUser(ctx)
+    if (args.ids.length === 0) fail("VALIDATION_FAILED", "Izaberite bar jedan recept.")
+    if (args.ids.length > MAX_COOKBOOK_RECIPES)
+      fail("VALIDATION_FAILED", `Kuvar može imati najviše ${MAX_COOKBOOK_RECIPES} recepata.`)
+    if (new Set(args.ids).size !== args.ids.length) fail("VALIDATION_FAILED", "Recept je izabran dva puta.")
+
+    const categories = new Map<Id<"categories">, Doc<"categories"> | null>()
+    const owners = new Map<Id<"users">, string | null>()
+    const ingredientNames = new Map<Id<"ingredients">, string>()
+    const recipes = []
+    for (const raw of args.ids) {
+      const id = ctx.db.normalizeId("recipes", raw)
+      const recipe = id && (await ctx.db.get(id))
+      if (!recipe) continue
+
+      if (!categories.has(recipe.categoryId)) categories.set(recipe.categoryId, await ctx.db.get(recipe.categoryId))
+      if (!owners.has(recipe.ownerId))
+        owners.set(recipe.ownerId, (await ctx.db.get(recipe.ownerId))?.displayName ?? null)
+      const ingredients = []
+      for (const [index, line] of recipe.ingredients.entries()) {
+        if (!ingredientNames.has(line.ingredientId))
+          ingredientNames.set(line.ingredientId, (await ctx.db.get(line.ingredientId))?.name ?? "Nepoznat sastojak")
+        ingredients.push({
+          position: index + 1,
+          name: ingredientNames.get(line.ingredientId)!,
+          quantity: line.quantity,
+          unit: line.unit,
+          note: line.note,
+        })
+      }
+      const category = categories.get(recipe.categoryId)
+      recipes.push({
+        id: recipe._id,
+        title: recipe.title,
+        category: category ? { name: category.name, displayOrder: category.displayOrder } : null,
+        ownerName: owners.get(recipe.ownerId) ?? null,
+        description: recipe.description,
+        prepTimeMinutes: recipe.prepTimeMinutes,
+        servings: recipe.servings,
+        difficulty: recipe.difficulty,
+        imageUrl: await recipeImageUrl(ctx, recipe),
+        ingredients,
+        steps: recipe.steps,
+      })
+    }
+    return recipes
   },
 })
 

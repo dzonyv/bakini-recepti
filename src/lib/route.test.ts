@@ -16,6 +16,7 @@ describe("route", () => {
       { kind: "menu" },
       { kind: "account" },
       { kind: "help" },
+      { kind: "cookbook" },
       { kind: "categories" },
       { kind: "category", slug: "glavno-jelo" },
       { kind: "search" },

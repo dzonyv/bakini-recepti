@@ -2255,3 +2255,217 @@ describe("Serbian Latin localization", () => {
     expect(srLatin.signIn?.start?.title).toBe(toLatin(String(srRS.signIn?.start?.title)))
   })
 })
+
+describe("family cookbook", () => {
+  const book = (id: string, title: string, category: string, displayOrder: number, extra = {}) => ({
+    id,
+    title,
+    category: { name: category, displayOrder },
+    ownerName: "Baka",
+    description: null,
+    prepTimeMinutes: 60,
+    servings: 4,
+    difficulty: "EASY",
+    imageUrl: null,
+    ingredients: [{ position: 1, name: "Pasulj", quantity: 0.5, unit: "kg", note: "beli" }],
+    steps: ["Skuvati pasulj.", "Zapeći u rerni."],
+    ...extra,
+  })
+
+  const pita = {
+    ...summary,
+    id: "r2",
+    title: "Pita sa jabukama",
+    category: { id: "c2", name: "Deserti", slug: "deserti" },
+  }
+
+  beforeEach(() => {
+    results["users:me"] = { displayName: "Ime Prezime", email: "n@example.test", status: "ACTIVE", role: "USER" }
+    results["recipes:list"] = { items: [summary, pita], hasMore: false }
+    results["recipes:cookbook"] = [
+      book("r2", "Pita sa jabukama", "Deserti", 5),
+      book("r1", "Prebranac iz rerne", "Glavno jelo", 2, { description: "Zapečeni pasulj." }),
+      book("r3", "Đuveč", "Glavno jelo", 2, { ownerName: null }),
+    ]
+  })
+
+  it("opens from the recipe list and the account menu", async () => {
+    const user = userEvent.setup()
+    render(<SignedInApp />)
+
+    await user.click(screen.getByRole("button", { name: "Napravi kuvar" }))
+    expect(window.location.hash).toBe("#/kuvar")
+    expect(await screen.findByRole("heading", { name: "Porodični kuvar" })).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Recepti" }))
+    await user.click(screen.getByRole("button", { name: "Moj nalog: Ime Prezime" }))
+    await user.click(screen.getByRole("menuitem", { name: "Porodični kuvar" }))
+    expect(window.location.hash).toBe("#/kuvar")
+  })
+
+  it("picks recipes from favorites, own recipes or all, within the limit", async () => {
+    const user = userEvent.setup()
+    window.history.replaceState(null, "", "/#/kuvar")
+    render(<SignedInApp />)
+
+    // Favorites come first, sorted by title.
+    await screen.findByRole("checkbox", { name: /Prebranac iz rerne/ })
+    expect(queryArgs["recipes:list"]).toMatchObject({ favoritesOnly: true, sort: "title" })
+    expect(screen.getByRole("button", { name: /Napravi knjižicu/ })).toBeDisabled()
+
+    await user.click(screen.getByRole("button", { name: "Moji recepti" }))
+    expect(queryArgs["recipes:list"]).toMatchObject({ mineOnly: true })
+    expect(queryArgs["recipes:list"]).not.toHaveProperty("favoritesOnly", true)
+    await user.click(screen.getByRole("button", { name: "Svi recepti" }))
+    await user.click(screen.getByRole("button", { name: "Glavno jelo" }))
+    expect(queryArgs["recipes:list"]).toMatchObject({ categorySlug: "glavno-jelo" })
+
+    await user.click(screen.getByRole("checkbox", { name: /Pita sa jabukama/ }))
+    expect(screen.getByText(/Izabrano: 1 recept/)).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Označi sve prikazane" }))
+    expect(screen.getByText(/Izabrano: 2 recepta/)).toBeInTheDocument()
+    expect(screen.getByRole("checkbox", { name: /Prebranac iz rerne/ })).toBeChecked()
+
+    await user.click(screen.getByRole("button", { name: "Poništi izbor" }))
+    expect(screen.getByText("Još niste izabrali recept.", { exact: false })).toBeInTheDocument()
+  })
+
+  it("stops adding recipes at sixty", async () => {
+    const user = userEvent.setup()
+    sessionStorage.setItem(
+      "bakini-recepti:cookbook",
+      JSON.stringify({ ids: Array.from({ length: 60 }, (_, index) => `x${index}`), dedication: "", photos: true }),
+    )
+    window.history.replaceState(null, "", "/#/kuvar")
+    render(<SignedInApp />)
+
+    const box = await screen.findByRole("checkbox", { name: /Prebranac iz rerne/ })
+    expect(box).toBeDisabled()
+    expect(screen.getByText(/Izabrano: 60 recepata \(najviše\)/)).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Označi sve prikazane" })).toBeDisabled()
+    await user.click(screen.getByRole("button", { name: /Napravi knjižicu/ }))
+    expect(queryArgs["recipes:cookbook"]).toEqual({ ids: expect.arrayContaining(["x0", "x59"]) })
+  })
+
+  it("builds the booklet: cover, contents by category and one page per recipe in order", async () => {
+    const user = userEvent.setup()
+    const print = vi.fn()
+    vi.stubGlobal("print", print)
+    window.history.replaceState(null, "", "/#/kuvar")
+    render(<SignedInApp />)
+
+    await user.click(await screen.findByRole("checkbox", { name: /Prebranac iz rerne/ }))
+    await user.click(screen.getByRole("checkbox", { name: /Pita sa jabukama/ }))
+    await user.click(screen.getByRole("button", { name: /Napravi knjižicu/ }))
+    expect(queryArgs["recipes:cookbook"]).toEqual({ ids: ["r1", "r2"] })
+
+    const cover = screen.getByRole("region", { name: "Naslovna strana" })
+    expect(within(cover).getByRole("heading", { name: "Kuvar porodice Prezime" })).toBeInTheDocument()
+    expect(within(cover).getByText("3 recepta")).toBeInTheDocument()
+
+    const toc = screen.getByRole("region", { name: "Sadržaj" })
+    expect(
+      within(toc)
+        .getAllByRole("heading", { level: 3 })
+        .map((heading) => heading.textContent),
+    ).toEqual(["Glavno jelo", "Deserti"])
+    expect(
+      within(toc)
+        .getAllByRole("listitem")
+        .map((item) => item.textContent),
+    ).toEqual(["1Đuveč", "2Prebranac iz rerneBaka", "3Pita sa jabukamaBaka"])
+
+    const pages = screen.getAllByRole("article")
+    expect(pages.map((page) => page.getAttribute("aria-label"))).toEqual([
+      "1. Đuveč",
+      "2. Prebranac iz rerne",
+      "3. Pita sa jabukama",
+    ])
+    expect(within(pages[1]).getByText("Recept: Baka")).toBeInTheDocument()
+    expect(within(pages[1]).getByText("Zapečeni pasulj.")).toBeInTheDocument()
+    expect(within(pages[1]).getByText("0,5 kg")).toBeInTheDocument()
+    expect(within(pages[1]).getByText(/Pasulj — beli/)).toBeInTheDocument()
+    expect(within(pages[1]).getAllByRole("listitem").at(-1)).toHaveTextContent("Zapeći u rerni.")
+    // A recipe without a photo has no image at all.
+    expect(within(pages[1]).queryByRole("img")).not.toBeInTheDocument()
+
+    await user.clear(screen.getByLabelText("Naslov na prvoj strani"))
+    await user.type(screen.getByLabelText("Naslov na prvoj strani"), "Naš kuvar")
+    await user.type(screen.getByLabelText(/Posveta/), "Za unuke, za praznike")
+    expect(within(cover).getByRole("heading", { name: "Naš kuvar" })).toBeInTheDocument()
+    expect(within(cover).getByText("Za unuke, za praznike")).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Štampaj ili sačuvaj PDF" }))
+    await waitForPrint(print)
+
+    await user.click(screen.getByRole("button", { name: "Promeni izbor" }))
+    expect(screen.getByRole("checkbox", { name: /Pita sa jabukama/ })).toBeChecked()
+  })
+
+  it("leaves photos out when asked and when one fails to load", async () => {
+    const user = userEvent.setup()
+    results["recipes:cookbook"] = [
+      book("r1", "Prebranac iz rerne", "Glavno jelo", 2, { imageUrl: "https://slike.example/prebranac.jpg" }),
+      book("r2", "Pita sa jabukama", "Deserti", 5, { imageUrl: "https://slike.example/pita.jpg" }),
+    ]
+    sessionStorage.setItem(
+      "bakini-recepti:cookbook",
+      JSON.stringify({ ids: ["r1", "r2"], dedication: "", photos: true }),
+    )
+    window.history.replaceState(null, "", "/#/kuvar")
+    render(<SignedInApp />)
+    await user.click(await screen.findByRole("button", { name: /Napravi knjižicu/ }))
+
+    const photos = () => document.querySelectorAll(".booklet-photo")
+    expect(photos()).toHaveLength(2)
+    fireEvent.error(photos()[0])
+    expect(photos()).toHaveLength(1)
+
+    await user.click(screen.getByRole("checkbox", { name: "Sa fotografijama" }))
+    expect(photos()).toHaveLength(0)
+  })
+
+  it("prints the favorites from simple mode in one step", async () => {
+    const user = userEvent.setup()
+    const print = vi.fn()
+    vi.stubGlobal("print", print)
+    localStorage.setItem("bakini-recepti:simple-mode", "on")
+    results["recipes:list"] = { items: [summary, pita], hasMore: false }
+    window.history.replaceState(null, "", "/#/omiljeni")
+    render(<SignedInApp />)
+
+    await user.click(await screen.findByRole("button", { name: "Odštampaj omiljene kao knjižicu" }))
+    expect(await screen.findByRole("heading", { name: "Kuvar od omiljenih" })).toBeInTheDocument()
+    expect(queryArgs["recipes:list"]).toEqual({ favoritesOnly: true, limit: 60 })
+    expect(queryArgs["recipes:cookbook"]).toEqual({ ids: ["r1", "r2"] })
+    // No picking in simple mode.
+    expect(screen.queryByRole("button", { name: "Promeni izbor" })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Štampaj ili sačuvaj PDF" }))
+    await waitForPrint(print)
+
+    // "Nazad" leads back to the favorites.
+    await user.click(screen.getByRole("button", { name: "Nazad" }))
+    expect(window.location.hash).toBe("#/omiljeni")
+    delete document.documentElement.dataset.textSize
+  })
+
+  it("explains an empty favorites cookbook in simple mode", async () => {
+    localStorage.setItem("bakini-recepti:simple-mode", "on")
+    results["recipes:list"] = { items: [], hasMore: false }
+    window.history.replaceState(null, "", "/#/kuvar")
+    render(<SignedInApp />)
+
+    expect(await screen.findByRole("heading", { name: "Još nema omiljenih" })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Štampaj ili sačuvaj PDF" })).not.toBeInTheDocument()
+    expect(queryArgs["recipes:cookbook"]).toBe("skip")
+    delete document.documentElement.dataset.textSize
+  })
+})
+
+async function waitForPrint(print: ReturnType<typeof vi.fn>) {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  })
+  expect(print).toHaveBeenCalledTimes(1)
+}

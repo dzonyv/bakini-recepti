@@ -29,6 +29,7 @@ export default function AccountMenu({
   onAdmin,
   onAccount,
   onHelp,
+  onCookbook,
 }: {
   name: string
 
@@ -44,6 +45,9 @@ export default function AccountMenu({
   onAccount: () => void
 
   onHelp: () => void
+
+  /** Opens "Porodični kuvar", the printable booklet of chosen recipes. */
+  onCookbook: () => void
 }) {
   const clerk = useClerk()
 
@@ -129,6 +133,17 @@ export default function AccountMenu({
           >
             <Icon name="help" size={22} />
             Pomoć i uputstvo
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false)
+              onCookbook()
+            }}
+          >
+            <Icon name="printer" size={22} />
+            Porodični kuvar
           </button>
           {isAdmin && (
             <button
