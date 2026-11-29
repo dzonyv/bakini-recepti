@@ -515,18 +515,77 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
   .suggestion-list { grid-template-columns: 1fr; }
 }
 
-/* Sign-in, pending account: intro and Clerk's form in the app's style. */
-.auth-shell { max-width: 480px; padding: 48px 16px; }
-.auth-content { display: grid; gap: 18px; justify-items: center; }
-.auth-content > .brand { font-size: 28px; }
-.auth-intro { text-align: center; }
-.auth-intro h1 { margin: 0 0 6px; font-size: 30px; }
-.auth-intro p { margin: 0; font-size: 18px; color: #5f5750; }
-.auth-content .notice, .auth-content .panel, .auth-content .sign-out { width: 100%; }
-.auth-status { text-align: center; color: #9a4527; padding: 24px; border-radius: 22px; }
-.auth-status h1 { color: #2b2622; margin: 8px 0; font-size: 26px; }
-.auth-status p { color: #2b2622; font-size: 18px; }
-.auth-status .muted { font-size: 16px; color: #5f5750; }
+/* Sign-in, pending account: an index card from grandma's recipe box. Clerk's form is the front
+   card; its stable cl- classes are styled here, under .index-card-stack so the account dialog
+   keeps its own look. */
+.auth-shell { max-width: 480px; padding: 40px 16px; }
+.auth-content { display: grid; gap: 28px; }
+.auth-intro { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.auth-intro .brand { font-size: 28px; }
+.auth-lead { margin: 4px 0 0; font-family: 'Lora Variable', Georgia, serif; font-size: 20px; color: #2b2622; }
+.auth-sub { margin: 0; max-width: 34ch; font-size: 18px; line-height: 1.5; color: #5f5750; }
+.recipe-box { display: none; }
+.auth-main { display: grid; gap: 18px; }
+.auth-content .notice, .auth-content .sign-out { width: 100%; }
+
+.index-card-stack { position: relative; isolation: isolate; width: 100%; margin-top: 22px; }
+/* Two cards behind the front one: the box holds more than this card. */
+.index-card-stack::before, .index-card-stack::after { content: ""; position: absolute; inset: 0 10px; z-index: -1; background: #fbf3e8; border: 1px solid #dcc6ad; border-radius: 6px; transform: rotate(-2.2deg); transform-origin: 30% 100%; }
+.index-card-stack::after { background: #fffaf2; transform: rotate(1.6deg); transform-origin: 70% 100%; }
+.index-tab { position: absolute; top: -34px; left: 18px; padding: 5px 18px 6px; background: #f3e3d3; border: 1px solid #d9c2a8; border-bottom: 0; border-radius: 10px 10px 0 0; font-weight: 800; font-size: 16px; color: #7a3a20; }
+
+/* The card itself: ruled paper, a red line under the title, square-ish corners. */
+.index-card, .index-card-stack .cl-cardBox { width: 100%; max-width: none; border: 1px solid #d9c2a8; border-radius: 6px; background: #fffefa; box-shadow: 0 1px 2px rgba(60, 40, 20, .08), 0 14px 32px rgba(60, 40, 20, .1); }
+.index-card, .index-card-stack .cl-card { background-color: #fffefa; background-image: repeating-linear-gradient(transparent 0 35px, #e2ebf1 35px 36px); }
+.index-card-stack .cl-rootBox { width: 100%; }
+.index-card-stack .cl-card { border: 0; border-radius: 0; box-shadow: none; padding: 28px 24px 30px; gap: 26px; }
+.index-card-stack .cl-header { text-align: left; align-items: stretch; }
+.index-card-stack .cl-headerTitle { font-family: 'Lora Variable', Georgia, serif; font-size: 28px; font-weight: 700; color: #2b2622; padding-bottom: 8px; border-bottom: 2px solid #d9887a; text-align: left; }
+.index-card-stack .cl-headerSubtitle { font-size: 18px; color: #4f4741; text-align: left; margin-top: 8px; }
+.index-card-stack .cl-formFieldLabel { font-size: 18px; font-weight: 800; color: #2b2622; }
+.index-card-stack .cl-formFieldInput { min-height: 56px; font-size: 18px; background: #fff; border: 2px solid #8a7b6c; box-shadow: none; }
+.index-card-stack .cl-formFieldInput:focus { border-color: #3f6e67; box-shadow: 0 0 0 3px rgba(63, 110, 103, .3); }
+.index-card-stack .cl-formButtonPrimary { min-height: 58px; font-size: 19px; font-weight: 800; }
+.index-card-stack .cl-socialButtonsBlockButton { min-height: 56px; background: #fff; border: 2px solid #8a7b6c; box-shadow: none; }
+.index-card-stack .cl-socialButtonsBlockButtonText { font-size: 18px; font-weight: 700; color: #2b2622; }
+.index-card-stack .cl-dividerText { font-size: 16px; color: #5f5750; }
+.index-card-stack .cl-dividerLine { background: #cdbba6; }
+.index-card-stack .cl-footer { background: #f6ece0; border-top: 1px dashed #d9c2a8; }
+.index-card-stack .cl-footerActionText { font-size: 17px; color: #4f4741; }
+.index-card-stack .cl-footerActionLink { font-size: 17px; font-weight: 800; color: #9a3b1f; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Pending account: the same card, with the member's name as its title. */
+.index-card { padding: 26px 24px 18px; }
+.auth-status h1 { margin: 0 0 14px; padding-bottom: 8px; border-bottom: 2px solid #d9887a; font-size: 28px; font-weight: 700; color: #2b2622; }
+.auth-status p { margin: 0 0 14px; font-size: 19px; line-height: 36px; color: #2b2622; }
+.auth-status .muted { display: flex; gap: 10px; align-items: flex-start; font-size: 17px; line-height: 1.6; color: #4f4741; }
+.auth-status .muted svg { flex: none; margin-top: 3px; color: #3f6e67; }
+
+/* Wide screens: the kitchen table. Welcome and the recipe box on the left, the card on the right. */
+@media (min-width: 960px) {
+  .auth-welcome { max-width: 1080px; padding: 72px 40px 40px; }
+  .auth-welcome .auth-content { grid-template-columns: minmax(0, 1fr) 460px; gap: 80px; align-items: center; }
+  .auth-welcome .auth-intro { justify-items: start; text-align: left; gap: 14px; }
+  .auth-welcome .auth-intro .brand { font-size: 26px; }
+  .auth-welcome .auth-lead { margin-top: 18px; font-size: 46px; line-height: 1.12; font-weight: 600; letter-spacing: -.01em; max-width: 15ch; text-wrap: balance; }
+  .auth-welcome .auth-sub { font-size: 20px; }
+  .recipe-box { display: block; position: relative; width: 400px; height: 190px; margin-top: 36px; }
+  .recipe-box-card { position: absolute; bottom: 62px; width: 168px; height: 118px; padding: 10px 16px; background: #fffefa repeating-linear-gradient(transparent 0 25px, #e2ebf1 25px 26px); border: 1px solid #d9c2a8; border-radius: 5px; font-family: 'Lora Variable', Georgia, serif; font-style: italic; font-size: 19px; color: #5f4a3a; box-shadow: 0 1px 2px rgba(60, 40, 20, .08); }
+  .recipe-box-card:nth-child(1) { left: 14px; transform: rotate(-6deg); }
+  .recipe-box-card:nth-child(2) { left: 116px; bottom: 76px; transform: rotate(-1deg); }
+  .recipe-box-card:nth-child(3) { left: 218px; transform: rotate(5deg); }
+  .recipe-box-front { position: absolute; left: 0; right: 0; bottom: 0; height: 104px; background: #5b8c85; border-radius: 8px 8px 14px 14px; box-shadow: inset 0 3px 0 rgba(255, 255, 255, .18); }
+  .recipe-box-front::after { content: ""; position: absolute; top: 26px; left: 50%; width: 68px; height: 14px; margin-left: -34px; border-radius: 7px; background: #3f6e67; }
+}
+
+/* One moment on arrival: the cards behind settle into place. */
+@media (prefers-reduced-motion: no-preference) {
+  .index-card-stack::before { animation: card-settle-left .5s ease-out both; }
+  .index-card-stack::after { animation: card-settle-right .5s ease-out both; }
+}
+@keyframes card-settle-left { from { transform: rotate(0); } to { transform: rotate(-2.2deg); } }
+@keyframes card-settle-right { from { transform: rotate(0); } to { transform: rotate(1.6deg); } }
+
 .clerk-card { box-shadow: 0 6px 24px rgba(43, 38, 34, .1); border: 1px solid #eadfd2; }
 .clerk-title { font-family: 'Lora Variable', Georgia, serif; }
 .clerk-input { min-height: 52px; font-size: 17px; }
