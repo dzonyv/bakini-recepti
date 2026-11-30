@@ -7,6 +7,10 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ## [Unreleased]
 
+### Added
+
+- Recepti i bez interneta: aplikacija se otvara i kada u kuhinji nema signala i prikazuje recepte koje je član ranije otvorio na tom telefonu (poslednjih 30, najduže 30 dana), sa fotografijama. Bez veze rade čitanje, broj porcija, štikliranje, „Kuvaj korak po korak” i tajmeri; omiljeni, jelovnik, spisak, izmene, dodavanje recepta i AI čekaju vezu, a obaveštenje „Niste povezani na internet” to objašnjava. „Odjavi se” briše sačuvane recepte i fotografije sa uređaja. Uputstvo je u „Pomoć” → „Bez interneta u kuhinji”.
+
 ### Changed
 
 - Jednostavan prikaz: „Nalog i pomoć” na početnom ekranu više nije podvučen link nego kartica sa ikonicom u krugu, kratkim objašnjenjem („Ime, veličina slova, prikaz i uputstvo”) i strelicom. Prečica „Običan prikaz” sa početnog ekrana je uklonjena: prikaz se menja samo prekidačem „Jednostavan prikaz” u „Nalog”, pa se iz njega ne izlazi slučajno. Footer se završava uz donju ivicu ekrana, bez praznog prostora ispod, a ime autora se ne prelama u dva reda.

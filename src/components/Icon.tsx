@@ -20,6 +20,7 @@ export type IconName =
   | "home"
   | "leaf"
   | "mic"
+  | "offline"
   | "minus"
   | "pencil"
   | "plus"
@@ -56,6 +57,16 @@ export default function Icon({ name, size = 20, filled = false, ...props }: Icon
   }
 
   switch (name) {
+    case "offline":
+      // A Wi-Fi fan crossed out: no connection.
+      return (
+        <svg {...common}>
+          <path d="M2 8.8a15 15 0 0 1 4.2-2.7M10.7 5.1A15 15 0 0 1 22 8.8" />
+          <path d="M5 12.6a10 10 0 0 1 5.2-2.6M16.8 11.1a10 10 0 0 1 2.2 1.5" />
+          <path d="M8.5 16.4a5 5 0 0 1 7 0" />
+          <path d="M12 20h.01M3 3l18 18" />
+        </svg>
+      )
     case "refresh":
       return (
         <svg {...common}>
