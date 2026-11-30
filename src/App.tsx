@@ -42,6 +42,8 @@ const AccountScreen = lazy(() => import("./components/AccountScreen"))
 
 const Help = lazy(() => import("./components/Help"))
 
+const Cookbook = lazy(() => import("./components/Cookbook"))
+
 // Only devices switched to simple mode load its screens.
 const SimpleApp = lazy(() => import("./components/simple/SimpleApp"))
 
@@ -441,6 +443,7 @@ function FamilyApp() {
           onAdmin={() => setScreen({ kind: "admin" })}
           onAccount={() => setScreen({ kind: "account" })}
           onHelp={() => setScreen({ kind: "help" })}
+          onCookbook={() => setScreen({ kind: "cookbook" })}
         />
       </header>
       <nav className="app-nav" aria-label="Glavna navigacija">
@@ -529,6 +532,7 @@ function FamilyApp() {
                   key={screen.kind}
                   favoritesOnly={screen.kind === "favorites"}
                   name={me.displayName}
+                  onCookbook={() => setScreen({ kind: "cookbook" })}
                   onOpen={(id) => {
                     setBack(screen.kind as "list" | "favorites")
                     setScreen({ kind: "detail", id })
@@ -560,10 +564,12 @@ function FamilyApp() {
                   pending={pending ?? 0}
                   onAdmin={() => setScreen({ kind: "admin" })}
                   onHelp={() => setScreen({ kind: "help" })}
+                  onCookbook={() => setScreen({ kind: "cookbook" })}
                   simple={false}
                   onSimpleChange={changeSimple}
                 />
               )}
+              {screen.kind === "cookbook" && <Cookbook name={me.displayName} />}
               {screen.kind === "help" && (
                 <Help isAdmin={me.role === "ADMIN"} initialTopic={helpTopic} onShow={(next) => setScreen(next)} />
               )}

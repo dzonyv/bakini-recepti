@@ -24,8 +24,12 @@ export default function RecipeList({
   onOpen,
   favoritesOnly = false,
   name,
+  onCookbook,
 }: {
   onOpen: (id: string) => void
+
+  /** Opens "Porodični kuvar", the printable booklet of chosen recipes. */
+  onCookbook?: () => void
 
   favoritesOnly?: boolean
 
@@ -112,7 +116,15 @@ export default function RecipeList({
   return (
     <section>
       {favoritesOnly ? (
-        <h1>Omiljeni recepti</h1>
+        <div className="list-greeting">
+          <h1>Omiljeni recepti</h1>
+          {onCookbook && (
+            <button type="button" className="surprise" onClick={onCookbook}>
+              <Icon name="printer" size={22} />
+              Napravi kuvar
+            </button>
+          )}
+        </div>
       ) : (
         // Phones greet by name (their header has no greeting); wider screens greet in the header.
         <div className="list-greeting">
@@ -123,10 +135,18 @@ export default function RecipeList({
               <span className="desktop-only">Šta kuvamo danas?</span>
             </h1>
           </div>
-          <button type="button" className="surprise" disabled={picking} onClick={() => void surprise()}>
-            <Icon name="dice" size={22} />
-            Iznenadi me
-          </button>
+          <div className="list-greeting-actions">
+            {onCookbook && (
+              <button type="button" className="surprise" onClick={onCookbook}>
+                <Icon name="printer" size={22} />
+                Napravi kuvar
+              </button>
+            )}
+            <button type="button" className="surprise" disabled={picking} onClick={() => void surprise()}>
+              <Icon name="dice" size={22} />
+              Iznenadi me
+            </button>
+          </div>
         </div>
       )}
       {!favoritesOnly && (

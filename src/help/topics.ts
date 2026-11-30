@@ -163,6 +163,21 @@ export const HELP_TOPICS: HelpTopic[] = [
     keywords: "podeli pošalji link viber whatsapp štampa papir ne postoji obrisan pogrešan 404",
   },
   {
+    id: "kuvar",
+    icon: "printer",
+    title: "Porodični kuvar za štampu",
+    steps: [
+      "Na listi recepata dodirnite „Napravi kuvar” (ili „Nalog” → „Porodični kuvar”).",
+      "Izaberite „Moji omiljeni”, „Moji recepti” ili „Svi recepti”, po želji i kategoriju, pa označite recepte. „Označi sve prikazane” bira ceo spisak. U kuvar staje najviše 60 recepata.",
+      "Dodirnite „Napravi knjižicu”. Promenite naslov na prvoj strani i dopišite posvetu, na primer „Za unuke, za praznike”.",
+      "Dodirnite „Štampaj ili sačuvaj PDF”. U prozoru za štampu izaberite štampač ili „Sačuvaj kao PDF” i isključite „Zaglavlja i podnožja”.",
+      "Knjižica ima naslovnu stranu, sadržaj po kategorijama i svaki recept na svojoj strani. „Sa fotografijama” isključite za kraću knjižicu i manje mastila.",
+      "U jednostavnom prikazu otvorite „Moji omiljeni” i dodirnite „Odštampaj omiljene kao knjižicu”.",
+    ],
+    keywords: "kuvar knjižica knjiga pdf štampa poklon praznici božić sveska odštampaj",
+    screen: { kind: "cookbook" },
+  },
+  {
     id: "slova",
     icon: "textSize",
     title: "Veličina slova",

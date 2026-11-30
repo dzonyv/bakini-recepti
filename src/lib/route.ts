@@ -16,6 +16,8 @@ export type Screen =
   | { kind: "menu" }
   | { kind: "account" }
   | { kind: "help" }
+  // "Porodični kuvar": a booklet of chosen recipes to print or save as PDF.
+  | { kind: "cookbook" }
   // Simple mode: all categories, one category's recipes and the search screen.
   | { kind: "categories" }
   | { kind: "category"; slug: string }
@@ -39,6 +41,7 @@ export function parseHash(hash: string): Screen {
   if (path === "jelovnik") return { kind: "menu" }
   if (path === "nalog") return { kind: "account" }
   if (path === "pomoc") return { kind: "help" }
+  if (path === "kuvar") return { kind: "cookbook" }
   if (path === "kategorije") return { kind: "categories" }
   if (path === "pretraga") return { kind: "search" }
   const category = /^kategorija\/([^/]+)$/.exec(path)
@@ -70,6 +73,8 @@ export function screenHash(screen: Screen): string {
       return "#/nalog"
     case "help":
       return "#/pomoc"
+    case "cookbook":
+      return "#/kuvar"
     case "categories":
       return "#/kategorije"
     case "category":

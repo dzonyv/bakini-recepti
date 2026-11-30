@@ -24,6 +24,7 @@ export default function AccountScreen({
   pending,
   onAdmin,
   onHelp,
+  onCookbook,
   simple,
   onSimpleChange,
 }: {
@@ -38,6 +39,9 @@ export default function AccountScreen({
   onAdmin: () => void
 
   onHelp: () => void
+
+  /** Opens "Porodični kuvar", the printable booklet of chosen recipes. */
+  onCookbook: () => void
 
   /** Simple mode on this device. */
   simple: boolean
@@ -74,6 +78,11 @@ export default function AccountScreen({
         <button type="button" onClick={onHelp}>
           <Icon name="help" size={24} />
           <span>Pomoć i uputstvo</span>
+          <Icon name="arrowRight" size={20} />
+        </button>
+        <button type="button" onClick={onCookbook}>
+          <Icon name="printer" size={24} />
+          <span>Porodični kuvar</span>
           <Icon name="arrowRight" size={20} />
         </button>
         {isAdmin && (

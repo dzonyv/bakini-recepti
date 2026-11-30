@@ -12,7 +12,18 @@ const PAGE = 20
 export type SimpleListMode = { kind: "favorites" } | { kind: "category"; slug: string } | { kind: "search" }
 
 /** Simple mode's recipe lists: favorites, one category or a search, as one column of large rows. */
-export default function SimpleRecipeList({ mode, onOpen }: { mode: SimpleListMode; onOpen: (id: string) => void }) {
+export default function SimpleRecipeList({
+  mode,
+  onOpen,
+  onCookbook,
+}: {
+  mode: SimpleListMode
+
+  onOpen: (id: string) => void
+
+  /** Favorites only: opens the printable booklet of the favorites. */
+  onCookbook?: () => void
+}) {
   const [text, setText] = useState("")
 
   const [pages, setPages] = useState(1)
@@ -117,6 +128,12 @@ export default function SimpleRecipeList({ mode, onOpen }: { mode: SimpleListMod
                 Prikaži još recepata
               </button>
             </div>
+          )}
+          {mode.kind === "favorites" && onCookbook && (
+            <button type="button" className="simple-choice simple-print" onClick={onCookbook}>
+              <Icon name="printer" size={32} />
+              Odštampaj omiljene kao knjižicu
+            </button>
           )}
         </>
       )}
