@@ -11,6 +11,7 @@ import { MAX_SERVINGS } from "../../lib/servings"
 import { uploadRecipeImage } from "../../lib/uploadRecipeImage"
 import { appendTranscript, speechSupported } from "../../lib/useSpeechRecognition"
 import { useConfirm } from "../ConfirmDialog"
+import useOnline from "../../lib/useOnline"
 import Icon from "../Icon"
 import type { RecipeDraft } from "../RecipeVoiceAssistant"
 import VoiceInputButton from "../VoiceInputButton"
@@ -71,6 +72,9 @@ export default function SimpleRecipeForm({
 
   onDirtyChange?: (dirty: boolean) => void
 }) {
+  // Saving needs the server; the draft stays on the device until the connection is back.
+  const online = useOnline()
+
   const categories = useQuery(api.categories.list)
 
   const catalog = useQuery(api.ingredients.list)
@@ -638,7 +642,12 @@ export default function SimpleRecipeForm({
           <Icon name="arrowLeft" size={24} />
           Nazad
         </button>
-        <button type="button" className="primary" disabled={busy || preparingImage} onClick={() => next(question)}>
+        <button
+          type="button"
+          className="primary"
+          disabled={busy || preparingImage || (question === LAST && !online)}
+          onClick={() => next(question)}
+        >
           {question < LAST ? (
             <>
               Dalje

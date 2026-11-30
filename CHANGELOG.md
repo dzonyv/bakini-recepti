@@ -10,6 +10,7 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 ### Added
 
 - „Porodični kuvar”: član izabere recepte (iz omiljenih, svojih, svih ili jedne kategorije, najviše 60), a aplikacija od njih složi knjižicu za štampu ili PDF. Prva strana ima naslov (predlog je „Kuvar porodice” i prezime člana), posvetu po želji, broj recepata i mesec; zatim ide sadržaj po kategorijama, a svaki recept je na svojoj strani sa fotografijom, sastojcima i koracima. „Štampaj ili sačuvaj PDF” sačeka da se fotografije učitaju, a fotografije se mogu i isključiti. Ulaz je dugme „Napravi kuvar” na listi recepata i u omiljenima, i „Porodični kuvar” u meniju „Nalog”. U jednostavnom prikazu „Odštampaj omiljene kao knjižicu” na ekranu „Moji omiljeni” odmah pravi knjižicu od omiljenih.
+- Recepti i bez interneta: aplikacija se otvara i kada u kuhinji nema signala i prikazuje recepte koje je član ranije otvorio na tom telefonu (poslednjih 30, najduže 30 dana), sa fotografijama. Bez veze rade čitanje, broj porcija, štikliranje, „Kuvaj korak po korak” i tajmeri; omiljeni, jelovnik, spisak, izmene, dodavanje recepta i AI čekaju vezu, a obaveštenje „Niste povezani na internet” to objašnjava. „Odjavi se” briše sačuvane recepte i fotografije sa uređaja. Uputstvo je u „Pomoć” → „Bez interneta u kuhinji”.
 
 ### Changed
 

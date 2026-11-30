@@ -1,11 +1,13 @@
-import { defineConfig, loadEnv, type HtmlTagDescriptor, type Plugin } from "vite"
+import { build, defineConfig, loadEnv, type HtmlTagDescriptor, type Plugin } from "vite"
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
+import fs from "node:fs"
 import path from "node:path"
 import os from "node:os"
 
 import packageJson from "./package.json"
 import siteConfiguration from "./.figma/make/site.json"
+import { precacheList } from "./src/serviceWorker/rules"
 
 // Vite config — https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
@@ -42,6 +44,7 @@ export default defineConfig(({ mode }) => {
       react(),
       backendPreconnect(mode),
       appVersionFile(appVersion),
+      serviceWorker(appVersion),
       phoneLanHint(),
       tailwindcss(),
       figmaSiteConfiguration(siteConfiguration),
@@ -115,6 +118,58 @@ function appVersionFile(version: string): Plugin {
         fileName: "version.json",
         source: JSON.stringify({ version }),
       })
+    },
+  }
+}
+
+/**
+ * Builds src/serviceWorker/sw.ts into `sw.js` next to the app, with this release's version and the
+ * files to save on install (app code, styles, icons, demo photos, Latin fonts). The app registers
+ * it in production only (src/lib/registerServiceWorker.ts); vercel.json serves it without caching.
+ */
+function serviceWorker(version: string): Plugin {
+  let publicDir = ""
+  return {
+    name: "service-worker",
+    apply: "build",
+    enforce: "post",
+    configResolved(config) {
+      publicDir = config.publicDir
+    },
+    async generateBundle(_, bundle) {
+      const publicFiles = publicDir
+        ? fs
+            .readdirSync(publicDir, { recursive: true, withFileTypes: true })
+            .filter((entry) => entry.isFile())
+            .map((entry) => path.relative(publicDir, path.join(entry.parentPath, entry.name)).split(path.sep).join("/"))
+        : []
+      const precache = precacheList(["index.html", ...Object.keys(bundle), ...publicFiles])
+      const result = await build({
+        configFile: false,
+        logLevel: "warn",
+        publicDir: false,
+        define: {
+          __SW_VERSION__: JSON.stringify(version),
+          __SW_PRECACHE__: JSON.stringify(precache),
+        },
+        build: {
+          write: false,
+          minify: true,
+          sourcemap: false,
+          lib: {
+            entry: path.resolve(__dirname, "src/serviceWorker/sw.ts"),
+            formats: ["iife"],
+            name: "bakiniServiceWorker",
+            fileName: () => "sw.js",
+          },
+        },
+      })
+      const outputs = Array.isArray(result) ? result : [result]
+      const chunk = outputs
+        .flatMap((item) => ("output" in item ? item.output : []))
+        .find((item) => item.type === "chunk")
+      if (!chunk || chunk.type !== "chunk") throw new Error("Service worker se nije izgradio.")
+      this.emitFile({ type: "asset", fileName: "sw.js", source: chunk.code })
     },
   }
 }

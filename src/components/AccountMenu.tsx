@@ -1,6 +1,7 @@
 import { useClerk, useUser } from "@clerk/react"
 import { useEffect, useRef, useState } from "react"
 
+import signOut from "../lib/signOut"
 import Icon from "./Icon"
 
 /** "Nikola Vlačić" -> "NV"; a single name gives one letter. */
@@ -159,7 +160,7 @@ export default function AccountMenu({
               {pending > 0 && <span className="nav-badge">{pending}</span>}
             </button>
           )}
-          <button type="button" role="menuitem" className="danger" onClick={() => void clerk.signOut()}>
+          <button type="button" role="menuitem" className="danger" onClick={() => void signOut(clerk)}>
             <Icon name="arrowLeft" size={22} />
             Odjavi se
           </button>

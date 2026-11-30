@@ -1,0 +1,96 @@
+import { act, render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+
+import type { OfflineRecipe } from "../lib/offlineStore"
+import OfflineApp from "./OfflineApp"
+
+const saved = vi.hoisted(() => ({ recipes: [] as unknown[] }))
+
+vi.mock("../lib/offlineStore", () => ({
+  listOfflineRecipes: () => Promise.resolve(saved.recipes),
+}))
+
+const recipe = {
+  id: "r1",
+  title: "Prebranac iz rerne",
+  category: { id: "c1", name: "Glavno jelo", slug: "glavno-jelo" },
+  prepTimeMinutes: 150,
+  servings: 6,
+  difficulty: "EASY",
+  imageUrl: null,
+  createdAt: 1,
+  isFavorite: false,
+  description: "Zapečeni pasulj.",
+  ownerName: "Bakina kuhinja",
+  canEdit: true,
+  version: 0,
+  ingredients: [{ ingredientId: "i1", name: "Pasulj", quantity: 500, unit: "g", note: null, position: 1 }],
+  steps: [{ position: 1, instruction: "Peći 40 minuta." }],
+} as unknown as OfflineRecipe
+
+beforeEach(() => {
+  saved.recipes = []
+  vi.spyOn(navigator, "onLine", "get").mockReturnValue(false)
+})
+
+describe("app without the internet", () => {
+  it("explains that no recipe is saved on this device yet", async () => {
+    render(<OfflineApp />)
+
+    expect(await screen.findByText(/još nema sačuvanih recepata/)).toBeInTheDocument()
+    expect(screen.getByRole("status")).toHaveTextContent("Niste povezani na internet")
+  })
+
+  it("lists saved recipes and opens one for reading and cooking", async () => {
+    saved.recipes = [recipe]
+    const user = userEvent.setup()
+
+    render(<OfflineApp />)
+    await user.click(await screen.findByRole("button", { name: "Prebranac iz rerne" }))
+
+    expect(window.location.hash).toBe("#/recept/r1")
+    expect(screen.getByRole("heading", { name: "Prebranac iz rerne" })).toBeInTheDocument()
+    expect(screen.getByText("Pasulj").closest("li")).toHaveTextContent("500 g")
+    // Reading, servings, timers and cooking work; changes wait for the connection.
+    await user.click(screen.getByRole("button", { name: "Više porcija" }))
+    expect(screen.getByText("Pasulj").closest("li")).toHaveTextContent("583 g")
+    expect(screen.getByRole("button", { name: /40 minuta/ })).toBeEnabled()
+    expect(screen.getByRole("button", { name: "Kuvaj korak po korak" })).toBeEnabled()
+    expect(screen.getByRole("button", { name: "Dodaj u omiljene" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Izmeni recept" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Obriši recept" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Na spisak za kupovinu" })).toBeDisabled()
+    expect(screen.getByText(/rade kada se veza vrati/, { selector: ".offline-note" })).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Nazad" }))
+    expect(screen.getByRole("heading", { name: "Sačuvani recepti" })).toBeInTheDocument()
+  })
+
+  it("opens a saved recipe from its link and says when a linked recipe is not saved", async () => {
+    saved.recipes = [recipe]
+    window.location.hash = "#/recept/r1"
+
+    const { unmount } = render(<OfflineApp />)
+    expect(await screen.findByRole("heading", { name: "Prebranac iz rerne" })).toBeInTheDocument()
+    unmount()
+
+    window.location.hash = "#/recept/drugi"
+    render(<OfflineApp />)
+    expect(await screen.findByRole("alert")).toHaveTextContent("nije sačuvan na uređaju")
+  })
+
+  it("offers to reload once the connection is back", async () => {
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false)
+    render(<OfflineApp />)
+    await screen.findByText(/još nema sačuvanih recepata/)
+
+    online.mockReturnValue(true)
+    act(() => {
+      window.dispatchEvent(new Event("online"))
+    })
+
+    expect(screen.getByRole("status")).toHaveTextContent("Veza je ponovo tu")
+    expect(screen.getByRole("button", { name: "Osveži" })).toBeInTheDocument()
+  })
+})

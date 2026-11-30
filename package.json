@@ -10,7 +10,7 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit && tsc -p convex",
+    "typecheck": "tsc --noEmit && tsc -p convex && tsc -p src/serviceWorker",
     "convex:dev": "convex dev",
     "convex:seed": "convex run seed:run",
     "release": "node scripts/release.mjs"
