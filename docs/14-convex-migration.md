@@ -202,6 +202,31 @@ jednom osveži stranicu (`src/lib/reloadOnStaleChunk.ts`). Convex funkcije se ob
 frontenda, pa stari frontend nakratko radi sa novim funkcijama: izmene funkcija treba da ostanu
 kompatibilne sa prethodnom verzijom frontenda.
 
+### Rad bez interneta
+
+Odluka je u ADR 0020. Produkcijski build sadrži service worker (`src/serviceWorker/sw.ts`), koji
+plugin `serviceWorker` u `vite.config.ts` gradi u `dist/sw.js` sa oznakom verzije i spiskom fajlova
+za keš. `src/lib/registerServiceWorker.ts` ga registruje samo u produkciji, pa dev server radi kao
+ranije. Pravila (`src/serviceWorker/rules.ts`): stranica ide prvo na mrežu (najviše 4 s), pa iz
+keša; fajlovi iz `/assets`, ikonice, demo slike i latinični fontovi dolaze iz keša verzije
+(`bakini-shell-<verzija>`); fotografije recepata sa Convex storage-a čuvaju se dok se gledaju (najviše
+60, `bakini-photos`). `version.json`, `sw.js`, Clerk i Convex API nikad ne prolaze kroz keš.
+
+Nova verzija service workera se odmah aktivira i briše keš prethodne verzije, pa „Osveži” učitava
+novu verziju; `vercel.json` servira `sw.js` sa `Cache-Control: no-cache`. CSP ostaje isti:
+`worker-src 'self'` dozvoljava `sw.js`, a fotografije koje service worker preuzima pokriva
+`connect-src https://*.convex.cloud`.
+
+Podaci recepata su u IndexedDB `bakini-offline` (`src/lib/offlineStore.ts`): `RecipeDetail` upisuje
+svaki recept koji vrati `recipes.get` (poslednjih 30, najduže 30 dana) i prikazuje sačuvan kada
+server ne odgovara. Bez interneta Clerk ne može da se učita, pa `App` tada (`navigator.onLine` je
+`false` ili `ClerkFailed`) otvara `OfflineApp` sa sačuvanim receptima. Keš pripada nalogu koji ga je
+napravio: drugi nalog na istom uređaju ga briše pri prijavi, a „Odjavi se”, ekran za prijavu (kada
+ima mreže) i nalog koji nije aktivan brišu bazu i keš fotografija.
+
+Provera lokalno: `pnpm build`, pa `pnpm preview`; service worker se vidi u DevTools → Application,
+a rad bez mreže u Network → Offline.
+
 Jednom, ručno:
 
 1. Convex dashboard → projekat → Production → Settings → Generate Production Deploy Key.

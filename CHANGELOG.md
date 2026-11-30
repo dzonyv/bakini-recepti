@@ -7,6 +7,10 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ## [Unreleased]
 
+### Added
+
+- Recepti i bez interneta: aplikacija se otvara i kada u kuhinji nema signala i prikazuje recepte koje je član ranije otvorio na tom telefonu (poslednjih 30, najduže 30 dana), sa fotografijama. Bez veze rade čitanje, broj porcija, štikliranje, „Kuvaj korak po korak” i tajmeri; omiljeni, jelovnik, spisak, izmene, dodavanje recepta i AI čekaju vezu, a obaveštenje „Niste povezani na internet” to objašnjava. „Odjavi se” briše sačuvane recepte i fotografije sa uređaja. Uputstvo je u „Pomoć” → „Bez interneta u kuhinji”.
+
 ### Changed
 
 - Prijava i ekran „čeka odobrenje” izgledaju kao kartica iz bakine kutije za recepte: papir sa linijama, jezičak „Prijava”, crvena linija ispod naslova i dve kartice iza. Na računaru je levo veliki pozdrav i kutija sa karticama, a desno forma. Polja i dugmad su veći i imaju jasnije ivice. Prijava se obraća sa „Vi” („Prijavite se”, „Dobro došli u porodični kuvar.”) i ima jedan naslov umesto dva, a red za listu čekanja je preveden („Nemate nalog? Zatražite pristup”). Zahtev za pristup se sada šalje iz aplikacije (`/?pristup`), u istom izgledu i na srpskom, umesto sa Clerk-ove stranice na engleskom.

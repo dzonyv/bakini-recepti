@@ -5,7 +5,7 @@ import { getFunctionName } from "convex/server"
 import { ConvexError } from "convex/values"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { RequestAccessScreen, SignedInApp } from "./App"
+import App, { RequestAccessScreen, SignedInApp } from "./App"
 import { formatQuantity } from "./components/RecipeDetail"
 import { greeting } from "./components/RecipeList"
 import { HELP_TOPICS } from "./help/topics"
@@ -70,6 +70,17 @@ const newVersion = { available: false }
 
 vi.mock("./lib/useNewVersion", () => ({ default: () => newVersion.available }))
 
+// The device copy for reading without the internet (IndexedDB, which jsdom lacks).
+const offlineStore = vi.hoisted(() => ({
+  claimOfflineData: vi.fn(() => Promise.resolve()),
+  clearOfflineData: vi.fn(() => Promise.resolve()),
+  saveOfflineRecipe: vi.fn(() => Promise.resolve()),
+  readOfflineRecipe: vi.fn((): Promise<unknown> => Promise.resolve(undefined)),
+  listOfflineRecipes: vi.fn((): Promise<unknown[]> => Promise.resolve([])),
+}))
+
+vi.mock("./lib/offlineStore", () => offlineStore)
+
 // jsdom has no canvas: tests choose what photo preparation returns.
 vi.mock("./lib/prepareImage", () => ({
   prepareImage: vi.fn((file: File) => Promise.resolve(file)),
@@ -88,6 +99,8 @@ const summary = {
 }
 
 beforeEach(() => {
+  for (const fake of Object.values(offlineStore)) fake.mockClear()
+  offlineStore.readOfflineRecipe.mockImplementation(() => Promise.resolve(undefined))
   for (const key of Object.keys(results)) delete results[key]
   for (const key of Object.keys(mutations)) delete mutations[key]
   for (const key of Object.keys(queryArgs)) delete queryArgs[key]
@@ -2280,5 +2293,97 @@ describe("Serbian Latin localization", () => {
     expect(srLatin.waitlist?.success?.title).toBe("Zahtev je poslat")
     // Replacing a few strings keeps the rest of the section.
     expect(srLatin.signIn?.start?.actionLink__use_phone).toBe("Koristi telefon")
+  })
+})
+
+describe("without the internet", () => {
+  const detail = {
+    ...summary,
+    description: "Zapečeni pasulj.",
+    ownerName: "Bakina kuhinja",
+    canEdit: true,
+    version: 0,
+    ingredients: [{ ingredientId: "i1", name: "Pasulj", quantity: 500, unit: "g", note: null, position: 1 }],
+    steps: [{ position: 1, instruction: "Skuvati pasulj." }],
+  }
+
+  it("saves the recipes an active member opens, for this account only", async () => {
+    results["users:me"] = { id: "u1", displayName: "Mira", status: "ACTIVE", role: "USER" }
+    results["recipes:get:r1"] = detail
+
+    render(<SignedInApp />)
+    await userEvent.click(screen.getByRole("button", { name: "Prebranac iz rerne" }))
+
+    expect(offlineStore.claimOfflineData).toHaveBeenCalledWith("u1")
+    expect(offlineStore.saveOfflineRecipe).toHaveBeenCalledWith(detail)
+    expect(offlineStore.clearOfflineData).not.toHaveBeenCalled()
+  })
+
+  it("keeps nothing on the device for an account without access", () => {
+    results["users:me"] = { id: "u2", displayName: "Mira", status: "PENDING", role: "USER" }
+
+    render(<SignedInApp />)
+
+    expect(offlineStore.clearOfflineData).toHaveBeenCalled()
+    expect(offlineStore.claimOfflineData).not.toHaveBeenCalled()
+  })
+
+  it("deletes the saved recipes before signing out", async () => {
+    results["users:me"] = { id: "u1", displayName: "Mira", status: "PENDING", role: "USER" }
+
+    render(<SignedInApp />)
+    // The waiting screen already cleared once; signing out clears again before Clerk signs out.
+    offlineStore.clearOfflineData.mockClear()
+    await userEvent.click(screen.getByRole("button", { name: "Odjavi se" }))
+
+    expect(offlineStore.clearOfflineData).toHaveBeenCalledTimes(1)
+    expect(clerk.signOut).toHaveBeenCalled()
+    expect(offlineStore.clearOfflineData.mock.invocationCallOrder[0]).toBeLessThan(
+      clerk.signOut.mock.invocationCallOrder.at(-1)!,
+    )
+  })
+
+  it("shows the saved copy when the connection drops and locks changes", async () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false)
+    results["users:me"] = { id: "u1", displayName: "Mira", status: "ACTIVE", role: "USER" }
+    offlineStore.readOfflineRecipe.mockImplementation((() => Promise.resolve(detail)) as never)
+
+    render(<SignedInApp />)
+    await userEvent.click(screen.getByRole("button", { name: "Prebranac iz rerne" }))
+
+    expect(await screen.findByRole("heading", { name: "Prebranac iz rerne" })).toBeInTheDocument()
+    expect(screen.getByText("Niste povezani na internet")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Kuvaj korak po korak" })).toBeEnabled()
+    expect(screen.getByRole("button", { name: "Dodaj u omiljene" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "U jelovnik" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Izmeni recept" })).toBeDisabled()
+  })
+
+  it("tells nothing about the connection while online", async () => {
+    results["users:me"] = { id: "u1", displayName: "Mira", status: "ACTIVE", role: "USER" }
+
+    render(<SignedInApp />)
+    await screen.findByRole("button", { name: "Prebranac iz rerne" })
+
+    expect(screen.queryByText("Niste povezani na internet")).not.toBeInTheDocument()
+  })
+
+  it("does not save a new recipe while offline", async () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false)
+    results["users:me"] = { id: "u1", displayName: "Mira", status: "ACTIVE", role: "USER" }
+    window.location.hash = "#/novi-recept"
+
+    render(<SignedInApp />)
+
+    expect(await screen.findByRole("button", { name: "Sačuvaj recept" })).toBeDisabled()
+  })
+
+  it("opens the saved recipes instead of sign-in when started offline", async () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false)
+
+    render(<App convexUrl="https://test.convex.cloud" clerkPublishableKey="pk_test_x" />)
+
+    expect(await screen.findByRole("heading", { name: "Sačuvani recepti" })).toBeInTheDocument()
+    expect(offlineStore.listOfflineRecipes).toHaveBeenCalled()
   })
 })

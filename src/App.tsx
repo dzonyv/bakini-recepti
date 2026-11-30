@@ -1,4 +1,4 @@
-import { ClerkProvider, SignIn, useAuth, useClerk, Waitlist } from "@clerk/react"
+import { ClerkFailed, ClerkProvider, SignIn, useAuth, useClerk, Waitlist } from "@clerk/react"
 import { Authenticated, AuthLoading, ConvexReactClient, Unauthenticated, useMutation, useQuery } from "convex/react"
 import { ConvexProviderWithClerk } from "convex/react-clerk"
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react"
@@ -10,6 +10,8 @@ import AccountMenu from "./components/AccountMenu"
 import ConfirmProvider, { useConfirm } from "./components/ConfirmDialog"
 import AppSkeleton, { ScreenLoading } from "./components/LoadingSkeleton"
 import NotFound from "./components/NotFound"
+import OfflineApp from "./components/OfflineApp"
+import OfflineBanner from "./components/OfflineBanner"
 import QueryBoundary from "./components/QueryBoundary"
 import TimerProvider from "./components/Timers"
 import RecipeDetail from "./components/RecipeDetail"
@@ -21,9 +23,12 @@ import { convexErrorMessage } from "./lib/errors"
 import { clerkAppearance } from "./lib/clerkAppearance"
 import { srLatin } from "./lib/latin"
 import { visitBaseline } from "./lib/lastVisit"
+import { claimOfflineData, clearOfflineData } from "./lib/offlineStore"
 import { rememberRequestedScreen, screenHash, useScreen } from "./lib/route"
 import { readSimpleMode, saveSimpleMode } from "./lib/simpleMode"
+import signOut from "./lib/signOut"
 import useNewVersion from "./lib/useNewVersion"
+import useOnline from "./lib/useOnline"
 
 // Screens most visits never open load on demand: the form (with the AI assistant and photo
 // processing), the kitchen (shopping list, menu, pantry) and the administration.
@@ -52,7 +57,13 @@ function wantsAccess() {
 
 /** Clerk handles accounts; Convex holds the family data and server functions. */
 export default function App({ convexUrl, clerkPublishableKey }: { convexUrl: string; clerkPublishableKey: string }) {
-  const [client] = useState(() => new ConvexReactClient(convexUrl))
+  // Without the internet Clerk cannot load, so sign-in never finishes: the app opens with the
+  // recipes saved on this device instead. A Clerk that fails to load (weak signal) does the same.
+  const [offline, setOffline] = useState(() => !navigator.onLine)
+
+  const [client] = useState(() => (offline ? undefined : new ConvexReactClient(convexUrl)))
+
+  if (offline || !client) return <OfflineApp />
 
   return (
     <ClerkProvider
@@ -61,6 +72,9 @@ export default function App({ convexUrl, clerkPublishableKey }: { convexUrl: str
       appearance={clerkAppearance}
       waitlistUrl={REQUEST_ACCESS_URL}
     >
+      <ClerkFailed>
+        <OnMount run={() => setOffline(true)} />
+      </ClerkFailed>
       <ConvexProviderWithClerk client={client} useAuth={useAuth}>
         <AuthLoading>
           <AppSkeleton />
@@ -84,10 +98,21 @@ export default function App({ convexUrl, clerkPublishableKey }: { convexUrl: str
   )
 }
 
+function OnMount({ run }: { run: () => void }) {
+  useEffect(run, [run])
+  return null
+}
+
 function SignInScreen() {
   // Runs before Clerk renders: Clerk's hash routing must start from an empty hash, while the
   // screen the visitor asked for (e.g. #/omiljeni) is reopened after sign-in.
   useState(rememberRequestedScreen)
+
+  useEffect(() => {
+    // Signed out in another tab or the session ended: nothing of the account stays saved. Only
+    // with a connection, where "signed out" is Clerk's real answer and not a failed request.
+    if (navigator.onLine) void clearOfflineData()
+  }, [])
 
   // Clerk's form is the front card of the recipe box; its title is the screen's heading.
   return (
@@ -162,7 +187,7 @@ function SignOutButton() {
   const clerk = useClerk()
 
   return (
-    <button type="button" className="sign-out" onClick={() => void clerk.signOut()}>
+    <button type="button" className="sign-out" onClick={() => void signOut(clerk)}>
       <Icon name="arrowLeft" size={22} />
       Odjavi se
     </button>
@@ -249,6 +274,8 @@ function FamilyApp() {
 
   const newVersion = useNewVersion()
 
+  const online = useOnline()
+
   // Set by the recipe form while it holds unsaved changes.
   const formDirty = useRef(false)
 
@@ -307,6 +334,18 @@ function FamilyApp() {
     ensure().catch(setLinkError)
   }, [ensure])
 
+  const accountId = me?.id
+
+  const active = me?.status === "ACTIVE"
+
+  useEffect(() => {
+    if (!accountId) return
+    // Recipes opened from now on are saved for this account only; an account without access
+    // keeps nothing on the device.
+    if (active) void claimOfflineData(accountId)
+    else void clearOfflineData()
+  }, [accountId, active])
+
   if (linkError !== undefined)
     return (
       <Shell>
@@ -360,6 +399,7 @@ function FamilyApp() {
           }}
         />
       )}
+      <OfflineBanner online={online} />
       {/* Never inside the recipe form: a reload there would lose what the user typed. */}
       {newVersion && screen.kind !== "new" && screen.kind !== "edit" && <UpdateBanner />}
     </>

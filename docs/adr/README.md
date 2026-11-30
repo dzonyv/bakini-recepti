@@ -12,6 +12,7 @@ prepisuje; kada se odluka promeni, novi ADR je zamenjuje i navodi koju.
 | [0017](0017-private-recipe-journal.md) | Lični dnevnik recepta |
 | [0018](0018-one-cooked-entry-per-day.md) | Jedan zapis „skuvano” dnevno (menja deo ADR 0017) |
 | [0019](0019-recipe-from-photo.md) | Recept sa fotografije |
+| [0020](0020-offline-reading.md) | Rad bez interneta |
 
 ## Istorijske (Spring Boot verzija)
 
