@@ -5,7 +5,7 @@ import { getFunctionName } from "convex/server"
 import { ConvexError } from "convex/values"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import App, { SignedInApp } from "./App"
+import App, { RequestAccessScreen, SignedInApp } from "./App"
 import { formatQuantity } from "./components/RecipeDetail"
 import { greeting } from "./components/RecipeList"
 import { HELP_TOPICS } from "./help/topics"
@@ -59,6 +59,10 @@ vi.mock("@clerk/react", () => ({
   UserButton: () => <span>korisnički meni</span>,
   useClerk: () => clerk,
   useUser: () => clerkUser,
+  // Clerk's waitlist form; shows where its links lead.
+  Waitlist: ({ signInUrl, afterJoinWaitlistUrl }: { signInUrl?: string; afterJoinWaitlistUrl?: string }) => (
+    <form aria-label="Lista čekanja" data-sign-in={signInUrl} data-after-join={afterJoinWaitlistUrl} />
+  ),
 }))
 
 // Whether a newer deploy is live; tests switch it on.
@@ -111,7 +115,9 @@ describe("family app", () => {
 
     render(<SignedInApp />)
 
+    expect(screen.getByRole("heading", { level: 1, name: "Zdravo, Mira" })).toBeInTheDocument()
     expect(screen.getByRole("status")).toHaveTextContent("čeka odobrenje")
+    expect(screen.getByText("Ova stranica se sama osveži čim nalog bude odobren.")).toBeInTheDocument()
     expect(screen.queryByText("Prebranac iz rerne")).not.toBeInTheDocument()
     expect(screen.getByRole("link", { name: /Nikola Vlačić/ })).toHaveAttribute("href", "https://github.com/dzonyv")
   })
@@ -2247,6 +2253,16 @@ describe("simple mode", () => {
   })
 })
 
+describe("request access", () => {
+  it("shows Clerk's waitlist inside the app and leads back to sign-in", () => {
+    render(<RequestAccessScreen />)
+
+    const form = screen.getByRole("form", { name: "Lista čekanja" })
+    expect(form).toHaveAttribute("data-sign-in", "/")
+    expect(form).toHaveAttribute("data-after-join", "/")
+  })
+})
+
 describe("quantity format", () => {
   it("uses the Serbian decimal comma", () => {
     expect([formatQuantity(0.5), formatQuantity(500), formatQuantity(1.25)]).toEqual(["0,5", "500", "1,25"])
@@ -2265,7 +2281,18 @@ describe("Serbian Latin localization", () => {
     expect(srLatin.reverification?.password?.subtitle).toBe("Unesite trenutnu lozinku da biste nastavili.")
     expect(srLatin.reverification?.alternativeMethods?.blockButton__emailCode).toContain("{{identifier}}")
     // Present in Clerk's sr-RS, so untouched (only transliterated).
-    expect(srLatin.signIn?.start?.title).toBe(toLatin(String(srRS.signIn?.start?.title)))
+    expect(srLatin.signIn?.start?.actionLink).toBe(toLatin(String(srRS.signIn?.start?.actionLink)))
+  })
+
+  it("addresses members with Vi on the sign-in screen and translates the waitlist", () => {
+    expect(srLatin.signIn?.start?.title).toBe("Prijavite se")
+    expect(srLatin.signIn?.start?.subtitle).toBe("Dobro došli u porodični kuvar.")
+    expect(srLatin.signIn?.start?.actionText__join_waitlist).toBe("Nemate nalog?")
+    expect(srLatin.signIn?.start?.actionLink__join_waitlist).toBe("Zatražite pristup")
+    expect(srLatin.waitlist?.start?.formButton).toBe("Zatražite pristup")
+    expect(srLatin.waitlist?.success?.title).toBe("Zahtev je poslat")
+    // Replacing a few strings keeps the rest of the section.
+    expect(srLatin.signIn?.start?.actionLink__use_phone).toBe("Koristi telefon")
   })
 })
 

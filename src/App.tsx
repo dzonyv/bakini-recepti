@@ -1,4 +1,4 @@
-import { ClerkFailed, ClerkProvider, SignIn, useAuth, useClerk } from "@clerk/react"
+import { ClerkFailed, ClerkProvider, SignIn, useAuth, useClerk, Waitlist } from "@clerk/react"
 import { Authenticated, AuthLoading, ConvexReactClient, Unauthenticated, useMutation, useQuery } from "convex/react"
 import { ConvexProviderWithClerk } from "convex/react-clerk"
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react"
@@ -45,6 +45,16 @@ const Help = lazy(() => import("./components/Help"))
 // Only devices switched to simple mode load its screens.
 const SimpleApp = lazy(() => import("./components/simple/SimpleApp"))
 
+// Clerk's "Zatražite pristup" link opens the request form inside the app instead of Clerk's
+// hosted page. A query parameter, because the hash belongs to Clerk's and the app's routing.
+const REQUEST_ACCESS_URL = "/?pristup"
+
+const SIGN_IN_URL = "/"
+
+function wantsAccess() {
+  return new URLSearchParams(window.location.search).has("pristup")
+}
+
 /** Clerk handles accounts; Convex holds the family data and server functions. */
 export default function App({ convexUrl, clerkPublishableKey }: { convexUrl: string; clerkPublishableKey: string }) {
   // Without the internet Clerk cannot load, so sign-in never finishes: the app opens with the
@@ -56,7 +66,12 @@ export default function App({ convexUrl, clerkPublishableKey }: { convexUrl: str
   if (offline || !client) return <OfflineApp />
 
   return (
-    <ClerkProvider publishableKey={clerkPublishableKey} localization={srLatin} appearance={clerkAppearance}>
+    <ClerkProvider
+      publishableKey={clerkPublishableKey}
+      localization={srLatin}
+      appearance={clerkAppearance}
+      waitlistUrl={REQUEST_ACCESS_URL}
+    >
       <ClerkFailed>
         <OnMount run={() => setOffline(true)} />
       </ClerkFailed>
@@ -65,9 +80,15 @@ export default function App({ convexUrl, clerkPublishableKey }: { convexUrl: str
           <AppSkeleton />
         </AuthLoading>
         <Unauthenticated>
-          <Shell welcome>
-            <SignInScreen />
-          </Shell>
+          {wantsAccess() ? (
+            <Shell welcome="Novi ste? Pošaljite zahtev, a pristup vam odobrava osoba koja vodi porodične recepte.">
+              <RequestAccessScreen />
+            </Shell>
+          ) : (
+            <Shell welcome="Prijavite se da biste videli recepte i dodavali nove.">
+              <SignInScreen />
+            </Shell>
+          )}
         </Unauthenticated>
         <Authenticated>
           <SignedInApp />
@@ -93,32 +114,69 @@ function SignInScreen() {
     if (navigator.onLine) void clearOfflineData()
   }, [])
 
-  return <SignIn routing="hash" />
+  // Clerk's form is the front card of the recipe box; its title is the screen's heading.
+  return (
+    <div className="index-card-stack">
+      <span className="index-tab" aria-hidden="true">
+        Prijava
+      </span>
+      <SignIn routing="hash" />
+    </div>
+  )
 }
 
-/** Screens outside the app: sign-in (with a short welcome), pending account and link errors. */
+/** Clerk's waitlist: someone without an account asks for access; an administrator invites them. */
+export function RequestAccessScreen() {
+  return (
+    <div className="index-card-stack">
+      <span className="index-tab" aria-hidden="true">
+        Pristup
+      </span>
+      <Waitlist signInUrl={SIGN_IN_URL} afterJoinWaitlistUrl={SIGN_IN_URL} />
+    </div>
+  )
+}
+
+// Cards peeking out of the recipe box beside the sign-in form on wide screens; decoration only.
+const BOX_CARDS = ["Sarma", "Proja", "Vasina torta"]
+
+/**
+ * Screens outside the app: sign-in and the access request (with a short welcome), pending
+ * account and link errors.
+ */
 function Shell({
   children,
-  welcome = false,
+  welcome,
 }: {
   children: ReactNode
 
-  welcome?: boolean
+  /** The welcome's second line; without it the screen shows only the brand. */
+  welcome?: string
 }) {
   return (
     <main className={welcome ? "auth-shell auth-welcome" : "auth-shell"}>
       <div className="auth-content">
-        <div className="brand">
-          <Icon name="leaf" size={28} />
-          <span>BakiniRecepti</span>
-        </div>
-        {welcome && (
-          <div className="auth-intro">
-            <h1>Dobro došli</h1>
-            <p>Porodični recepti na jednom mestu. Prijavite se da biste ih videli i dodavali nove.</p>
+        <div className="auth-intro">
+          <div className="brand">
+            <Icon name="leaf" size={28} />
+            <span>BakiniRecepti</span>
           </div>
-        )}
-        {children}
+          {welcome && (
+            <>
+              <p className="auth-lead">Porodični kuvar, na jednom mestu.</p>
+              <p className="auth-sub">{welcome}</p>
+              <div className="recipe-box" aria-hidden="true">
+                {BOX_CARDS.map((name) => (
+                  <span key={name} className="recipe-box-card">
+                    {name}
+                  </span>
+                ))}
+                <span className="recipe-box-front" />
+              </div>
+            </>
+          )}
+        </div>
+        <div className="auth-main">{children}</div>
       </div>
       <Footer />
     </main>
@@ -304,15 +362,24 @@ function FamilyApp() {
   if (me.status !== "ACTIVE")
     return (
       <Shell>
-        <div className="panel auth-status">
-          <Icon name="clock" size={40} />
-          <h1>Zdravo, {me.displayName}</h1>
-          <p role="status">
-            {me.status === "PENDING"
-              ? "Nalog čeka odobrenje administratora. Javite se osobi koja vodi porodične recepte."
-              : "Nalog je onemogućen."}
-          </p>
-          {me.status === "PENDING" && <p className="muted">Ova stranica se sama osveži čim nalog bude odobren.</p>}
+        <div className="index-card-stack">
+          <span className="index-tab" aria-hidden="true">
+            Vaš nalog
+          </span>
+          <div className="index-card auth-status">
+            <h1>Zdravo, {me.displayName}</h1>
+            <p role="status">
+              {me.status === "PENDING"
+                ? "Nalog čeka odobrenje administratora. Javite se osobi koja vodi porodične recepte."
+                : "Nalog je onemogućen."}
+            </p>
+            {me.status === "PENDING" && (
+              <p className="muted">
+                <Icon name="clock" size={22} />
+                Ova stranica se sama osveži čim nalog bude odobren.
+              </p>
+            )}
+          </div>
         </div>
         <SignOutButton />
       </Shell>

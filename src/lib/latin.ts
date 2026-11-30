@@ -233,5 +233,45 @@ function fillMissing<T>(base: T, extra: Strings): T {
   return result as T
 }
 
+// Strings that replace Clerk's own on the sign-in screen: Clerk's sr-RS uses "ti" and the male
+// form ("Dobro došao"), while the app addresses members with "Vi". The waitlist strings are the
+// "request access" path members without an account take.
+const REPLACED: Strings = {
+  signIn: {
+    start: {
+      title: "Prijavite se",
+      subtitle: "Dobro došli u porodični kuvar.",
+      actionText: "Nemate nalog?",
+      actionText__join_waitlist: "Nemate nalog?",
+      actionLink__join_waitlist: "Zatražite pristup",
+    },
+  },
+  waitlist: {
+    start: {
+      title: "Zatražite pristup",
+      subtitle: "Unesite e-mail adresu. Kada vam odobre pristup, na nju stiže poziv.",
+      formButton: "Zatražite pristup",
+      actionText: "Već imate nalog?",
+      actionLink: "Prijavite se",
+    },
+    success: {
+      title: "Zahtev je poslat",
+      subtitle: "Poziv stiže na vaš e-mail čim vam odobre pristup.",
+      message: "Uskoro ćete biti preusmereni…",
+    },
+  },
+}
+
+/** Replaces the given strings, keeping everything else. */
+function replace<T>(base: T, extra: Strings): T {
+  const result: Record<string, unknown> = { ...(base as Record<string, unknown>) }
+  for (const [key, value] of Object.entries(extra)) {
+    const current = result[key]
+    result[key] =
+      typeof value === "string" ? value : replace(current && typeof current === "object" ? current : {}, value)
+  }
+  return result as T
+}
+
 // Clerk's sr-RS strings mix Cyrillic and Latin; the app is Serbian in Latin script only.
-export const srLatin = fillMissing(transliterate(srRS), MISSING)
+export const srLatin = replace(fillMissing(transliterate(srRS), MISSING), REPLACED)
