@@ -25,6 +25,23 @@ export type WhatsNewRelease = {
  */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: "1.5.0",
+    items: [
+      {
+        icon: "offline",
+        title: "Recepti i bez interneta",
+        text: "Recepti koje ste otvarali na ovom telefonu otvaraju se i kad u kuhinji nema signala, zajedno sa tajmerima i kuvanjem korak po korak.",
+        topic: "bez-interneta",
+      },
+      {
+        icon: "printer",
+        title: "Porodični kuvar",
+        text: "Izaberite recepte, a aplikacija od njih napravi knjižicu sa sadržajem i fotografijama, za štampu ili PDF.",
+        topic: "kuvar",
+      },
+    ],
+  },
+  {
     version: "1.4.0",
     items: [
       {
