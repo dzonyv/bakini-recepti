@@ -30,6 +30,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       "Na ekranu „Recepti” upišite naziv jela ili sastojak u polje za pretragu, na primer „pasulj”. Kvačice (č, ć, š) nisu potrebne.",
       "Dodirnite kategoriju ispod pretrage, na primer „Glavno jelo”, da vidite samo ta jela.",
       "„Filteri” biraju težinu, vreme pripreme i redosled. Potvrdite sa „Prikaži recepte”.",
+      "Recept otvarate dodirom bilo gde na njegovoj kartici; srce samo dodaje recept u omiljene.",
       "Ne znate šta da kuvate? Dodirnite „Iznenadi me” i otvoriće se nasumičan recept.",
       "Oznaka „Novo” stoji na receptima koje su drugi dodali od vaše prethodne posete.",
     ],
