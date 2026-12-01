@@ -1,5 +1,5 @@
 import { useClerk, useUser } from "@clerk/react"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { applyTextSize, readTextSize, type TextSize } from "../lib/textSize"
 import { initials } from "./AccountMenu"
@@ -27,6 +27,7 @@ export default function AccountScreen({
   onCookbook,
   simple,
   onSimpleChange,
+  showTextSize = false,
 }: {
   name: string
 
@@ -47,6 +48,9 @@ export default function AccountScreen({
   simple: boolean
 
   onSimpleChange: (on: boolean) => void
+
+  /** Opened from "Veličina slova" in the account menu: scroll to that setting, below the fold. */
+  showTextSize?: boolean
 }) {
   const clerk = useClerk()
 
@@ -55,6 +59,18 @@ export default function AccountScreen({
   const [size, setSize] = useState(readTextSize)
 
   const photo = user?.hasImage ? user.imageUrl : undefined
+
+  const textSize = useRef<HTMLFieldSetElement>(null)
+
+  useEffect(() => {
+    if (!showTextSize) return
+    textSize.current?.scrollIntoView({ block: "center" })
+    // After the app moves focus to the new screen, continue from the chosen size.
+    const frame = requestAnimationFrame(() =>
+      textSize.current?.querySelector<HTMLButtonElement>("[aria-pressed=true]")?.focus({ preventScroll: true }),
+    )
+    return () => cancelAnimationFrame(frame)
+  }, [showTextSize])
 
   return (
     <section className="account-screen">
@@ -119,7 +135,7 @@ export default function AccountScreen({
         </button>
       </div>
 
-      <fieldset className="panel text-size">
+      <fieldset className="panel text-size" ref={textSize}>
         <legend>Veličina slova</legend>
         <div className="segmented">
           {SIZES.map((item) => (
@@ -141,7 +157,7 @@ export default function AccountScreen({
       </fieldset>
 
       <button type="button" className="sign-out" onClick={() => void signOut(clerk)}>
-        <Icon name="arrowLeft" size={22} />
+        <Icon name="logout" size={22} />
         Odjavi se
       </button>
     </section>

@@ -58,3 +58,12 @@ export function formatClock(totalSeconds: number) {
   const pad = (value: number) => String(value).padStart(2, "0")
   return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`
 }
+
+/** Preparation time in words: "45 min", "2 h", "2 h 30 min". */
+export function formatMinutes(total: number) {
+  const minutes = Math.max(0, Math.round(total))
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  if (h === 0) return `${m} min`
+  return m === 0 ? `${h} h` : `${h} h ${m} min`
+}

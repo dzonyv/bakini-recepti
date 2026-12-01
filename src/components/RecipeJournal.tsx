@@ -77,9 +77,9 @@ export default function RecipeJournal({ recipeId }: { recipeId: string }) {
           {journal.cooked.length === 0 ? (
             "Još niste zabeležili da ste ovo skuvali."
           ) : (
+            // The dates are listed right below, newest first, so the summary gives only the count.
             <>
-              Skuvano <strong>{times(journal.cooked.length)}</strong>, poslednji put{" "}
-              <strong>{cookedOn(journal.cooked[0].at)}</strong>
+              Skuvano <strong>{times(journal.cooked.length)}</strong>
             </>
           )}
         </p>
@@ -100,7 +100,7 @@ export default function RecipeJournal({ recipeId }: { recipeId: string }) {
             }}
           >
             <Icon name="plus" size={22} />
-            Zabeleži da sam danas skuvao/la
+            Zabeleži današnje kuvanje
           </button>
         )}
       </div>

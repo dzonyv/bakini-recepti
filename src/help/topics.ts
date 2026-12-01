@@ -119,7 +119,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     title: "Nedeljni jelovnik",
     steps: [
       "Na receptu dodirnite „U jelovnik” i izaberite dan.",
-      "Ili otvorite „Kuhinja” → „Jelovnik” i kod dana dodirnite „Dodaj recept”.",
+      "Ili otvorite „Kuhinja” → „Jelovnik” i kod dana dodirnite „Izaberi jelo”.",
       "Strelice menjaju nedelju.",
       "„Sve na spisak za kupovinu” stavlja sastojke cele nedelje na spisak.",
     ],
@@ -144,7 +144,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     title: "Moj dnevnik",
     steps: [
       "Na dnu recepta je „Moj dnevnik”, koji vidite samo vi.",
-      "„Zabeleži da sam danas skuvao/la” beleži da ste skuvali recept, pa vidite koliko puta i kada poslednji put.",
+      "„Zabeleži današnje kuvanje” beleži da ste skuvali recept, pa vidite koliko puta i kojih dana.",
       "Recept se beleži jednom dnevno; posle toga piše „Danas skuvano”. × pored datuma briše zapis tog dana.",
       "U „Moja beleška” zapišite svoju napomenu, na primer „manje soli”, i dodirnite „Sačuvaj belešku”.",
     ],

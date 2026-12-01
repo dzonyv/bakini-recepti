@@ -161,7 +161,7 @@ export default function AccountMenu({
             </button>
           )}
           <button type="button" role="menuitem" className="danger" onClick={() => void signOut(clerk)}>
-            <Icon name="arrowLeft" size={22} />
+            <Icon name="logout" size={22} />
             Odjavi se
           </button>
         </div>

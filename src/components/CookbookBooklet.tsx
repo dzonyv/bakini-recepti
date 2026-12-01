@@ -3,6 +3,7 @@ import { forwardRef, useState } from "react"
 
 import type { api } from "../../convex/_generated/api"
 import { arrangeCookbook, coverDate, recipeCountLabel } from "../lib/cookbook"
+import { formatMinutes } from "../lib/durations"
 import { formatQuantity } from "./RecipeDetail"
 import { difficultyLabels } from "./RecipeCard"
 
@@ -86,7 +87,7 @@ const CookbookBooklet = forwardRef<
             <dl className="booklet-stats">
               <div>
                 <dt>vreme</dt>
-                <dd>{recipe.prepTimeMinutes} min</dd>
+                <dd>{formatMinutes(recipe.prepTimeMinutes)}</dd>
               </div>
               <div>
                 <dt>porcija</dt>

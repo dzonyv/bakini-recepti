@@ -138,12 +138,12 @@ function CookbookPicker({
         recept na strani. Lep poklon za praznike.
       </p>
 
-      <div className="chip-row" role="group" aria-label="Odakle birate">
+      {/* Where the recipes come from is a switch, unlike the category chips that narrow the list. */}
+      <div className="cookbook-source" role="group" aria-label="Odakle birate">
         {SOURCES.map((item) => (
           <button
             key={item.value}
             type="button"
-            className="chip"
             aria-pressed={source === item.value}
             onClick={() => {
               setSource(item.value)
@@ -268,7 +268,6 @@ function CookbookPicker({
         </p>
         <button type="button" className="primary" disabled={selected.length === 0} onClick={onDone}>
           Napravi knjižicu
-          <Icon name="arrowRight" size={22} />
         </button>
       </div>
     </section>

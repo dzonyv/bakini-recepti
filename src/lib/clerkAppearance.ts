@@ -25,7 +25,16 @@ export const clerkAppearance: ComponentProps<typeof ClerkProvider>["appearance"]
     cardBox: "clerk-card",
     headerTitle: "clerk-title",
     formFieldInput: "clerk-input",
-    formButtonPrimary: "clerk-primary",
+    // A flat brick button like the app's own main buttons: no gradient sheen and no ▸ after the text.
+    formButtonPrimary: {
+      minHeight: "52px",
+      fontSize: "17px",
+      backgroundImage: "none",
+      boxShadow: "0 6px 14px rgba(180, 83, 47, .28)",
+      "&::after": { display: "none" },
+      "&:hover, &:focus": { backgroundColor: "#9A4527" },
+    },
+    buttonArrowIcon: { display: "none" },
     socialButtonsBlockButton: "clerk-social",
     footerActionLink: "clerk-link",
   },

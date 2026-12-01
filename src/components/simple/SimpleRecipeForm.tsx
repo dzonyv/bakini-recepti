@@ -5,6 +5,7 @@ import { api } from "../../../convex/_generated/api"
 import type { Id } from "../../../convex/_generated/dataModel"
 import { normalize } from "../../../convex/lib/normalize"
 import { formatAmount, parseAmount } from "../../lib/amount"
+import { formatMinutes } from "../../lib/durations"
 import { convexErrorMessage } from "../../lib/errors"
 import { prepareImage } from "../../lib/prepareImage"
 import { MAX_SERVINGS } from "../../lib/servings"
@@ -287,7 +288,7 @@ export default function SimpleRecipeForm({
 
   const times = TIMES.some((time) => time.minutes === minutes)
     ? TIMES
-    : [...TIMES, { minutes, label: `${minutes} min` }]
+    : [...TIMES, { minutes, label: formatMinutes(minutes) }]
 
   const canListen = speechSupported()
 

@@ -1,5 +1,6 @@
 type Difficulty = "EASY" | "MEDIUM" | "HARD"
 
+import { formatMinutes } from "../lib/durations"
 import { servingsLabel } from "../lib/servings"
 import Icon from "./Icon"
 
@@ -50,7 +51,9 @@ export default function RecipeCard({
   isNew?: boolean
 }) {
   return (
-    <article className="recipe-card">
+    // The whole card opens the recipe with a mouse or a finger; the title stays the button that
+    // keyboards and screen readers use (its click reaches the card), the heart only toggles.
+    <article className="recipe-card" onClick={onOpen}>
       <div className="recipe-photo">
         <RecipeImage imageUrl={recipe.imageUrl} alt="" className="recipe-image" decorative />
         {recipe.category && <span className="category-badge">{recipe.category.name}</span>}
@@ -60,7 +63,10 @@ export default function RecipeCard({
             type="button"
             className="heart"
             disabled={busy}
-            onClick={onFavorite}
+            onClick={(event) => {
+              event.stopPropagation()
+              onFavorite()
+            }}
             aria-label={`${recipe.isFavorite ? "Ukloni iz omiljenih" : "Dodaj u omiljene"}: ${recipe.title}`}
             aria-pressed={!!recipe.isFavorite}
           >
@@ -69,12 +75,12 @@ export default function RecipeCard({
         )}
       </div>
       <div className="card-content">
-        <button type="button" className="recipe-title" onClick={onOpen}>
+        <button type="button" className="recipe-title">
           {recipe.title}
         </button>
         <div className="recipe-meta">
           <span>
-            <Icon name="clock" size={18} /> {recipe.prepTimeMinutes} min
+            <Icon name="clock" size={18} /> {formatMinutes(recipe.prepTimeMinutes)}
           </span>
           <span>
             {recipe.servings} {servingsLabel(recipe.servings)}

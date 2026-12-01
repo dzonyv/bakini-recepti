@@ -12,7 +12,7 @@ import RecipeImage from "./RecipeImage"
 import RecipeJournal from "./RecipeJournal"
 import { StepText } from "./Timers"
 import Tip, { firstUnseenTip } from "./Tip"
-import { splitDurations } from "../lib/durations"
+import { formatMinutes, splitDurations } from "../lib/durations"
 import { useConfirm } from "./ConfirmDialog"
 import DayPicker from "./DayPicker"
 import { dayLabel } from "../lib/week"
@@ -307,7 +307,7 @@ export function RecipeView({
             <dl className="stat-tiles">
               <div>
                 <dt>vreme</dt>
-                <dd>{recipe.prepTimeMinutes} min</dd>
+                <dd>{formatMinutes(recipe.prepTimeMinutes)}</dd>
               </div>
               <div>
                 <dt>porcija</dt>
@@ -421,6 +421,8 @@ export function RecipeView({
                 </button>
               </p>
             )}
+            {/* Before the lists it explains, worded for both a mouse and a finger. */}
+            <p className="muted tick-hint">Kliknite ili dodirnite sastojak ili korak da ga označite kao završen.</p>
             <ul className="ingredient-table">
               {recipe.ingredients.map((item) => (
                 <li key={item.position} className={ticked.has(`i${item.position}`) ? "is-ticked" : undefined}>
@@ -479,7 +481,6 @@ export function RecipeView({
                 </li>
               ))}
             </ol>
-            <p className="muted tick-hint">Dodirnite sastojak ili korak da ga označite kao završen.</p>
 
             {!simple && !locked && journal?.(recipe.id)}
 

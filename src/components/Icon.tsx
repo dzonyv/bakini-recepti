@@ -11,6 +11,7 @@ export type IconName =
   | "calendar"
   | "camera"
   | "check"
+  | "chevronDown"
   | "chef"
   | "clock"
   | "dice"
@@ -19,6 +20,7 @@ export type IconName =
   | "filter"
   | "home"
   | "leaf"
+  | "logout"
   | "mic"
   | "offline"
   | "minus"
@@ -200,6 +202,18 @@ export default function Icon({ name, size = 20, filled = false, ...props }: Icon
       return (
         <svg {...common}>
           <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />
+        </svg>
+      )
+    case "chevronDown":
+      return (
+        <svg {...common}>
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      )
+    case "logout":
+      return (
+        <svg {...common}>
+          <path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9" />
         </svg>
       )
     case "check":

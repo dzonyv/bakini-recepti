@@ -1,5 +1,5 @@
 import { srRS } from "@clerk/localizations"
-import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { getFunctionName } from "convex/server"
 import { ConvexError } from "convex/values"
@@ -159,8 +159,12 @@ describe("family app", () => {
     expect(screen.getByRole("heading", { name: "Prebranac iz rerne" })).toBeInTheDocument()
     const line = screen.getByText("Pasulj").closest("li")!
     expect(line).toHaveTextContent("500 g")
-    expect(screen.getByText("150 min")).toBeInTheDocument()
+    expect(screen.getByText("2 h 30 min")).toBeInTheDocument()
     expect(screen.getByText("Skuvati pasulj.")).toBeInTheDocument()
+    // The recipe belongs to the list it was opened from: that item stays marked in the navigation.
+    const nav = screen.getByRole("navigation", { name: "Glavna navigacija" })
+    expect(within(nav).getByRole("button", { name: "Recepti" })).toHaveAttribute("aria-current", "true")
+    expect(within(nav).getByRole("button", { name: "Omiljeni" })).not.toHaveAttribute("aria-current")
   })
 
   it("shows a Serbian message when a recipe no longer exists", async () => {
@@ -403,6 +407,27 @@ describe("favorites and filters", () => {
     await userEvent.click(screen.getByRole("button", { name: "Dodaj u omiljene: Prebranac iz rerne" }))
 
     expect(setFavorite).toHaveBeenCalledWith({ recipeId: "r1", favorite: true })
+    // The heart only toggles; it does not open the recipe like the rest of the card.
+    expect(screen.queryByRole("heading", { name: "Prebranac iz rerne" })).not.toBeInTheDocument()
+  })
+
+  it("opens the recipe from anywhere on the card, the photo included", async () => {
+    results["recipes:get:r1"] = {
+      ...summary,
+      description: "",
+      ownerName: "Bakina kuhinja",
+      canEdit: false,
+      version: 0,
+      ingredients: [],
+      steps: [],
+    }
+
+    render(<SignedInApp />)
+    const card = screen.getByRole("article")
+    expect(card).toHaveTextContent("2 h 30 min")
+    await userEvent.click(card.querySelector(".recipe-photo")!)
+
+    expect(screen.getByRole("heading", { name: "Prebranac iz rerne" })).toBeInTheDocument()
   })
 
   it("filters by category chip and applies sheet filters only on confirmation", async () => {
@@ -1047,6 +1072,18 @@ describe("administration", () => {
     expect(setStatus).toHaveBeenCalledWith({ userId: "u3", status: "DISABLED" })
   })
 
+  it("at the administrator limit says so once instead of offering promotion", async () => {
+    results["adminUsers:list"] = { ...users, activeAdmins: 2 }
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await openAdmin(user)
+
+    expect(screen.getByText(/Aktivni administratori: 2\/2\. To je najviše/)).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /Postavi za administratora/ })).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Onemogući nalog: Mira" })).toBeInTheDocument()
+  })
+
   it("adds categories and shows catalog conflicts in Serbian", async () => {
     const createCategory = vi.fn(() => Promise.resolve("c9"))
     const deleteIngredient = vi.fn(() =>
@@ -1372,10 +1409,12 @@ describe("recipe journal", () => {
 
     const journal = screen.getByRole("region", { name: "Moj dnevnik" })
     expect(journal).toHaveTextContent("Ovo vidite samo vi.")
-    expect(journal).toHaveTextContent("Skuvano 2 puta, poslednji put pon, 12. okt. 2026.")
+    expect(journal).toHaveTextContent("Skuvano 2 puta")
+    expect(journal).not.toHaveTextContent("poslednji put")
+    expect(within(journal).getAllByRole("listitem")[0]).toHaveTextContent("pon, 12. okt. 2026.")
     expect(within(journal).queryByText("Danas skuvano")).not.toBeInTheDocument()
 
-    await user.click(within(journal).getByRole("button", { name: "Zabeleži da sam danas skuvao/la" }))
+    await user.click(within(journal).getByRole("button", { name: "Zabeleži današnje kuvanje" }))
     expect(mark).toHaveBeenCalledWith({ recipeId: "r1", day: isoDay(new Date()) })
 
     await user.click(within(journal).getByRole("button", { name: "Ukloni zapis od čet, 1. okt. 2026." }))
@@ -1565,7 +1604,7 @@ describe("kitchen", () => {
     const user = userEvent.setup()
     render(<SignedInApp />)
 
-    await user.click(await screen.findByRole("button", { name: /Dodaj recept za Utorak/ }))
+    await user.click(await screen.findByRole("button", { name: /Izaberi jelo za Utorak/ }))
     const picker = await screen.findByRole("dialog")
     await user.click(within(picker).getByRole("button", { name: "Prebranac iz rerne" }))
     expect(plan).toHaveBeenCalledWith({ day: "2026-10-20", recipeId: "r1" })
@@ -1912,9 +1951,15 @@ describe("account menu", () => {
 
     // Wider screens have no "Nalog" in the navigation; the menu leads to the text size setting.
     await user.click(screen.getByRole("button", { name: "Moj nalog: Nikola Vlačić" }))
+    // jsdom has no scrolling; the setting is below the fold on a real screen.
+    const scroll = vi.fn()
+    HTMLElement.prototype.scrollIntoView = scroll
     await user.click(screen.getByRole("menuitem", { name: "Veličina slova" }))
-    expect(await screen.findByRole("group", { name: "Veličina slova" })).toBeInTheDocument()
+    const sizes = await screen.findByRole("group", { name: "Veličina slova" })
     expect(window.location.hash).toBe("#/nalog")
+    expect(scroll).toHaveBeenCalled()
+    await waitFor(() => expect(within(sizes).getByRole("button", { name: "Normalna" })).toHaveFocus())
+    delete (HTMLElement.prototype as Partial<HTMLElement>).scrollIntoView
 
     await user.click(screen.getByRole("button", { name: "Moj nalog: Nikola Vlačić" }))
     await user.click(screen.getByRole("menuitem", { name: "Odjavi se" }))
@@ -2173,7 +2218,7 @@ describe("simple mode", () => {
     await user.click(screen.getByRole("button", { name: "Dalje" }))
     await user.click(screen.getByRole("button", { name: "Dalje" }))
     // A time outside the usual choices is kept as its own choice.
-    expect(screen.getByRole("button", { name: "150 min" })).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByRole("button", { name: "2 h 30 min" })).toHaveAttribute("aria-pressed", "true")
   })
 
   it("writes down a told recipe without offering a photo", async () => {
