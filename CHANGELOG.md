@@ -7,6 +7,8 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-01
+
 ### Changed
 
 - Ceo recept na kartici sada otvara recept, i fotografija, ne samo naslov. Srce i dalje samo dodaje u omiljene.

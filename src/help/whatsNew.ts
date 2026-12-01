@@ -25,6 +25,22 @@ export type WhatsNewRelease = {
  */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: "1.5.1",
+    items: [
+      {
+        icon: "book",
+        title: "Recept se otvara sa cele kartice",
+        text: "Dodirnite bilo gde na kartici recepta, i na fotografiju. Srce i dalje samo dodaje recept u omiljene.",
+        topic: "recepti",
+      },
+      {
+        icon: "clock",
+        title: "Vreme u satima",
+        text: "Dugi recepti sada pišu „2 h 30 min” umesto „150 min”.",
+      },
+    ],
+  },
+  {
     version: "1.5.0",
     items: [
       {
