@@ -24,7 +24,7 @@ import { clerkAppearance } from "./lib/clerkAppearance"
 import { srLatin } from "./lib/latin"
 import { visitBaseline } from "./lib/lastVisit"
 import { claimOfflineData, clearOfflineData } from "./lib/offlineStore"
-import { rememberRequestedScreen, screenHash, useScreen } from "./lib/route"
+import { rememberRequestedScreen, screenHash, useScreen, type Screen } from "./lib/route"
 import { readSimpleMode, saveSimpleMode } from "./lib/simpleMode"
 import signOut from "./lib/signOut"
 import useNewVersion from "./lib/useNewVersion"
@@ -119,8 +119,9 @@ function SignInScreen() {
   // Clerk's form is the front card of the recipe box; its title is the screen's heading.
   return (
     <div className="index-card-stack">
+      {/* The card's own title says "Prijavite se"; the tab says whose recipe box this is. */}
       <span className="index-tab" aria-hidden="true">
-        Prijava
+        Samo za porodicu
       </span>
       <SignIn routing="hash" />
     </div>
@@ -190,7 +191,7 @@ function SignOutButton() {
 
   return (
     <button type="button" className="sign-out" onClick={() => void signOut(clerk)}>
-      <Icon name="arrowLeft" size={22} />
+      <Icon name="logout" size={22} />
       Odjavi se
     </button>
   )
@@ -328,6 +329,11 @@ function FamilyApp() {
     me?.role === "ADMIN" && me.status === "ACTIVE" ? { status: "PENDING" } : "skip",
   )?.pending
 
+  // "Veličina slova" in the account menu opens the account screen at that setting.
+  const [showTextSize, setShowTextSize] = useState(false)
+
+  if (showTextSize && screen.kind !== "account") setShowTextSize(false)
+
   // The list a recipe was opened from, so "Nazad" returns there.
   const [back, setBack] = useState<"list" | "favorites" | "shopping" | "menu" | "pantry">("list")
 
@@ -407,6 +413,15 @@ function FamilyApp() {
     </>
   )
 
+  // The navigation item for the current screen; a recipe (and its form) belongs to the list it
+  // was opened from, marked as the current section rather than the current page.
+  const navCurrent = (...kinds: Screen["kind"][]) =>
+    kinds.includes(screen.kind)
+      ? ("page" as const)
+      : (screen.kind === "detail" || screen.kind === "edit") && kinds.includes(back)
+        ? ("true" as const)
+        : undefined
+
   if (simple)
     return (
       <Suspense fallback={<AppSkeleton />}>
@@ -441,25 +456,20 @@ function FamilyApp() {
           isAdmin={me.role === "ADMIN"}
           pending={pending ?? 0}
           onAdmin={() => setScreen({ kind: "admin" })}
-          onAccount={() => setScreen({ kind: "account" })}
+          onAccount={() => {
+            setShowTextSize(true)
+            setScreen({ kind: "account" })
+          }}
           onHelp={() => setScreen({ kind: "help" })}
           onCookbook={() => setScreen({ kind: "cookbook" })}
         />
       </header>
       <nav className="app-nav" aria-label="Glavna navigacija">
-        <button
-          type="button"
-          aria-current={screen.kind === "list" ? "page" : undefined}
-          onClick={() => setScreen({ kind: "list" })}
-        >
+        <button type="button" aria-current={navCurrent("list")} onClick={() => setScreen({ kind: "list" })}>
           <Icon name="book" size={24} />
           Recepti
         </button>
-        <button
-          type="button"
-          aria-current={screen.kind === "favorites" ? "page" : undefined}
-          onClick={() => setScreen({ kind: "favorites" })}
-        >
+        <button type="button" aria-current={navCurrent("favorites")} onClick={() => setScreen({ kind: "favorites" })}>
           <Icon name="heart" size={24} />
           Omiljeni
         </button>
@@ -478,9 +488,7 @@ function FamilyApp() {
         </button>
         <button
           type="button"
-          aria-current={
-            screen.kind === "shopping" || screen.kind === "menu" || screen.kind === "pantry" ? "page" : undefined
-          }
+          aria-current={navCurrent("shopping", "menu", "pantry")}
           onClick={() => setScreen({ kind: "shopping" })}
         >
           <Icon name="home" size={24} />
@@ -567,6 +575,7 @@ function FamilyApp() {
                   onCookbook={() => setScreen({ kind: "cookbook" })}
                   simple={false}
                   onSimpleChange={changeSimple}
+                  showTextSize={showTextSize}
                 />
               )}
               {screen.kind === "cookbook" && <Cookbook name={me.displayName} />}

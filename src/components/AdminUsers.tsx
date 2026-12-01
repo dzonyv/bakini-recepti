@@ -60,10 +60,11 @@ export default function AdminUsers({ result }: { result: UserList | undefined })
 
     return (
       <>
-        {user.status === "ACTIVE" && (
+        {/* At the limit the list says so once, above the members, instead of a dead button per row. */}
+        {user.status === "ACTIVE" && !adminLimit && (
           <button
             type="button"
-            disabled={busy || adminLimit}
+            disabled={busy}
             aria-label={`Postavi za administratora: ${user.displayName}`}
             onClick={async () => {
               if (
@@ -76,7 +77,7 @@ export default function AdminUsers({ result }: { result: UserList | undefined })
                 void run(user.id, () => promote({ userId: user.id }))
             }}
           >
-            {adminLimit ? "Admin limit dostignut" : "Postavi za admina"}
+            Postavi za admina
           </button>
         )}
         <button
@@ -164,6 +165,7 @@ export default function AdminUsers({ result }: { result: UserList | undefined })
         </h2>
         <p className="muted admin-count">
           Aktivni administratori: {result.activeAdmins}/{result.maxActiveAdmins}
+          {adminLimit && ". To je najviše, pa novi administrator ne može da se postavi."}
         </p>
         {members.length === 0 ? (
           <p>Još nema drugih članova.</p>

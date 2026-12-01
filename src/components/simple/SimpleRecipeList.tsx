@@ -2,6 +2,7 @@ import { useQuery } from "convex/react"
 import { useDeferredValue, useState } from "react"
 
 import { api } from "../../../convex/_generated/api"
+import { formatMinutes } from "../../lib/durations"
 import usePages from "../../lib/usePages"
 import Icon from "../Icon"
 import RecipeImage from "../RecipeImage"
@@ -115,7 +116,7 @@ export default function SimpleRecipeList({
                   <span>
                     <strong>{recipe.title}</strong>
                     <span className="muted">
-                      <Icon name="clock" size={18} /> {recipe.prepTimeMinutes} min
+                      <Icon name="clock" size={18} /> {formatMinutes(recipe.prepTimeMinutes)}
                     </span>
                   </span>
                 </button>

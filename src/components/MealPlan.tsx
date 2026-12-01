@@ -97,11 +97,11 @@ export default function MealPlan({ onOpen }: { onOpen: (id: string) => void }) {
                 <button
                   type="button"
                   className="menu-add"
-                  aria-label={`Dodaj recept za ${dayLabel(day.day)}`}
+                  aria-label={`Izaberi jelo za ${dayLabel(day.day)}`}
                   onClick={() => setPicking(day.day)}
                 >
                   <Icon name="plus" size={20} />
-                  Dodaj recept
+                  Izaberi jelo
                 </button>
               </li>
             ))}

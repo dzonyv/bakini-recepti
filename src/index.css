@@ -81,14 +81,20 @@ button, input, select, textarea { font: inherit; }
 /* Buttons are a soft fill without an outline; only chips and selected choices draw a border. */
 button { cursor: pointer; border: 1px solid transparent; border-radius: 10px; background: #f3e9df; padding: 10px 16px; color: #2d2d2d; font-weight: 700; min-height: 44px; }
 button:hover { background: #ecdfd2; }
-button:disabled { opacity: .55; cursor: wait; }
+/* Disabled is not "busy": a plain arrow; a button that is working says so in its own text. */
+button:disabled { opacity: .55; cursor: not-allowed; }
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #5b8c85; outline-offset: 3px; }
-h1, h2, .brand { font-family: 'Lora Variable', serif; }
+/* Tailwind's reset makes headings inherit weight and size; the app's headings are Lora in bold. */
+h1, h2, h3, .brand { font-family: 'Lora Variable', serif; }
+h1, h2, h3 { font-weight: 700; line-height: 1.25; }
 h1 { font-size: clamp(25px, 4vw, 34px); margin: 12px 0 22px; }
 h2 { font-size: 22px; margin: 24px 0 12px; }
+h3 { font-size: 19px; margin: 18px 0 8px; }
 p { line-height: 1.6; }
 label { display: flex; flex-direction: column; gap: 6px; font-weight: 700; min-width: 0; margin-bottom: 16px; }
-input, select, textarea { width: 100%; min-height: 44px; border: 1.5px solid #e5e0d8; border-radius: 10px; background: white; padding: 11px 12px; color: #2d2d2d; }
+/* Fields sit inside bold labels; what the member types is regular text, hints a readable grey. */
+input, select, textarea { width: 100%; min-height: 44px; border: 1.5px solid #e5e0d8; border-radius: 10px; background: white; padding: 11px 12px; color: #2d2d2d; font-weight: 400; }
+::placeholder { color: #776d66; opacity: 1; }
 textarea { resize: vertical; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .primary { background: #e88d67; color: #24180f; border-color: #e88d67; }
@@ -101,12 +107,11 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .auth-shell { max-width: 500px; margin: 0 auto; padding: 48px 20px; }
 .auth-panel { margin-top: 28px; }
 .auth-panel .primary { width: 100%; }
-.app-shell { max-width: 1200px; margin: auto; }
 .app-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 28px; border-bottom: 1px solid #e5e0d8; }
 .app-nav { display: flex; background: white; border-bottom: 1px solid #e5e0d8; padding: 8px 24px; gap: 8px; }
 .app-nav button { border: 0; background: transparent; display: flex; gap: 8px; align-items: center; }
-.app-nav button[aria-current=page] { color: #995133; background: #fdf4ef; }
-.app-content { max-width: 950px; margin: auto; padding: 24px; }
+.app-nav button[aria-current] { color: #995133; background: #fdf4ef; }
+.app-content { max-width: var(--page, 950px); margin: auto; padding: 24px var(--page-pad, 24px); }
 .welcome { background: #f5ede3; padding: 28px; border-radius: 20px; margin-bottom: 28px; }
 .welcome h1 { max-width: 550px; margin: 12px 0; }
 .eyebrow { color: #426c65; font-size: 13px; font-weight: 800; letter-spacing: .08em; }
@@ -133,6 +138,8 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .notice p { margin: 0 0 10px; }
 .error { color: #842f21; background: #fff0ec; }
 .empty { text-align: center; padding: 40px 20px; }
+/* The reset makes icons blocks; centered like the text under them. */
+.empty > svg, .empty > span > svg { margin-inline: auto; }
 .empty > span { font-size: 48px; color: #5b8c85; }
 .detail-image { width: 100%; max-height: 400px; min-height: 220px; object-fit: cover; border-radius: 12px; margin-bottom: 20px; }
 .pre-wrap { white-space: pre-wrap; }
@@ -144,8 +151,8 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .ingredient-row strong { display: block; margin-bottom: 12px; }
 @media (max-width: 800px) { .recipe-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) {
+  .app-shell { --page-pad: 16px; }
   .app-content { padding: 20px 16px 110px; }
-  .app-header { padding: 12px 16px; }
   .greeting { display: none; }
   .app-nav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 10; padding: 8px 4px max(8px, env(safe-area-inset-bottom)); gap: 0; border-top: 1px solid #e5e0d8; box-shadow: 0 -4px 20px #0000000a; }
   .app-nav button { flex: 1; flex-direction: column; gap: 0; font-size: 11px; padding: 4px; }
@@ -165,13 +172,16 @@ button:not(:disabled):active { transform: translateY(0); }
 .primary:hover { color: #fff; box-shadow: 0 7px 16px #e88d6752; }
 .brand { display: inline-flex; align-items: center; gap: 9px; color: #355f58; letter-spacing: -.02em; }
 .brand:hover { background: transparent; color: #254b45; transform: none; }
-.app-shell { min-height: 100%; background: linear-gradient(180deg, #fffdf9 0, #fdf8f3 38rem); }
-.app-header { min-height: 72px; background: #fffdf9cc; backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 20; }
+/* The shell spans the window; header and navigation keep their content in line with the page
+   (the same width as .app-content), so the left edge does not jump between the bars and the page. */
+.app-shell { --page: 950px; --page-pad: 24px; --bar-pad: max(var(--page-pad), calc((100% - var(--page)) / 2 + var(--page-pad))); min-height: 100%; background: linear-gradient(180deg, #fffdf9 0, #fdf8f3 38rem); }
+/* A fixed height, so the navigation sticks exactly under it; both bars hide what scrolls beneath. */
+.app-header { height: 72px; padding-block: 0; padding-inline: var(--bar-pad); background: #fffdf9f5; backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 20; }
 .greeting { color: #66615d; font-weight: 700; font-size: 14px; }
-.app-nav { background: #fffdf9cc; position: sticky; top: 72px; z-index: 19; }
+.app-nav { padding-inline: var(--bar-pad); background: #fffdf9f5; backdrop-filter: blur(12px); position: sticky; top: 72px; z-index: 19; }
 .app-nav button { color: #6b625c; border-radius: 9px; padding: 9px 12px; font-size: 16px; }
 .app-nav button:hover { color: #995133; background: #fdf0e9; border-color: transparent; }
-.app-nav button[aria-current=page] { box-shadow: inset 0 -2px #e88d67; }
+.app-nav button[aria-current] { box-shadow: inset 0 -2px #e88d67; }
 .app-nav svg { flex: 0 0 auto; }
 .app-content { padding-top: 32px; }
 .welcome { background: radial-gradient(circle at 93% 18%, #f8d9c8 0, transparent 23%), linear-gradient(135deg, #f6e8dd, #f9f3e9); border: 1px solid #ead8c9; box-shadow: 0 8px 25px #5a41300d; }
@@ -182,23 +192,29 @@ button:not(:disabled):active { transform: translateY(0); }
 .recipe-photo > svg { color: #5b8c85; }
 .heart { display: grid; place-items: center; background: #fffffff2; box-shadow: 0 2px 8px #00000012; }
 .heart:hover { background: #fff; color: #b14c55; }
-.recipe-title:hover { color: #995133; transform: none; background: transparent; }
+/* The whole card opens the recipe (see RecipeCard); it shows that on hover and on keyboard focus. */
+.recipe-card { cursor: pointer; }
+.recipe-title:hover, .recipe-card:hover .recipe-title { color: #995133; transform: none; background: transparent; }
+.recipe-card:has(.recipe-title:focus-visible) { outline: 3px solid #5b8c85; outline-offset: 3px; }
+.recipe-title:focus-visible { outline: none; }
 .recipe-meta > span { display: inline-flex; align-items: center; gap: 4px; }
 .back-button { margin-bottom: 12px; border-color: transparent; background: transparent; padding-left: 0; color: #426c65; }
 .back-button:hover { background: transparent; color: #294f49; transform: translateX(-2px); }
-.detail { max-width: 820px; margin-left: auto; margin-right: auto; }
+/* Two widths: lists and tools use the page width; a recipe and its form a narrower reading width. */
+.detail { max-width: 760px; margin-left: auto; margin-right: auto; }
 .detail-image { box-shadow: 0 8px 22px #4f38271a; }
 .empty > svg { color: #5b8c85; }
-.ingredient-options button { min-height: 40px; font-size: 14px; }
 .danger:hover { background: #fff0ec; }
 @media (max-width: 600px) {
-  .app-header { min-height: 64px; }
+  .app-header { height: 64px; }
   .brand { font-size: 21px; }
   .app-nav { top: auto; }
   .app-nav button { min-height: 50px; border-radius: 8px; }
-  .app-nav button[aria-current=page] { box-shadow: none; }
+  .app-nav button[aria-current] { box-shadow: none; }
   .app-nav svg { width: 19px; height: 19px; }
   .recipe-card:hover { transform: none; }
+  /* A lower photo, so more than one recipe fits on the screen. */
+  .recipe-card .recipe-photo { aspect-ratio: 2 / 1; }
 }
 .voice-control { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 2px; }
 .voice-button { min-height: 38px; padding: 7px 12px; color: #426c65; background: #e3f0ec; font-size: 14px; }
@@ -313,7 +329,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .chip-row { display: flex; gap: 10px; overflow-x: auto; padding: 14px 2px 8px; margin-bottom: 14px; scrollbar-width: none; }
 .chip-row::-webkit-scrollbar { display: none; }
 .chip { flex-shrink: 0; min-height: 48px; padding: 0 18px; border-radius: 24px; border: 1.5px solid #e2d6c8; background: #fff; color: #2b2622; font-size: 16px; white-space: nowrap; }
-.chip[aria-pressed=true] { background: #b4532f; border-color: #b4532f; color: #fff; }
+.chip[aria-pressed=true] { background: #fff0e9; border-color: #b4532f; color: #7a3419; box-shadow: inset 0 0 0 1px #b4532f; font-weight: 800; }
 .chip-filters { border-color: #3f6e67; color: #2f5952; font-weight: 800; }
 .sheet-backdrop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(43, 38, 34, .55); }
 .sheet { width: 100%; max-width: 520px; max-height: calc(100vh - 32px); overflow: auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px; padding: 16px 22px 24px; background: #fdf8f3; border-radius: 24px; box-shadow: 0 -10px 30px rgba(0, 0, 0, .25); }
@@ -324,9 +340,10 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .sheet label { margin: 0; font-size: 18px; }
 .choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .choice-grid button, .segmented button { min-height: 56px; border-radius: 14px; font-size: 17px; }
-/* Selected looks the same everywhere: filled brick with white text, like the category chips. */
-.choice-grid button[aria-pressed=true], .segmented button[aria-pressed=true], .detail-tools button[aria-pressed=true] { border-color: #b4532f; background: #b4532f; color: #fff; font-weight: 800; }
-.choice-grid button[aria-pressed=true]:not(:disabled):hover, .segmented button[aria-pressed=true]:not(:disabled):hover, .detail-tools button[aria-pressed=true]:not(:disabled):hover { background: #9a4527; border-color: #9a4527; }
+/* Selected looks the same everywhere, and not like the main action (a filled brick button):
+   a light brick tint with a brick outline, as in simple mode. */
+.choice-grid button[aria-pressed=true], .segmented button[aria-pressed=true], .detail-tools button[aria-pressed=true] { border-color: #b4532f; background: #fff0e9; color: #7a3419; box-shadow: inset 0 0 0 1px #b4532f; font-weight: 800; }
+.chip[aria-pressed=true]:not(:disabled):hover, .choice-grid button[aria-pressed=true]:not(:disabled):hover, .segmented button[aria-pressed=true]:not(:disabled):hover, .detail-tools button[aria-pressed=true]:not(:disabled):hover { background: #fde4d8; border-color: #9a4527; }
 .sheet-actions { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; margin-top: 4px; }
 .sheet-actions button { min-height: 58px; font-size: 18px; border-radius: 16px; }
 .round-button { width: 48px; height: 48px; padding: 0; border-radius: 50%; }
@@ -371,9 +388,10 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
   .app-nav { position: fixed; top: auto; bottom: 0; left: 0; right: 0; z-index: 20; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: end; padding: 6px 4px max(10px, env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid #eadfd2; border-bottom: 0; box-shadow: 0 -4px 20px rgba(43, 38, 34, .08); }
   .app-nav button span.mobile-only { font-size: inherit; }
   .app-nav button { min-height: 58px; padding: 4px 2px; gap: 3px; font-size: 13px; color: #5f5750; }
-  .app-nav button[aria-current=page] { color: #9a4527; background: transparent; font-weight: 800; }
+  .app-nav button[aria-current] { color: #9a4527; background: transparent; font-weight: 800; }
   .app-nav svg { width: 24px; height: 24px; }
-  .app-nav .nav-add { order: 0; margin: 0; background: transparent; color: #2b2622; font-weight: 800; }
+  /* The round icon marks the action; its label looks like the other items, so it never reads as the current one. */
+  .app-nav .nav-add { order: 0; margin: 0; background: transparent; color: #5f5750; }
   .app-nav .nav-add:hover, .app-nav .nav-add[aria-current=page] { background: transparent; color: #9a4527; }
   .nav-add-icon { display: grid; place-items: center; width: 58px; height: 58px; margin-top: -30px; border-radius: 50%; background: #b4532f; color: #fff; border: 4px solid #fff; box-shadow: 0 6px 16px rgba(180, 83, 47, .4); }
   .nav-add-icon svg { width: 28px; height: 28px; }
@@ -425,10 +443,11 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .form-choice { border: 0; padding: 0; margin: 0; }
 .form-choice legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
 .choice-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.stepper-field { display: grid; gap: 6px; align-content: start; font-weight: 700; }
+.stepper-field { display: grid; gap: 6px; align-content: start; margin-bottom: 16px; font-weight: 700; }
+.stepper-field > label { margin: 0; }
 .stepper { display: grid; grid-template-columns: 56px minmax(0, 1fr) 56px; gap: 8px; }
 .stepper button { min-height: 52px; padding: 0; border-radius: 14px; }
-.stepper input { text-align: center; font-size: 20px; font-weight: 800; -moz-appearance: textfield; appearance: textfield; }
+.stepper input { height: 52px; padding-block: 0; text-align: center; font-size: 20px; font-weight: 800; -moz-appearance: textfield; appearance: textfield; }
 .stepper input::-webkit-inner-spin-button, .stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .photo-tile { position: relative; border-radius: 18px; overflow: hidden; background: #f6ece2; border: 2px dashed #d9ccbd; min-height: 180px; display: grid; }
 .photo-tile img { grid-area: 1 / 1; width: 100%; height: 240px; object-fit: cover; display: block; }
@@ -444,6 +463,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .row-tools { display: flex; gap: 6px; margin-left: auto; }
 .row-tools button { width: 48px; padding: 0; border-radius: 12px; }
 .row-tools .danger-icon { color: #9a3b1f; }
+.row-tools button:disabled { background: transparent; opacity: .35; }
 .ingredient-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .ingredient-fields label { font-size: 15px; }
 .ingredient-fields .wide { grid-column: 1 / -1; }
@@ -452,6 +472,13 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .form-savebar { position: sticky; bottom: 0; z-index: 5; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; margin: 8px -20px -20px; padding: 14px 20px; background: rgba(255, 253, 249, .96); border-top: 1px solid #eadfd2; border-radius: 0 0 22px 22px; }
 .form-savebar button { min-height: 56px; font-size: 18px; white-space: nowrap; }
 .form-savebar button:not(.primary) { padding: 0 18px; }
+/* Phones: the form takes the screen. The bottom navigation steps aside (the header and "Odustani"
+   still lead away, with the unsaved-changes question), so the save bar sits at the very bottom. */
+@media (max-width: 600px) {
+  .app-shell:has(.form-page) .app-nav { display: none; }
+  .app-shell:has(.form-page) .app-content { padding-bottom: 24px; }
+  .app-shell:has(.form-page) .form-savebar { bottom: 0; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+}
 @media (max-width: 600px) {
   .form-page .recipe-form { padding: 16px; }
   .form-savebar { bottom: calc(76px + env(safe-area-inset-bottom)); margin: 8px -16px -16px; padding: 12px 16px; border-radius: 0; }
@@ -460,7 +487,6 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 }
 
 /* Administration: tabs, pending approvals card, member rows, compact catalog rows. */
-.admin-page { max-width: 820px; margin: 0 auto; }
 .admin-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; margin-bottom: 18px; background: #f1e8dd; border-radius: 16px; }
 .admin-tabs button { border: 0; background: transparent; border-radius: 12px; min-height: 52px; font-size: 17px; color: #5f5750; }
 .admin-tabs button[aria-selected=true] { background: #fff; color: #2b2622; font-weight: 800; box-shadow: 0 2px 6px rgba(43, 38, 34, .12); }
@@ -488,7 +514,6 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 }
 
 /* Pantry: chips for what is at home, suggestion cards with photo and match bar. */
-.pantry-page { max-width: 820px; margin: 0 auto; }
 .pantry-intro { font-size: 17px; margin-top: 0; }
 .pantry-panel { display: grid; gap: 14px; padding: 18px; border-radius: 22px; }
 .pantry-panel h2 { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 22px; }
@@ -498,8 +523,10 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .pantry-items button { min-height: 40px; min-width: 40px; color: #2f5952; }
 .pantry-items button:not(:disabled):hover { background: #d6e8e4; transform: none; }
 .pantry-options { margin-top: 0; }
-.pantry-options button { min-height: 48px; padding: 0 16px; border-radius: 24px; font-size: 16px; border-style: dashed; border-color: #d9ccbd; background: transparent; }
-.pantry-options p { margin: 0; color: #5f5750; }
+/* "+ sastojak" suggestions look the same in the recipe form and the pantry: dashed pills. */
+.ingredient-options button { min-height: 48px; padding: 0 16px; border-radius: 24px; font-size: 16px; border: 1.5px dashed #c9b8a8; background: transparent; }
+.ingredient-options button:not(:disabled):hover { background: #fbf4ee; border-color: #b4532f; transform: none; }
+.ingredient-options p { margin: 0; color: #5f5750; }
 .pantry-suggestions-title { margin: 28px 0 12px; font-size: 24px; }
 .suggestion-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .suggestion { display: flex; flex-direction: column; overflow: hidden; background: #fff; border: 1px solid #eadfd2; border-radius: 20px; box-shadow: 0 2px 10px rgba(43, 38, 34, .06); }
@@ -536,7 +563,10 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 
 /* The card itself: ruled paper, a red line under the title, square-ish corners. */
 .index-card, .index-card-stack .cl-cardBox { width: 100%; max-width: none; border: 1px solid #d9c2a8; border-radius: 6px; background: #fffefa; box-shadow: 0 1px 2px rgba(60, 40, 20, .08), 0 14px 32px rgba(60, 40, 20, .1); }
-.index-card, .index-card-stack .cl-card { background-color: #fffefa; background-image: repeating-linear-gradient(transparent 0 35px, #e2ebf1 35px 36px); }
+/* Ruled lines only where the text keeps their 36px rhythm (the pending card); Clerk's form has its
+   own spacing, so its card is plain paper and lines would cut through titles, labels and fields. */
+.index-card { background-color: #fffefa; background-image: repeating-linear-gradient(transparent 0 35px, #e2ebf1 35px 36px); }
+.index-card-stack .cl-card { background-color: #fffefa; }
 .index-card-stack .cl-rootBox { width: 100%; }
 .index-card-stack .cl-card { border: 0; border-radius: 0; box-shadow: none; padding: 28px 24px 30px; gap: 26px; }
 .index-card-stack .cl-header { text-align: left; align-items: stretch; }
@@ -556,7 +586,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 
 /* Pending account: the same card, with the member's name as its title. */
 .index-card { padding: 26px 24px 18px; }
-.auth-status h1 { margin: 0 0 14px; padding-bottom: 8px; border-bottom: 2px solid #d9887a; font-size: 28px; font-weight: 700; color: #2b2622; }
+.auth-status h1 { margin: 0 0 14px; padding-bottom: 8px; border-bottom: 2px solid #d9887a; font-size: 28px; color: #2b2622; }
 .auth-status p { margin: 0 0 14px; font-size: 19px; line-height: 36px; color: #2b2622; }
 .auth-status .muted { display: flex; gap: 10px; align-items: flex-start; font-size: 17px; line-height: 1.6; color: #4f4741; }
 .auth-status .muted svg { flex: none; margin-top: 3px; color: #3f6e67; }
@@ -589,7 +619,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .clerk-card { box-shadow: 0 6px 24px rgba(43, 38, 34, .1); border: 1px solid #eadfd2; }
 .clerk-title { font-family: 'Lora Variable', Georgia, serif; }
 .clerk-input { min-height: 52px; font-size: 17px; }
-.clerk-primary, .clerk-social { min-height: 52px; font-size: 17px; }
+.clerk-social { min-height: 52px; font-size: 17px; }
 .clerk-link { font-weight: 800; }
 
 /* Phones: the account is only in the bottom navigation; its icon carries the pending count. */
@@ -646,7 +676,8 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .servings-note { margin: -4px 0 10px; }
 .servings-note .link-button { display: inline; min-height: 0; padding: 0; font-size: inherit; }
 .ingredient-table li { display: block; padding: 0; }
-.ingredient-table label { display: grid; grid-template-columns: 26px minmax(80px, 30%) 1fr; align-items: center; gap: 12px; margin: 0; padding: 13px 0; font-weight: 400; cursor: pointer; }
+/* The amount column is as wide as a usual amount ("1,5 kašičica"), not a share of the page. */
+.ingredient-table label { display: grid; grid-template-columns: 26px min(30%, 8.5em) 1fr; align-items: center; gap: 12px; margin: 0; padding: 13px 0; font-weight: 400; cursor: pointer; }
 .ingredient-table input { width: 24px; height: 24px; min-height: 0; margin: 0; padding: 0; accent-color: #5b8c85; }
 .ingredient-table .is-ticked strong, .ingredient-table .is-ticked label > span { color: #8a817a; text-decoration: line-through; }
 .step-cards li { display: block; padding: 0; }
@@ -656,7 +687,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .step-cards .is-ticked { background: #f6f3ef; }
 .step-cards .is-ticked .step-number { background: #5b8c85; }
 .step-cards .is-ticked .pre-wrap { color: #8a817a; }
-.tick-hint { margin: -12px 0 24px; font-size: 15px; }
+.tick-hint { margin: 0 0 4px; font-size: 15px; }
 
 /* Cooking mode: one step at a time in large text, over the whole screen. */
 .cooking { position: fixed; inset: 0; z-index: 70; display: grid; grid-template-rows: auto auto 1fr; grid-auto-rows: auto; background: #fdf8f3; padding: max(12px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom)); }
@@ -669,7 +700,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .cooking-page h2 { margin: 0 0 16px; color: #9a4527; font-size: 22px; }
 .cooking-step { margin: 0; font-size: clamp(24px, 6vw, 34px); line-height: 1.45; }
 .cooking-ingredients { list-style: none; margin: 0; padding: 0; font-size: 21px; }
-.cooking-ingredients li { display: grid; grid-template-columns: minmax(90px, 32%) 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid #eadfd2; }
+.cooking-ingredients li { display: grid; grid-template-columns: min(32%, 8.5em) 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid #eadfd2; }
 .cooking-ingredients li:last-child { border-bottom: 0; }
 .cooking-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 12px; max-width: 760px; width: 100%; margin: 0 auto; }
 .cooking-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 64px; font-size: 20px; border-radius: 16px; }
@@ -739,7 +770,7 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
   .app-content { padding: 0 !important; }
   .detail-hero { max-height: 6cm; overflow: hidden; border-radius: 12px; }
   .detail-image { max-height: 6cm; object-fit: cover; }
-  .ingredient-table label { grid-template-columns: minmax(80px, 30%) 1fr; padding: 6px 0; }
+  .ingredient-table label { grid-template-columns: min(30%, 8.5em) 1fr; padding: 6px 0; }
   .step-cards li, .ingredient-table li { break-inside: avoid; }
   .duration { border: 0; background: none; padding: 0; color: inherit; }
   .duration svg { display: none; }
@@ -804,10 +835,11 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .journal-private { margin: 2px 0 12px; font-size: 15px; }
 .journal-cooked { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
 .journal-cooked p { margin: 0; font-size: 17px; }
-/* Not yet recorded today: a plain action button. Recorded: a green state. */
-.journal-mark { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 18px; border: 0; border-radius: 14px; background: #2f5952; color: #fff; font-weight: 800; }
-.journal-mark:not(:disabled):hover { background: #26493f; }
-.journal-today { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 16px; border-radius: 14px; background: #e3f0ec; color: #2f5952; font-weight: 800; }
+/* Not yet recorded today: a secondary action in the app's green tint (one main action per screen
+   stays brick). Recorded: green text with a check, a state rather than a button. */
+.journal-mark { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 18px; border: 0; border-radius: 14px; background: #e3f0ec; color: #2f5952; font-weight: 800; }
+.journal-mark:not(:disabled):hover { background: #d6e8e4; }
+.journal-today { display: inline-flex; align-items: center; gap: 8px; min-height: 52px; color: #2f5952; font-weight: 800; }
 .journal-dates { list-style: none; margin: 10px 0 0; padding: 0; }
 .journal-dates li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; border-bottom: 1px solid #f1e8dd; color: #5f5750; }
 .journal-dates li:last-child { border-bottom: 0; }
@@ -878,7 +910,7 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 /* "Šta je novo" by release; the footer's version opens all of them. */
 .whats-new { max-height: min(88vh, 720px); overflow-y: auto; }
 .whats-new section + section { margin-top: 20px; padding-top: 16px; border-top: 1px solid #f1e8dd; }
-.whats-new h3 { margin: 0 0 12px; font-size: 15px; font-weight: 800; color: #5f5750; }
+.whats-new h3 { margin: 0 0 12px; font-family: 'Nunito Variable', sans-serif; font-size: 15px; font-weight: 800; color: #5f5750; }
 .whats-new-actions button:only-child { grid-column: 1 / -1; }
 /* Looks like the author link next to it: no underline until hovered. */
 .app-footer .footer-version { display: inline; min-height: 0; padding: 6px 2px; border: 0; background: none; font: inherit; color: #9a4527; font-weight: 700; text-decoration: none; }
@@ -986,9 +1018,21 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 /* "Porodični kuvar": picking recipes, then the booklet. On screen each page is a sheet of
    paper; in print every sheet is one page, and only the booklet is printed. */
 .list-greeting-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+/* Phones: the name gets the whole line; the two buttons share one row under it. */
+@media (max-width: 600px) {
+  .list-greeting { flex-wrap: wrap; }
+  .list-greeting > div:first-child { flex: 1 1 100%; }
+  .list-greeting-actions { flex: 1 1 100%; flex-wrap: nowrap; justify-content: stretch; }
+  .list-greeting-actions > button { flex: 1 1 0; min-width: 0; padding: 0 10px; }
+}
 .cookbook-page > h1, .cookbook-tools h1 { display: flex; align-items: center; gap: 10px; }
 .cookbook-page > h1 svg, .cookbook-tools h1 svg { color: #5b8c85; }
 .cookbook-lead { margin: 0 0 6px; color: #4f4842; font-size: 17px; }
+/* "Odakle birate": a segmented switch (like the administration tabs), not chips. */
+.cookbook-source { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; margin: 14px 0; background: #f1e8dd; border-radius: 16px; }
+.cookbook-source button { min-height: 48px; padding: 0 8px; border: 0; border-radius: 12px; background: transparent; color: #5f5750; font-size: 16px; }
+.cookbook-source button[aria-pressed=true] { background: #fff; color: #2b2622; font-weight: 800; box-shadow: 0 2px 6px rgba(43, 38, 34, .12); }
+.cookbook-source button:not(:disabled):hover { background: #fffaf5; transform: none; }
 .cookbook-bulk { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
 .cookbook-choices { display: grid; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
 .cookbook-choices label { display: flex; flex-direction: row; align-items: center; margin: 0; font-weight: 400; gap: 14px; min-height: 64px; padding: 8px 14px; border: 1.5px solid #eadfd2; border-radius: 16px; background: #fff; cursor: pointer; }
@@ -1012,7 +1056,7 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .simple-print { width: 100%; margin-top: 18px; flex-direction: row; justify-content: center; gap: 12px; }
 
 .booklet { --sheet-pad: 16mm; color: #2d2d2d; font-size: 11.5pt; line-height: 1.5; }
-.booklet h2, .booklet h3 { font-family: 'Lora Variable', serif; font-weight: 700; margin: 0; }
+.booklet h2, .booklet h3 { margin: 0; }
 .booklet-sheet { position: relative; max-width: 210mm; min-height: 297mm; margin: 0 auto 24px; padding: var(--sheet-pad); background: #fffdf9; border-radius: 4px; box-shadow: 0 2px 12px rgba(60, 40, 20, .18); }
 @media (max-width: 600px) { .booklet { --sheet-pad: 20px; } .booklet-sheet { min-height: 0; } }
 .booklet-cover { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: #fdf8f3; }

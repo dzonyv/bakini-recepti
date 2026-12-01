@@ -66,7 +66,7 @@ export default function Help({
                   >
                     <Icon name={topic.icon} size={24} />
                     <span>{topic.title}</span>
-                    <Icon name="arrowDown" size={20} />
+                    <Icon name="chevronDown" size={22} />
                   </button>
                 </h2>
                 {expanded && (

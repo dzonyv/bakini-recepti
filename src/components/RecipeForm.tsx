@@ -535,7 +535,7 @@ export default function RecipeForm({
             <input
               maxLength={100}
               value={search}
-              placeholder="npr. brasno, šargarepa…"
+              placeholder="npr. brašno, šargarepa…"
               onChange={(e) => setSearch(e.target.value)}
             />
           </label>

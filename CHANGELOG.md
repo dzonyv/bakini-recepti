@@ -7,6 +7,32 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ## [Unreleased]
 
+### Changed
+
+- Ceo recept na kartici sada otvara recept, i fotografija, ne samo naslov. Srce i dalje samo dodaje u omiljene.
+- Vreme pripreme piše se u satima kad je duže od sata: „2 h 30 min” i „6 h” umesto „150 min” i „360 min”. Važi za kartice, recept, jednostavan prikaz i knjižicu.
+- „Veličina slova” u meniju naloga vodi pravo do tog podešavanja, a ne na vrh ekrana „Nalog”.
+- Izabrana opcija (kategorija, filteri, težina u formi, veličina slova, „Ekran ostaje upaljen”) više nije popunjena ciglastom bojom kao glavno dugme, nego ima svetlu podlogu i ciglasti okvir, kao u jednostavnom prikazu. Ciglasto ostaje samo za glavnu akciju na ekranu.
+- Na otvorenom receptu u navigaciji ostaje označena lista iz koje je recept otvoren (Recepti, Omiljeni ili Kuhinja).
+- Na telefonu forma za recept zauzima ceo ekran: donja navigacija se sklanja, a traka „Sačuvaj recept” je uz donju ivicu. Ime u pozdravu na početnoj stoji u jednom redu, a „Napravi kuvar” i „Iznenadi me” su ispod njega, jedno pored drugog. Fotografije na karticama su niže, pa na ekran stane više recepata. „Dodaj” u donjoj traci više nije podebljano, pa ne izgleda kao izabrana stavka.
+- Jelovnik: dugme kod dana sada se zove „Izaberi jelo” (ranije „Dodaj recept”, kao dugme za nov recept).
+- „Moj dnevnik”: dugme je „Zabeleži današnje kuvanje”, a rečenica iznad liste datuma kaže samo koliko puta je recept skuvan, jer je poslednji datum odmah ispod.
+- Porodični kuvar: izbor „Moji omiljeni / Moji recepti / Svi recepti” je prekidač, a ne čipovi kao kategorije. „Napravi knjižicu” nema strelicu.
+- Administracija: kad je dostignut najveći broj administratora, to piše jednom iznad liste članova, umesto onemogućenog dugmeta „Admin limit dostignut” u svakom redu.
+- Prijava: kartica više nema linije preko naslova i polja, „Nastavi” je ravno ciglasto dugme bez strelice, a jezičak kartice kaže „Samo za porodicu” umesto da ponavlja „Prijava”.
+- Sitnice: „Odjavi se” ima ikonu izlaza umesto strelice nazad, teme u „Pomoći” se otvaraju strelicom ˅, savet o štikliranju je iznad sastojaka i kaže „Kliknite ili dodirnite”, predlozi sastojaka u formi izgledaju kao u ostavi, a u formi piše „npr. brašno”.
+
+### Fixed
+
+- Navigacija na računaru više nije providna: tekst i slike se ne vide kroz nju pri skrolovanju, i ne prekriva donju ivicu zaglavlja.
+- Naslovi su ponovo podebljani (npr. „Spisak je prazan” i dani u jelovniku izgledali su kao običan tekst).
+- Tekst koji član upisuje u polja više nije podebljan, a sivi primeri u praznim poljima su tamniji i čitljiviji.
+- Ikona u praznom stanju (npr. „Spisak je prazan”) stoji na sredini, iznad teksta, a ne uz levu ivicu.
+- Zaglavlje, navigacija i sadržaj počinju od iste leve ivice; Ostava više nije uvučena u odnosu na tabove Kuhinje, a na širokom ekranu nema svetlije ploče iza sadržaja.
+- U formi su „Vreme pripreme” i „Broj porcija” poravnati, a strelice za pomeranje prvog i poslednjeg reda jasno su neaktivne.
+- Sastojci na računaru: između količine i naziva više nema velike praznine.
+- Onemogućeno dugme više nema kursor „čekaj”.
+
 ## [1.5.0] - 2026-12-01
 
 ### Added

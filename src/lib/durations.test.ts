@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { formatClock, splitDurations } from "./durations"
+import { formatClock, formatMinutes, splitDurations } from "./durations"
 
 const timers = (text: string) =>
   splitDurations(text)
@@ -55,5 +55,15 @@ describe("formatClock", () => {
     expect(formatClock(59.2)).toBe("01:00")
     expect(formatClock(3900)).toBe("1:05:00")
     expect(formatClock(-3)).toBe("00:00")
+  })
+})
+
+describe("formatMinutes", () => {
+  it("writes long times in hours and minutes", () => {
+    expect(formatMinutes(45)).toBe("45 min")
+    expect(formatMinutes(60)).toBe("1 h")
+    expect(formatMinutes(150)).toBe("2 h 30 min")
+    expect(formatMinutes(360)).toBe("6 h")
+    expect(formatMinutes(0)).toBe("0 min")
   })
 })
