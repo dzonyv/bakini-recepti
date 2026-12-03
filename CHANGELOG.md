@@ -7,6 +7,10 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ## [Unreleased]
 
+### Security
+
+- Ažurirane biblioteke zbog objavljenih bezbednosnih propusta: Convex 1.51 sa `ws` 8.23 (ranije 8.21) i Vitest 5.1.
+
 ## [1.5.1] - 2026-12-01
 
 ### Changed
