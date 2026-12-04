@@ -38,7 +38,7 @@ This is the canonical project structure. Start with task-relevant files below. O
 - `docs/14-convex-migration.md` - Architecture, setup steps and remaining migration phases
 - `docs/adr/` - Architecture decision records; `docs/adr/README.md` lists them
 - `SECURITY.md` - How to report a vulnerability privately; `LICENSE` - MIT
-- `video/` - Remotion demo video; a separate pnpm project outside the app build and CI (`video/README.md`)
+- `video/` - Remotion demo video, kept only on the developer's machine and ignored by git; do not commit it
 
 ## Dependencies
 

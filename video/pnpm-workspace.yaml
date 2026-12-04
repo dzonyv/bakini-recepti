@@ -1,3 +1,0 @@
-# The video is its own pnpm project so Remotion never touches the app's lockfile or build.
-allowBuilds:
-  esbuild: true
