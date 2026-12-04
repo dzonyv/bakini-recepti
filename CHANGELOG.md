@@ -7,6 +7,10 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ## [Unreleased]
 
+### Fixed
+
+- Traka za pomeranje u prozoru „Šta je novo” i u prozoru sa filterima više ne viri preko zaobljenih uglova.
+
 ### Security
 
 - Ažurirane biblioteke zbog objavljenih bezbednosnih propusta: Convex 1.51 sa `ws` 8.23 (ranije 8.21) i Vitest 5.1.

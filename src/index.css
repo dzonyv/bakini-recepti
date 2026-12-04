@@ -909,6 +909,8 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 
 /* "Šta je novo" by release; the footer's version opens all of them. */
 .whats-new { max-height: min(88vh, 720px); overflow-y: auto; }
+/* Chromium does not clip a scrollbar to rounded corners: keep the track clear of them. */
+.whats-new::-webkit-scrollbar-track, .sheet::-webkit-scrollbar-track { margin-block: 28px; }
 .whats-new section + section { margin-top: 20px; padding-top: 16px; border-top: 1px solid #f1e8dd; }
 .whats-new h3 { margin: 0 0 12px; font-family: 'Nunito Variable', sans-serif; font-size: 15px; font-weight: 800; color: #5f5750; }
 .whats-new-actions button:only-child { grid-column: 1 / -1; }
