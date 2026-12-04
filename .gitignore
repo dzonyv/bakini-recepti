@@ -24,3 +24,6 @@ Thumbs.db
 /.plugins/
 /.opencode-skills/
 
+# Remotion demo video: kept locally only, so its dependencies stay out of this public repository
+/video/
+
