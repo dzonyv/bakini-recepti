@@ -13,8 +13,9 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ### Security
 
+- Fotografija recepta ide na server koji pre čuvanja proverava nalog, recept, tip i veličinu: fajl koji nije JPEG, PNG ili WebP do 5 MB se ne čuva uopšte. Ranije je svaki prijavljen član mogao da pošalje neograničeno fajlova bilo koje veličine, koji su ostajali bar dan.
 - Broj fotografija koje se mogu poslati je ograničen: član najviše 20 na sat i 60 na dan, cela porodica 300 na dan. Kad se granica dostigne, forma to jasno kaže, a recept ostaje sačuvan bez fotografije.
-- Fotografija koju server odbije (pogrešan tip ili veća od 5 MB) briše se odmah, a ne tek posle jednog dana. Noćno čišćenje neprikačenih fotografija više ne učitava sve recepte i radi u delovima dok ne završi, pa ne pada ni sa velikim brojem fajlova.
+- Noćno čišćenje neprikačenih fotografija više ne učitava sve recepte i radi u delovima dok ne prođe sve fajlove, pa ne pada ni sa velikim receptima ni sa mnogo fajlova.
 - Ažurirane biblioteke zbog objavljenih bezbednosnih propusta: Convex 1.51 sa `ws` 8.23 (ranije 8.21) i Vitest 5.1.
 
 ## [1.5.1] - 2026-12-01

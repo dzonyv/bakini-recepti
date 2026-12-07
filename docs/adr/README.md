@@ -13,7 +13,7 @@ prepisuje; kada se odluka promeni, novi ADR je zamenjuje i navodi koju.
 | [0018](0018-one-cooked-entry-per-day.md) | Jedan zapis „skuvano” dnevno (menja deo ADR 0017) |
 | [0019](0019-recipe-from-photo.md) | Recept sa fotografije |
 | [0020](0020-offline-reading.md) | Rad bez interneta |
-| [0021](0021-photo-upload-limits.md) | Ograničenje otpremanja fotografija |
+| [0021](0021-photo-upload-limits.md) | Otpremanje fotografija preko HTTP akcije |
 
 ## Istorijske (Spring Boot verzija)
 

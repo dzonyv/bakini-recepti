@@ -9,7 +9,7 @@ import { formatMinutes } from "../../lib/durations"
 import { convexErrorMessage } from "../../lib/errors"
 import { prepareImage } from "../../lib/prepareImage"
 import { MAX_SERVINGS } from "../../lib/servings"
-import { uploadRecipeImage } from "../../lib/uploadRecipeImage"
+import { useUploadRecipeImage } from "../../lib/uploadRecipeImage"
 import { appendTranscript, speechSupported } from "../../lib/useSpeechRecognition"
 import { useConfirm } from "../ConfirmDialog"
 import useOnline from "../../lib/useOnline"
@@ -82,9 +82,7 @@ export default function SimpleRecipeForm({
 
   const create = useMutation(api.recipes.create)
 
-  const generateUploadUrl = useMutation(api.images.generateUploadUrl)
-
-  const setRecipeImage = useMutation(api.images.setRecipeImage)
+  const uploadRecipeImage = useUploadRecipeImage()
 
   const confirm = useConfirm()
 
@@ -228,7 +226,7 @@ export default function SimpleRecipeForm({
   async function attachPhoto(id: Id<"recipes">) {
     if (!imageFile) return true
     try {
-      await uploadRecipeImage(imageFile, id, generateUploadUrl, setRecipeImage)
+      await uploadRecipeImage(imageFile, id)
       return true
     } catch (failure) {
       setMessage(`Recept je sačuvan, ali fotografija nije. ${convexErrorMessage(failure)}`)

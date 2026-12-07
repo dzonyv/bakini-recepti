@@ -41,20 +41,24 @@ fotografije, jednostavan prikaz i uputstvo. Preostale faze su na kraju dokumenta
   i sistemski nalog demo recepata se ne menjaju. Katalog: dodavanje, preimenovanje, redosled i
   isključivanje kategorija; dodavanje i preimenovanje sastojaka; brisanje samo onoga što nijedan
   recept ne koristi. Nazivi su jedinstveni bez obzira na velika slova i dijakritike.
-- Fotografije (`convex/images.ts`): browser svaku fotografiju ponovo kodira pre slanja
+- Fotografije (`convex/images.ts`, ADR 0021): browser svaku fotografiju ponovo kodira pre slanja
   (`src/lib/prepareImage.ts`: uklanja EXIF i GPS podatke, primenjuje orijentaciju, smanjuje na
-  najviše 2560 px i 5 MB), šalje je na Convex upload URL, a `setRecipeImage` je vezuje za
-  recept autora uz proveru tipa i veličine. Zamenjena, uklonjena, odbijena i fotografija
-  obrisanog recepta se brišu odmah; odbijena se vraća kao razlog umesto greške, jer bi greška
-  poništila i brisanje (ADR 0021). Upload URL-ovi imaju kvotu u tabeli `imageUploads`
+  najviše 2560 px i 5 MB) i šalje je HTTP akciji `POST /images/upload?recipeId=…` na
+  `*.convex.site` (`convex/http.ts`), sa istim Clerk tokenom koji koristi Convex klijent. Akcija
+  proverava nalog, vlasništvo nad receptom i kvotu, zatim deklarisan tip, `Content-Length` i
+  telo do 5 MB i da prvi bajtovi zaista pokazuju JPEG, PNG ili WebP; tek tada fajl upisuje u
+  storage i vezuje ga za recept. Ako vezivanje ne uspe, briše upisan fajl. Upload URL-ova više
+  nema: Convex upload URL važi sat vremena za neograničen broj fajlova bilo koje veličine. Kvota
+  se vodi u tabeli `imageUploads` po otpremanju, i za odbijene fajlove
   (`IMAGE_UPLOADS_PER_USER_PER_HOUR`, podrazumevano 20, `IMAGE_UPLOADS_PER_USER_PER_DAY`, 60, i
-  `IMAGE_UPLOADS_GLOBAL_PER_DAY`, 300; redovi se brišu posle dva dana). Napuštena otpremanja
-  starija od 24 h briše noćni cron (`convex/crons.ts`): proverava 100 fajlova po pokretanju
-  preko indeksa `by_image` i ponovo se zakazuje dok ima posla (najviše 200 pokretanja). Sam
-  Convex upload URL ne ograničava veličinu fajla, pa fajl koji niko ne veže za recept ostaje do
-  tog čišćenja; otpremanje preko HTTP akcije koja proverava veličinu pre čuvanja je predlog u
-  ADR 0021. Convex adrese fotografija nisu zaštićene prijavom: dugačke su i nepogodive, ali ih
-  može otvoriti svako ko dobije tačan link.
+  `IMAGE_UPLOADS_GLOBAL_PER_DAY`, 300; redovi se brišu posle dva dana). Adresu akcije frontend
+  izvodi iz `VITE_CONVEX_URL` (`.convex.cloud` → `.convex.site`, lokalni port +1);
+  `VITE_CONVEX_SITE_URL` je zamenjuje. Zamenjena, uklonjena i fotografija obrisanog recepta se
+  brišu odmah. Noćni cron (`convex/crons.ts`) briše fajlove starije od 24 h koje nijedan recept
+  ne koristi (ostaci ranijih upload URL-ova ili prekinutog vezivanja): proverava 10 fajlova po
+  pokretanju preko indeksa `by_image`, da i najveći recepti ostanu ispod limita čitanja, i
+  ponovo se zakazuje dok ne prođe sve. Convex adrese fotografija nisu zaštićene prijavom:
+  dugačke su i nepogodive, ali ih može otvoriti svako ko dobije tačan link.
 - Demo fotografije su statičke datoteke u `public/demo-images/` (JPEG, oko 240 KB), van
   Git LFS-a da hosting ne bi zavisio od LFS podrške; seed ih dodeljuje demo receptima i dopunjuje
   ranije seed-ovane. Posle ažuriranja pokrenuti `pnpm convex:seed`.
@@ -211,7 +215,7 @@ pokreće `npx convex deploy`, koji objavljuje Convex funkcije i šemu, pa pokre�
 Ostale grane dobijaju preview (vidi „Preview okruženja” ispod); skripta u preview build-u odbija
 produkcijski ključ, pa grana nikad ne menja porodične podatke. Ista datoteka postavlja bezbednosna zaglavlja, uključujući
 obavezni Content-Security-Policy (Clerk dev instanca i njena zaštita od botova, Cloudflare
-Turnstile, Convex HTTP/WebSocket, Google Fonts). Nova spoljna adresa (npr. Clerk na sopstvenom
+Turnstile, Convex HTTP/WebSocket i `*.convex.site` za otpremanje fotografija, Google Fonts). Nova spoljna adresa (npr. Clerk na sopstvenom
 domenu) mora se dodati u CSP, inače je browser blokira; prekršaji se vide u konzoli browsera.
 
 Svaki build upisuje oznaku verzije (commit `VERCEL_GIT_COMMIT_SHA`, inače vreme build-a) u kod i u
@@ -313,7 +317,6 @@ promenljive upisati ručno; demo recepti se upisuju samo kad baza nastaje.
 | Faza | Procena |
 |---|---|
 | Sopstveni domen: Clerk produkcijska instanca, DNS, povezivanje postojećih naloga po potvrđenom e-mailu, Clerk domen u CSP-u | pola dana |
-| Otpremanje fotografija preko HTTP akcije koja proverava veličinu i tip pre čuvanja (ADR 0021): `convex/http.ts`, CORS, Clerk token, `*.convex.site` u CSP-u | pola dana |
 
 Uklanjanje Spring Boot backend-a sa `main` grane i prelazak `AGENTS.md`, CI-ja i dokumentacije
 na Clerk + Convex je završeno.

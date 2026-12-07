@@ -55,7 +55,11 @@ const clerk = { openUserProfile: vi.fn(), signOut: vi.fn(() => Promise.resolve()
 
 const clerkUser: { user: { hasImage: boolean; imageUrl: string } | null } = { user: null }
 
+// The Clerk token the photo upload sends to the Convex HTTP action.
+const clerkAuth = { getToken: vi.fn((_options?: unknown) => Promise.resolve("token-1")), sessionClaims: undefined }
+
 vi.mock("@clerk/react", () => ({
+  useAuth: () => clerkAuth,
   UserButton: () => <span>korisnički meni</span>,
   useClerk: () => clerk,
   useUser: () => clerkUser,
@@ -1138,9 +1142,15 @@ describe("recipe photos", () => {
     results["ingredients:list"] = [{ id: "i1", name: "Pasulj" }]
     results["recipes:get:r1"] = detail
     Object.assign(URL, { createObjectURL: vi.fn(() => "blob:preview"), revokeObjectURL: vi.fn() })
+    vi.stubEnv("VITE_CONVEX_URL", "https://happy-otter-123.convex.cloud")
   })
 
   afterEach(() => vi.unstubAllGlobals())
+
+  const UPLOAD_URL = "https://happy-otter-123.convex.site/images/upload?recipeId=r1"
+
+  const refused = (status: number, code: string, message: string) =>
+    new Response(JSON.stringify({ code, message }), { status, headers: { "Content-Type": "application/json" } })
 
   async function openEditor(user: ReturnType<typeof userEvent.setup>) {
     render(<SignedInApp />)
@@ -1152,11 +1162,8 @@ describe("recipe photos", () => {
 
   it("uploads a chosen photo after saving the recipe text", async () => {
     const update = vi.fn(() => Promise.resolve("r1"))
-    const setRecipeImage = vi.fn(() => Promise.resolve(null))
     mutations["recipes:update"] = update
-    mutations["images:generateUploadUrl"] = vi.fn(() => Promise.resolve("https://upload.example.test/u1"))
-    mutations["images:setRecipeImage"] = setRecipeImage
-    const fetchMock = vi.fn(() => Promise.resolve(new Response(JSON.stringify({ storageId: "s1" }))))
+    const fetchMock = vi.fn((_url: string, _init?: RequestInit) => Promise.resolve(new Response(null, { status: 204 })))
     vi.stubGlobal("fetch", fetchMock)
     const user = userEvent.setup()
 
@@ -1172,11 +1179,14 @@ describe("recipe photos", () => {
     expect(update).toHaveBeenCalledWith(
       expect.objectContaining({ recipe: expect.objectContaining({ imageUrl: null }) }),
     )
+    expect(clerkAuth.getToken).toHaveBeenCalledWith({ template: "convex" })
     expect(fetchMock).toHaveBeenCalledWith(
-      "https://upload.example.test/u1",
-      expect.objectContaining({ method: "POST", headers: { "Content-Type": "image/jpeg" } }),
+      UPLOAD_URL,
+      expect.objectContaining({
+        method: "POST",
+        headers: { Authorization: "Bearer token-1", "Content-Type": "image/jpeg" },
+      }),
     )
-    expect(setRecipeImage).toHaveBeenCalledWith({ recipeId: "r1", storageId: "s1" })
   })
 
   it("removes the uploaded photo when asked", async () => {
@@ -1195,12 +1205,10 @@ describe("recipe photos", () => {
   it("keeps the saved text when the photo upload fails and retries on the version it wrote", async () => {
     const update = vi.fn(() => Promise.resolve("r1"))
     mutations["recipes:update"] = update
-    mutations["images:generateUploadUrl"] = vi.fn(() => Promise.resolve("https://upload.example.test/u1"))
-    mutations["images:setRecipeImage"] = vi.fn(() => Promise.resolve(null))
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(new Response("", { status: 500 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ storageId: "s1" })))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
     vi.stubGlobal("fetch", fetchMock)
     const user = userEvent.setup()
 
@@ -1218,18 +1226,16 @@ describe("recipe photos", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
-  it("shows the upload quota message and sends nothing", async () => {
+  it("shows the upload quota message", async () => {
     mutations["recipes:update"] = vi.fn(() => Promise.resolve("r1"))
-    mutations["images:generateUploadUrl"] = vi.fn(() =>
-      Promise.reject(
-        new ConvexError({
-          code: "UPLOAD_LIMIT",
-          message: "Poslali ste najviše fotografija za jedan sat (20). Pokušajte kasnije.",
-        }),
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() =>
+        Promise.resolve(
+          refused(429, "UPLOAD_LIMIT", "Poslali ste najviše fotografija za jedan sat (20). Pokušajte kasnije."),
+        ),
       ),
     )
-    const fetchMock = vi.fn()
-    vi.stubGlobal("fetch", fetchMock)
     const user = userEvent.setup()
 
     await openEditor(user)
@@ -1239,18 +1245,13 @@ describe("recipe photos", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Recept je sačuvan, ali fotografija nije. Poslali ste najviše fotografija za jedan sat (20).",
     )
-    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it("shows why the server refused the uploaded file", async () => {
     mutations["recipes:update"] = vi.fn(() => Promise.resolve("r1"))
-    mutations["images:generateUploadUrl"] = vi.fn(() => Promise.resolve("https://upload.example.test/u1"))
-    mutations["images:setRecipeImage"] = vi.fn(() =>
-      Promise.resolve({ code: "VALIDATION_FAILED", message: "Slika mora biti JPEG, PNG ili WebP do 5 MB." }),
-    )
     vi.stubGlobal(
       "fetch",
-      vi.fn(() => Promise.resolve(new Response(JSON.stringify({ storageId: "s1" })))),
+      vi.fn(() => Promise.resolve(refused(415, "VALIDATION_FAILED", "Slika mora biti JPEG, PNG ili WebP do 5 MB."))),
     )
     const user = userEvent.setup()
 
@@ -1274,8 +1275,6 @@ describe("recipe photos", () => {
         }),
       )
     mutations["recipes:update"] = update
-    mutations["images:generateUploadUrl"] = vi.fn(() => Promise.resolve("https://upload.example.test/u1"))
-    mutations["images:setRecipeImage"] = vi.fn(() => Promise.resolve(null))
     const fetchMock = vi.fn().mockResolvedValue(new Response("", { status: 500 }))
     vi.stubGlobal("fetch", fetchMock)
     const user = userEvent.setup()

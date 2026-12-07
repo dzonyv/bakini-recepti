@@ -1,60 +1,71 @@
-# ADR 0021 — Ograničenje otpremanja fotografija
+# ADR 0021 — Otpremanje fotografija preko HTTP akcije
 
 - Status: Prihvaćeno
 - Datum: 2026-12-07
 
 ## Kontekst
 
-Fotografija recepta ide u dva koraka: `images.generateUploadUrl` daje Convex upload URL, browser
-na njega šalje fajl, a `images.setRecipeImage` ga vezuje za recept uz proveru tipa i veličine
-(JPEG, PNG ili WebP do 5 MB). Bezbednosni pregled od 7. 12. 2026. pokazao je da:
+Fotografija recepta išla je u dva koraka: `images.generateUploadUrl` je davao Convex upload URL,
+browser je na njega slao fajl, a `images.setRecipeImage` ga je vezivao za recept uz proveru tipa i
+veličine (JPEG, PNG ili WebP do 5 MB). Bezbednosni pregled od 7. 12. 2026. i provera izvornog koda
+Convex backenda pokazali su da:
 
-- upload URL može da zatraži svaki aktivan nalog, koliko god puta želi;
-- Convex upload URL ne ograničava veličinu fajla (POST ima samo rok od 2 minuta) i prihvata bilo
-  koji deklarisani `Content-Type`;
+- upload URL je potpisan token bez stanja koji važi sat vremena; server ne pamti da je iskorišćen,
+  pa jedan URL prima neograničen broj fajlova (`check_store_file_authorization`,
+  `STORE_FILE_AUTHORIZATION_VALIDITY`);
+- upload ne ograničava veličinu fajla (svaki POST ima samo rok od 2 minuta) i prihvata bilo koji
+  deklarisani `Content-Type`;
 - odbijen fajl ostaje u storage-u, jer mutacija koja baci grešku poništava i brisanje;
-- dnevno čišćenje briše najviše 200 fajlova i pre toga učitava sve recepte, pa sa mnogo ili
-  velikim receptima može da probije limit čitanja i pada svake noći.
+- dnevno čišćenje briše najviše 200 fajlova i pre toga učitava sve recepte, pa sa velikim
+  receptima probija limit čitanja od 16 MiB i pada svake noći.
 
-Odobren član sa ukradenim nalogom ili skriptom tako može da napuni storage i digne troškove.
+Kvota na broj izdatih URL-ova zato ne bi ograničila ni broj fajlova ni količinu podataka. Odobren
+član sa ukradenim nalogom ili skriptom može da napuni storage i digne troškove.
 
 ## Odluka
 
-- Svaki izdat upload URL upisuje se u tabelu `imageUploads` (`userId`, `at`; indeksi
-  `by_user_at` i `by_at`), po uzoru na `aiUsage`. Podrazumevano član dobija najviše 20 URL-ova
-  na sat i 60 na dan, a cela porodica 300 na dan. Convex promenljive
-  `IMAGE_UPLOADS_PER_USER_PER_HOUR`, `IMAGE_UPLOADS_PER_USER_PER_DAY` i
-  `IMAGE_UPLOADS_GLOBAL_PER_DAY` menjaju granice bez novog deploy-a. Prekoračenje je greška
-  `UPLOAD_LIMIT` sa porukom na srpskom, koju forme prikazuju. Redovi stariji od dva dana brišu se
-  noću (`images.forgetOldUploads`).
-- `setRecipeImage` odbijen fajl briše odmah i vraća razlog (`{ code, message }`) umesto da baci
-  grešku, jer bi greška poništila i brisanje. `uploadRecipeImage` u browser-u od tog razloga
-  pravi `ConvexError`, pa forme poruku prikazuju kao i ranije. Fajl koji je već prikačen za neki
-  recept se ne briše.
-- `cleanupOrphans` čita fajlove starije od 24 h stranicu po stranicu (`by_creation_time`, 100 po
-  pokretanju) i za svaki proverava indeks `recipes.by_image`; ne učitava sve recepte. Dok ima
-  fajlova, zakazuje sledeće pokretanje sa kursorom, najviše 200 pokretanja (20 000 fajlova) za
-  jednu noć; ostatak čeka sledeću noć.
+- Jedini ulaz u storage je HTTP akcija `POST /images/upload?recipeId=…` (`convex/http.ts`,
+  `images.uploadRecipeImage`). Browser šalje isti Clerk token koji koristi Convex klijent, u
+  zaglavlju `Authorization`. `generateUploadUrl` i javni `setRecipeImage` su uklonjeni.
+- Akcija redom proverava: prijavu; deklarisani tip (JPEG, PNG, WebP) i `Content-Length` do 5 MB;
+  nalog, vlasništvo nad receptom i kvotu (`images.reserveUpload`); telo, koje čita najviše do 5 MB
+  i prekida čim pređe; da prvi bajtovi fajla odgovaraju deklarisanom tipu. Tek tada fajl upisuje
+  i vezuje za recept (`images.attachUpload`); ako vezivanje ne uspe, upisan fajl briše. Odbijen
+  fajl nikad ne stigne u storage. Greške vraća kao JSON `{ code, message }` sa porukom na srpskom
+  (401, 403, 404, 413, 415, 429), a browser od njih pravi `ConvexError` za postojeći prikaz u formi.
+- Kvota se troši pri svakom otpremanju koje prođe proveru naloga, recepta i zaglavlja, i kad fajl
+  posle bude odbijen, pa se ni ponavljanje lošeg fajla ne može vrteti bez kraja. Redovi su u tabeli
+  `imageUploads` (`userId`, `at`; indeksi `by_user_at` i `by_at`), po uzoru na `aiUsage`.
+  Podrazumevano član ima 20 otpremanja na sat i 60 na dan, a cela porodica 300 na dan. Convex
+  promenljive `IMAGE_UPLOADS_PER_USER_PER_HOUR`, `IMAGE_UPLOADS_PER_USER_PER_DAY` i
+  `IMAGE_UPLOADS_GLOBAL_PER_DAY` menjaju granice bez novog deploy-a. Redovi stariji od dva dana
+  brišu se noću (`images.forgetOldUploads`).
+- CORS dozvoljava svaki origin: token ide u zaglavlju, nikad u kolačiću, pa drugi sajt bez tokena
+  ne može ništa da pošalje u ime člana. CSP aplikacije dobija `connect-src https://*.convex.site`.
+  Frontend adresu akcije izvodi iz `VITE_CONVEX_URL` (`.convex.cloud` → `.convex.site`, za lokalni
+  backend sledeći port), a `VITE_CONVEX_SITE_URL` je zamenjuje.
+- `cleanupOrphans` čita fajlove starije od 24 h stranicu po stranicu (`by_creation_time`, 10 po
+  pokretanju) i za svaki proverava indeks `recipes.by_image`; ne učitava sve recepte. Deset recepata
+  je najviše 10 MB čitanja (Convex dokument je najviše 1 MB). Dok ima fajlova, zakazuje sledeće
+  pokretanje sa kursorom i vremenskom granicom prvog pokretanja, bez gornje granice broja
+  pokretanja, pa stigne i do fajlova iza velikog broja prikačenih fotografija. Čisti ostatke ranijih
+  upload URL-ova i retke fajlove čije vezivanje je prekinuto.
 
-## Razmotreno i odloženo: otpremanje preko HTTP akcije (predlog, nije implementirano)
+## Razmotrene opcije
 
-HTTP akcija (`convex/http.ts`) mogla bi da primi fajl, proveri `Content-Length`, tip (i prve
-bajtove fajla) i veličinu pre `ctx.storage.store`, pa odmah i da ga veže za recept. Tada u
-storage-u ne bi ostajali ni preveliki ni neprikačeni fajlovi. Odloženo je jer:
-
-- traži novi ulaz na `*.convex.site`, CORS sa preflight zahtevom i Clerk token u zaglavlju
-  `Authorization` iz browser-a, kao i `connect-src https://*.convex.site` u CSP-u (`vercel.json`);
-- telo zahteva HTTP akcije ograničeno je na 20 MB i cela fotografija prolazi kroz akciju, što
-  troši vreme i propusni opseg akcija;
-- kvota i trenutno brisanje već uklanjaju najveći deo rizika za porodičnu aplikaciju.
+- Kvota na broj izdatih upload URL-ova (prva verzija ovog PR-a): odbačena, jer jedan URL prima
+  neograničen broj fajlova za sat vremena.
+- Provera i brisanje posle upload-a (`setRecipeImage` briše odbijen fajl): fajl ipak stigne u
+  storage, a fajl koji niko ne veže ostaje do čišćenja.
 
 ## Posledice
 
-- Preostali rizik: u okviru kvote član i dalje može da pošalje fajl proizvoljne veličine, koji ne
-  veže za recept. Takav fajl ostaje do prvog noćnog čišćenja posle 24 h (do oko 48 h). Najgori
-  slučaj je 300 takvih fajlova dnevno; veličinu svakog ograničava samo rok od 2 minuta za upload.
-  Ako se to pokaže kao problem, sledeći korak je HTTP akcija iz predloga iznad.
-- Tip fajla i dalje deklariše browser, pa je provera tipa samo provera razumnosti; veličina se
-  uvek proverava.
-- Stara verzija frontenda, otvorena tokom deploy-a, ne čita vraćen razlog: odbijenu fotografiju
-  ne prijavljuje, ali je server ipak briše i recept ostaje bez nje.
+- Svaka fotografija ima najviše 5 MB pre nego što se upiše, a član u najgorem slučaju pošalje 60
+  fajlova dnevno. Storage raste samo sa receptima, jer svaka nova fotografija briše prethodnu.
+- Fotografija prolazi kroz HTTP akciju: troši vreme i propusni opseg akcija, a telo HTTP akcije je
+  ograničeno na 20 MB, što je iznad našeg limita.
+- Tip se proverava po prvim bajtovima, ne dekodiranjem cele slike; fajl koji počinje kao JPEG a
+  dalje nije slika može da prođe, ali ostaje u granicama veličine i kvote.
+- Stara verzija frontenda, otvorena tokom deploy-a, više ne može da pošalje fotografiju
+  (`generateUploadUrl` ne postoji): forma kaže da recept jeste sačuvan, a fotografija nije, dok
+  član ne učita novu verziju.

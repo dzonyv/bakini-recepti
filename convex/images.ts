@@ -1,17 +1,10 @@
-import { v } from "convex/values"
+import { ConvexError, v } from "convex/values"
 
 import { internal } from "./_generated/api"
 import type { Doc, Id } from "./_generated/dataModel"
-import { internalMutation, mutation, type MutationCtx } from "./_generated/server"
-import { fail, requireUser } from "./lib/access"
-
-// The browser re-encodes photos before upload (stripping EXIF and GPS data, applying the
-// orientation and shrinking large ones); the server still checks type and size.
-export const MAX_IMAGE_BYTES = 5_000_000
-
-const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"]
-
-const REJECTED_MESSAGE = "Slika mora biti JPEG, PNG ili WebP do 5 MB."
+import { httpAction, internalMutation, mutation, type MutationCtx } from "./_generated/server"
+import { fail, requireUser, type ErrorCode } from "./lib/access"
+import { IMAGE_TYPES, MAX_IMAGE_BYTES, readAtMost, REJECTED_IMAGE_MESSAGE, sniffImageType } from "./lib/imageFile"
 
 const HOUR_MS = 60 * 60 * 1000
 
@@ -20,17 +13,14 @@ const DAY_MS = 24 * HOUR_MS
 // Uploads that never got attached to a recipe are deleted after this long.
 const ORPHAN_AGE_MS = DAY_MS
 
-// Files checked per cleanup run. Each check reads at most one recipe through `by_image`, so a
-// run stays far below Convex's read limits even with long recipes.
-const CLEANUP_BATCH = 100
+// Files checked per cleanup run. Each check reads at most one recipe through `by_image`, and a
+// Convex document is at most 1 MB, so a run stays below the 16 MiB read limit whatever the
+// recipes hold.
+const CLEANUP_BATCH = 10
 
-// A cleanup continues in new runs while files are left; this caps one night's work at
-// 20 000 files, and the rest waits for the next night.
-const MAX_CLEANUP_RUNS = 200
-
-// Upload URLs a member may request: one per photo save, retries included. A member who enters
-// a pile of old family recipes in one sitting stays well inside these; a stolen account or a
-// script does not get far. Convex environment variables replace the defaults without a redeploy.
+// Photo uploads a member may make: one per photo save, retries included. A member who enters a
+// pile of old family recipes in one sitting stays well inside these; a stolen account or a script
+// does not get far. Convex environment variables replace the defaults without a redeploy.
 export const UPLOAD_DEFAULTS = {
   perUserPerHour: 20,
   perUserPerDay: 60,
@@ -42,14 +32,6 @@ function limit(name: string, fallback: number) {
   return Number.isInteger(value) && value > 0 ? value : fallback
 }
 
-/**
- * The declared type comes from the uploading browser, so this is a sanity check rather than a
- * guarantee; the size limit always applies.
- */
-export function isAcceptedImage(contentType: string | undefined, size: number) {
-  return (contentType === undefined || IMAGE_TYPES.includes(contentType)) && size > 0 && size <= MAX_IMAGE_BYTES
-}
-
 async function ownRecipe(ctx: MutationCtx, user: Doc<"users">, recipeId: Id<"recipes">) {
   const recipe = await ctx.db.get(recipeId)
   // Someone else's recipe looks the same as a missing one.
@@ -58,13 +40,16 @@ async function ownRecipe(ctx: MutationCtx, user: Doc<"users">, recipeId: Id<"rec
 }
 
 /**
- * A short-lived URL the browser posts one photo to; the result is a storage id. Counts against
- * the member's hourly and daily quota and the family's daily quota.
+ * Checks the account, the recipe and the quotas before the upload's bytes are read, and counts
+ * the upload against the member's hourly and daily quota and the family's daily quota.
  */
-export const generateUploadUrl = mutation({
-  args: {},
-  handler: async (ctx) => {
+export const reserveUpload = internalMutation({
+  args: { recipeId: v.string() },
+  handler: async (ctx, args): Promise<Id<"recipes">> => {
     const user = await requireUser(ctx)
+    const recipeId = ctx.db.normalizeId("recipes", args.recipeId)
+    if (!recipeId) fail("NOT_FOUND", "Recept ne postoji.")
+    await ownRecipe(ctx, user, recipeId)
     const now = Date.now()
     const perHour = limit("IMAGE_UPLOADS_PER_USER_PER_HOUR", UPLOAD_DEFAULTS.perUserPerHour)
     const perDay = limit("IMAGE_UPLOADS_PER_USER_PER_DAY", UPLOAD_DEFAULTS.perUserPerDay)
@@ -88,39 +73,90 @@ export const generateUploadUrl = mutation({
     if (everyone.length >= global)
       fail("UPLOAD_LIMIT", "Dnevni broj fotografija za celu porodicu je potrošen. Pokušajte sutra.")
     await ctx.db.insert("imageUploads", { userId: user._id, at: now })
-    return await ctx.storage.generateUploadUrl()
+    return recipeId
   },
 })
 
-/**
- * Attaches an uploaded photo to the caller's recipe, replacing and deleting the previous one.
- * Returns null, or the reason when the file is not an accepted photo.
- */
-export const setRecipeImage = mutation({
+/** Attaches a stored photo to the caller's recipe, replacing and deleting the previous one. */
+export const attachUpload = internalMutation({
   args: { recipeId: v.id("recipes"), storageId: v.id("_storage") },
-  handler: async (ctx, args): Promise<{ code: "VALIDATION_FAILED"; message: string } | null> => {
+  handler: async (ctx, args) => {
     const user = await requireUser(ctx)
     const recipe = await ownRecipe(ctx, user, args.recipeId)
-    const file = await ctx.db.system.get(args.storageId)
-    if (!file) fail("NOT_FOUND", "Slika nije pronađena. Pošaljite je ponovo.")
-    // A photo belongs to one recipe: attaching another recipe's photo would let a later
-    // replacement or removal here delete it there.
-    const holder = await ctx.db
-      .query("recipes")
-      .withIndex("by_image", (q) => q.eq("imageId", args.storageId))
-      .first()
-    if (holder && holder._id !== recipe._id) fail("NOT_FOUND", "Slika nije pronađena. Pošaljite je ponovo.")
-    if (!isAcceptedImage(file.contentType, file.size)) {
-      // A failing mutation would roll the delete back too, so the rejection is returned rather
-      // than thrown and the file goes now instead of with the daily cleanup.
-      if (!holder) await ctx.storage.delete(args.storageId)
-      return { code: "VALIDATION_FAILED", message: REJECTED_MESSAGE }
-    }
     if (recipe.imageId && recipe.imageId !== args.storageId) await ctx.storage.delete(recipe.imageId)
     await ctx.db.patch(recipe._id, { imageId: args.storageId, imageUrl: null })
-    return null
   },
 })
+
+// Tokens travel in the Authorization header, never in cookies, so any origin may call; the
+// token decides who the caller is.
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Authorization, Content-Type",
+  "Access-Control-Max-Age": "86400",
+}
+
+const STATUS: Partial<Record<ErrorCode, number>> = {
+  UNAUTHENTICATED: 401,
+  NOT_REGISTERED: 403,
+  ACCOUNT_PENDING: 403,
+  ACCOUNT_DISABLED: 403,
+  NOT_FOUND: 404,
+  UPLOAD_LIMIT: 429,
+}
+
+function reply(status: number, code?: ErrorCode, message?: string) {
+  if (!code) return new Response(null, { status, headers: CORS })
+  return new Response(JSON.stringify({ code, message }), {
+    status,
+    headers: { ...CORS, "Content-Type": "application/json" },
+  })
+}
+
+function failure(error: unknown) {
+  if (error instanceof ConvexError) {
+    const { code, message } = error.data as { code: ErrorCode; message: string }
+    return reply(STATUS[code] ?? 400, code, message)
+  }
+  throw error
+}
+
+/**
+ * Receives one recipe photo (`POST /images/upload?recipeId=…`, the Clerk token for Convex as
+ * bearer token). Checks the account, the recipe, the quota, the declared and actual type and the
+ * size before anything reaches storage, then attaches the photo.
+ */
+export const uploadRecipeImage = httpAction(async (ctx, request) => {
+  if (!(await ctx.auth.getUserIdentity())) return reply(401, "UNAUTHENTICATED", "Prijavite se.")
+  const type = (request.headers.get("Content-Type") ?? "").split(";")[0].trim().toLowerCase()
+  if (!IMAGE_TYPES.includes(type)) return reply(415, "VALIDATION_FAILED", REJECTED_IMAGE_MESSAGE)
+  if (Number(request.headers.get("Content-Length")) > MAX_IMAGE_BYTES)
+    return reply(413, "VALIDATION_FAILED", REJECTED_IMAGE_MESSAGE)
+  let recipeId: Id<"recipes">
+  try {
+    recipeId = await ctx.runMutation(internal.images.reserveUpload, {
+      recipeId: new URL(request.url).searchParams.get("recipeId") ?? "",
+    })
+  } catch (error) {
+    return failure(error)
+  }
+  const bytes = await readAtMost(request.body, MAX_IMAGE_BYTES)
+  if (!bytes) return reply(413, "VALIDATION_FAILED", REJECTED_IMAGE_MESSAGE)
+  if (sniffImageType(bytes) !== type) return reply(415, "VALIDATION_FAILED", REJECTED_IMAGE_MESSAGE)
+  const storageId = await ctx.storage.store(new Blob([bytes], { type }))
+  try {
+    await ctx.runMutation(internal.images.attachUpload, { recipeId, storageId })
+  } catch (error) {
+    // Actions are not transactional: the stored file is removed by hand.
+    await ctx.storage.delete(storageId)
+    return failure(error)
+  }
+  return reply(204)
+})
+
+/** The browser's CORS check before an upload from the app's own origin. */
+export const uploadPreflight = httpAction(async () => reply(204))
 
 export const removeRecipeImage = mutation({
   args: { recipeId: v.id("recipes") },
@@ -133,20 +169,19 @@ export const removeRecipeImage = mutation({
 })
 
 /**
- * Deletes uploads that no recipe references and that are older than a day (failed or abandoned
- * attach steps, uploads never attached). Starts daily from `crons.ts`; each run checks one page of
- * files through the `by_image` index and schedules the next page while files are left.
+ * Deletes stored files that no recipe references and that are older than a day (uploads made
+ * through the earlier upload URLs, or an attach that failed after storing). Starts daily from
+ * `crons.ts`; each run checks one page of files through the `by_image` index and schedules the
+ * next page until every file is checked.
  */
 export const cleanupOrphans = internalMutation({
   args: {
     cutoff: v.optional(v.number()),
     cursor: v.optional(v.string()),
-    run: v.optional(v.number()),
   },
   handler: async (ctx, args): Promise<number> => {
     // The first run fixes the cutoff, so every page of one cleanup continues the same query.
     const cutoff = args.cutoff ?? Date.now() - ORPHAN_AGE_MS
-    const run = args.run ?? 1
     const files = await ctx.db.system
       .query("_storage")
       .withIndex("by_creation_time", (q) => q.lt("_creationTime", cutoff))
@@ -161,15 +196,8 @@ export const cleanupOrphans = internalMutation({
       await ctx.storage.delete(file._id)
       deleted++
     }
-    if (!files.isDone) {
-      if (run < MAX_CLEANUP_RUNS)
-        await ctx.scheduler.runAfter(0, internal.images.cleanupOrphans, {
-          cutoff,
-          cursor: files.continueCursor,
-          run: run + 1,
-        })
-      else console.warn(`Image cleanup stopped after ${run} runs; the rest waits for the next night.`)
-    }
+    if (!files.isDone)
+      await ctx.scheduler.runAfter(0, internal.images.cleanupOrphans, { cutoff, cursor: files.continueCursor })
     return deleted
   },
 })
