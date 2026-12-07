@@ -1,7 +1,8 @@
-import { v } from "convex/values"
+import { v, type Infer } from "convex/values"
 
 import type { Doc, Id } from "./_generated/dataModel"
-import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server"
+import { internal } from "./_generated/api"
+import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server"
 import { fail, requireAdmin, requireUser } from "./lib/access"
 import { MAX_COOKBOOK_RECIPES } from "./lib/cookbook"
 import { normalize } from "./lib/normalize"
@@ -66,13 +67,40 @@ function prepTime(value: number | undefined, field: string) {
   return value
 }
 
+/** The recipes with these ids that still exist. */
+async function* recipesById(ctx: QueryCtx, ids: Iterable<Id<"recipes">>) {
+  for (const id of ids) {
+    const recipe = await ctx.db.get(id)
+    if (recipe) yield recipe
+  }
+}
+
+/** The same order the indexes give: ties by when the recipe was added. */
+function compareRecipes(sort: Infer<typeof sortOrder>) {
+  return (left: Doc<"recipes">, right: Doc<"recipes">) => {
+    switch (sort) {
+      case "newest":
+        return right._creationTime - left._creationTime
+      case "oldest":
+        return left._creationTime - right._creationTime
+      case "quickest":
+        return left.prepTimeMinutes - right.prepTimeMinutes || left._creationTime - right._creationTime
+      case "slowest":
+        return right.prepTimeMinutes - left.prepTimeMinutes || right._creationTime - left._creationTime
+      case "title":
+        return left.title.localeCompare(right.title, "sr-Latn")
+    }
+  }
+}
+
 /**
  * Recipes for the shared family collection, filtered by text (title, category or ingredient,
  * ignoring case and diacritics), category, difficulty, preparation time and the caller's
  * favorites. Time-based sorts read through indexes and stop as soon as one more match than
  * requested is found, so `hasMore` is cheap; the title sort works in memory over a bounded scan.
  * A scan also stops once it has read RECIPE_SCAN_BYTES of recipes, so a filter that matches
- * little in a very large collection returns what it found instead of failing.
+ * little in a very large collection returns what it found, marked `incomplete`, instead of
+ * failing. "Moji recepti" and favorites read only the caller's own or favorite recipes.
  */
 export const list = query({
   args: {
@@ -108,7 +136,7 @@ export const list = query({
     const categories = new Map<Id<"categories">, Doc<"categories">>()
     for (const category of await ctx.db.query("categories").collect()) categories.set(category._id, category)
     const favorites = await favoriteIds(ctx, user._id)
-    if (args.favoritesOnly && favorites.size === 0) return { items: [], hasMore: false }
+    if (args.favoritesOnly && favorites.size === 0) return { items: [], hasMore: false, incomplete: false }
 
     let categoryId: Id<"categories"> | undefined
     if (args.categorySlug) {
@@ -116,13 +144,18 @@ export const list = query({
         .query("categories")
         .withIndex("by_slug", (q) => q.eq("slug", args.categorySlug!))
         .unique()
-      if (!category || !category.active) return { items: [], hasMore: false }
+      if (!category || !category.active) return { items: [], hasMore: false, incomplete: false }
       categoryId = category._id
     }
 
+    // "Moji recepti" and "Omiljeni" read only the caller's own or favorite recipes, so other
+    // members' recipes never use up their read budget; they are ordered in memory.
+    const personal = !!(args.mineOnly || args.favoritesOnly)
     const recipes = ctx.db.query("recipes")
-    let source
-    if (sort === "quickest" || sort === "slowest") {
+    let source: AsyncIterable<Doc<"recipes">>
+    if (args.favoritesOnly) source = recipesById(ctx, favorites)
+    else if (args.mineOnly) source = recipes.withIndex("by_owner", (q) => q.eq("ownerId", user._id))
+    else if (sort === "quickest" || sort === "slowest") {
       const order = sort === "quickest" ? "asc" : "desc"
       source = categoryId
         ? recipes.withIndex("by_category_prep_time", (q) => q.eq("categoryId", categoryId!)).order(order)
@@ -140,6 +173,7 @@ export const list = query({
         ingredientNames.set(ingredient._id, ingredient.normalizedName.replace(/-/g, " "))
     }
     const matches = (recipe: Doc<"recipes">) =>
+      (!categoryId || recipe.categoryId === categoryId) &&
       (!args.difficulty || recipe.difficulty === args.difficulty) &&
       (minPrepTime === undefined || recipe.prepTimeMinutes >= minPrepTime) &&
       (maxPrepTime === undefined || recipe.prepTimeMinutes <= maxPrepTime) &&
@@ -151,18 +185,24 @@ export const list = query({
         recipe.ingredients.some((line) => (ingredientNames.get(line.ingredientId) ?? "").includes(text)))
 
     const found: Doc<"recipes">[] = []
-    // A title sort needs every match before ordering; other sorts stop one match past the page.
-    const stopAt = sort === "title" ? TITLE_SORT_SCAN : offset + limit + 1
+    // Sorting in memory needs every match first; index order stops one match past the page.
+    const inMemory = sort === "title" || personal
+    const stopAt = inMemory ? TITLE_SORT_SCAN : offset + limit + 1
     const spend = readBudget()
+    let exhausted = false
+    // True when the read budget ran out with recipes left unread: the result may miss some.
+    let incomplete = false
     for await (const recipe of source) {
-      const withinBudget = spend(recipe)
-      if (matches(recipe)) {
-        found.push(recipe)
-        if (found.length >= stopAt) break
+      if (exhausted) {
+        incomplete = true
+        break
       }
-      if (!withinBudget) break
+      exhausted = !spend(recipe)
+      if (!matches(recipe)) continue
+      found.push(recipe)
+      if (found.length >= stopAt) break
     }
-    if (sort === "title") found.sort((left, right) => left.title.localeCompare(right.title, "sr-Latn"))
+    if (inMemory) found.sort(compareRecipes(sort))
 
     return {
       items: await Promise.all(
@@ -179,6 +219,7 @@ export const list = query({
           ),
       ),
       hasMore: found.length > offset + limit,
+      incomplete,
     }
   },
 })
@@ -321,16 +362,24 @@ export const create = mutation({
   args: { recipe: recipeInput },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx)
-    // Within the limit these are at most 30 recipes of about 90 KiB each.
-    const lastDay = await ctx.db
+    // Within the size limit these are at most 30 recipes of about 90 KiB each; the read budget
+    // covers longer ones saved before that limit, which count as a full day's worth.
+    const spend = readBudget()
+    let lastDay = 0
+    for await (const recipe of ctx.db
       .query("recipes")
-      .withIndex("by_owner", (q) => q.eq("ownerId", user._id).gt("_creationTime", Date.now() - DAY_MS))
-      .take(MAX_NEW_RECIPES_PER_DAY)
-    if (lastDay.length >= MAX_NEW_RECIPES_PER_DAY)
-      fail(
-        "RECIPE_LIMIT",
-        `U poslednja 24 sata ste dodali ${MAX_NEW_RECIPES_PER_DAY} recepata, koliko je najviše dozvoljeno. Sledeći možete dodati kad prođe 24 sata od prvog od njih.`,
-      )
+      .withIndex("by_owner", (q) => q.eq("ownerId", user._id).gt("_creationTime", Date.now() - DAY_MS))) {
+      if (++lastDay >= MAX_NEW_RECIPES_PER_DAY)
+        fail(
+          "RECIPE_LIMIT",
+          `U poslednja 24 sata ste dodali ${MAX_NEW_RECIPES_PER_DAY} recepata, koliko je najviše dozvoljeno. Sledeći možete dodati kad prođe 24 sata od prvog od njih.`,
+        )
+      if (!spend(recipe))
+        fail(
+          "RECIPE_LIMIT",
+          "Recepti koje ste dodali u poslednja 24 sata su zajedno predugački. Sledeći možete dodati kad prođe 24 sata od prvog od njih.",
+        )
+    }
     const content = await cleanRecipeInput(ctx, args.recipe)
     return await ctx.db.insert("recipes", { ...content, ownerId: user._id, version: 0 })
   },
@@ -358,20 +407,47 @@ export const update = mutation({
 })
 
 /**
- * Deletes a recipe with everything that points at it: every member's favorites, weekly menus,
- * cooking history and notes, and its uploaded photo. Callers check who may delete it.
+ * Rows deleted in one transaction. Convex allows 16,000 written documents per mutation; a
+ * recipe planned by one member on thousands of days would otherwise block its own deletion.
  */
-async function deleteRecipe(ctx: MutationCtx, recipe: Doc<"recipes">) {
+const LINK_BATCH = 4000
+
+/** Deletes up to LINK_BATCH rows that point at the recipe; true when none are left. */
+async function deleteLinks(ctx: MutationCtx, recipeId: Id<"recipes">) {
+  let left = LINK_BATCH
   for (const table of ["favorites", "mealPlan", "cooked", "recipeNotes"] as const) {
     const rows = await ctx.db
       .query(table)
-      .withIndex("by_recipe", (q) => q.eq("recipeId", recipe._id))
-      .collect()
+      .withIndex("by_recipe", (q) => q.eq("recipeId", recipeId))
+      .take(left)
     for (const row of rows) await ctx.db.delete(row._id)
+    left -= rows.length
+    if (left === 0) return false
   }
+  return true
+}
+
+/**
+ * Deletes a recipe with everything that points at it: every member's favorites, weekly menus,
+ * cooking history and notes, and its uploaded photo. The recipe and photo go at once, so
+ * nothing new can point at it; rows beyond one batch are deleted by `deleteRecipeLinks` right
+ * after. Callers check who may delete it.
+ */
+async function deleteRecipe(ctx: MutationCtx, recipe: Doc<"recipes">) {
   if (recipe.imageId) await ctx.storage.delete(recipe.imageId)
   await ctx.db.delete(recipe._id)
+  if (!(await deleteLinks(ctx, recipe._id)))
+    await ctx.scheduler.runAfter(0, internal.recipes.deleteRecipeLinks, { recipeId: recipe._id })
 }
+
+/** Continues deleting what pointed at a deleted recipe, one batch per transaction. */
+export const deleteRecipeLinks = internalMutation({
+  args: { recipeId: v.id("recipes") },
+  handler: async (ctx, args): Promise<void> => {
+    if (!(await deleteLinks(ctx, args.recipeId)))
+      await ctx.scheduler.runAfter(0, internal.recipes.deleteRecipeLinks, { recipeId: args.recipeId })
+  },
+})
 
 /** Deletes the caller's own recipe. */
 export const remove = mutation({

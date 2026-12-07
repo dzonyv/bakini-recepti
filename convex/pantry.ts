@@ -84,7 +84,7 @@ export const suggestions = query({
       fail("VALIDATION_FAILED", `Preskočiti se može od 0 do ${SUGGESTION_SCAN - 1} predloga.`)
 
     const pantry = new Set((await pantryOf(ctx, user._id)).map((item) => item.ingredientId))
-    if (pantry.size === 0) return { items: [], hasMore: false }
+    if (pantry.size === 0) return { items: [], hasMore: false, incomplete: false }
 
     const names = new Map<Id<"ingredients">, string>()
     for (const ingredient of await ctx.db.query("ingredients").collect()) names.set(ingredient._id, ingredient.name)
@@ -97,8 +97,15 @@ export const suggestions = query({
     }[] = []
     const spend = readBudget()
     let scanned = 0
+    let exhausted = false
+    // True when the read budget ran out with recipes left unread: suggestions may miss some.
+    let incomplete = false
     for await (const recipe of ctx.db.query("recipes")) {
-      const withinBudget = spend(recipe)
+      if (exhausted) {
+        incomplete = true
+        break
+      }
+      exhausted = !spend(recipe)
       const distinct = [...new Set(recipe.ingredients.map((line) => line.ingredientId))]
       const matched = distinct.filter((id) => pantry.has(id)).length
       if (matched > 0)
@@ -111,7 +118,7 @@ export const suggestions = query({
             .map((id) => names.get(id) ?? "Nepoznat sastojak")
             .sort((left, right) => left.localeCompare(right, "sr-Latn")),
         })
-      if (++scanned >= SUGGESTION_SCAN || !withinBudget) break
+      if (++scanned >= SUGGESTION_SCAN) break
     }
     ranked.sort(
       (left, right) =>
@@ -133,6 +140,7 @@ export const suggestions = query({
         })),
       ),
       hasMore: ranked.length > offset + limit,
+      incomplete,
     }
   },
 })

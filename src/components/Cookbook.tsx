@@ -16,6 +16,7 @@ import {
 import usePages from "../lib/usePages"
 import CookbookBooklet from "./CookbookBooklet"
 import Icon from "./Icon"
+import IncompleteNotice from "./IncompleteNotice"
 import RecipeImage from "./RecipeImage"
 
 const PAGE = 30
@@ -198,6 +199,7 @@ function CookbookPicker({
         ))}
       </div>
 
+      {result?.incomplete && <IncompleteNotice />}
       {result === undefined ? (
         <p role="status">Učitavanje recepata…</p>
       ) : result.items.length === 0 ? (

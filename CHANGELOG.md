@@ -18,7 +18,8 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 ### Security
 
 - Recept može imati ukupno najviše 20.000 znakova teksta (naziv, opis, jedinice, napomene i koraci), a član može dodati najviše 30 recepata u 24 sata. Ranije je jedan član mogao da ubaci dovoljno ogromnih recepata da lista recepata prestane da radi svima. Stariji duži recepti ostaju čitljivi i mogu da se menjaju, ali ne i da porastu.
-- Lista recepata, predlozi iz ostave, „Iznenadi me”, porodični kuvar i brisanje sastojka čitaju najviše 12 MiB recepata, pa ih ni veoma dugački recepti ne mogu oboriti.
+- Lista recepata, predlozi iz ostave, „Iznenadi me”, porodični kuvar i brisanje sastojka čitaju najviše 12 MiB recepata, pa ih ni veoma dugački recepti ne mogu oboriti. Kada je zbog toga pregledan samo deo kolekcije, lista i ostava to kažu. „Moji recepti” i „Omiljeni” čitaju samo recepte tog člana, pa na njih tuđi recepti ne utiču.
+- Recept zakazan u jelovniku na hiljade dana ranije nije mogao da se obriše; sada se veze sa obrisanim receptom brišu u delovima.
 - Ažurirane biblioteke zbog objavljenih bezbednosnih propusta: Convex 1.51 sa `ws` 8.23 (ranije 8.21) i Vitest 5.1.
 
 ## [1.5.1] - 2026-12-01

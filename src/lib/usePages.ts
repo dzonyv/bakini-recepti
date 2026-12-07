@@ -15,6 +15,9 @@ type PagedQuery = FunctionReference<
     items: unknown[]
 
     hasMore: boolean
+
+    /** The server stopped reading before the end, so results may be missing. */
+    incomplete?: boolean
   }
 >
 
@@ -37,6 +40,9 @@ export default function usePages<Query extends PagedQuery>(
       items: Item<Query>[]
 
       hasMore: boolean
+
+      /** Some page was read only partly on the server; results may be missing. */
+      incomplete: boolean
     }
   | undefined {
   // useQueries resubscribes whenever its object changes, so it changes only with the request.
@@ -86,5 +92,9 @@ export default function usePages<Query extends PagedQuery>(
       items.push(item)
     }
   // While a later page is still loading, its button stays hidden.
-  return { items, hasMore: loaded.length === pages && loaded[pages - 1].hasMore }
+  return {
+    items,
+    hasMore: loaded.length === pages && loaded[pages - 1].hasMore,
+    incomplete: loaded.some((page) => page.incomplete === true),
+  }
 }

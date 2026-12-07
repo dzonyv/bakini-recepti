@@ -602,6 +602,25 @@ describe("favorites and filters", () => {
 
     expect(screen.getByText("Još nema omiljenih")).toBeInTheDocument()
   })
+
+  it("says when the server read only part of the collection", () => {
+    results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }
+    results["recipes:list"] = { items: [summary], hasMore: false, incomplete: true }
+
+    render(<SignedInApp />)
+
+    expect(screen.getByText(/pregledan samo deo kolekcije/)).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Prebranac iz rerne" })).toBeInTheDocument()
+  })
+
+  it("shows no notice when the whole collection was read", () => {
+    results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }
+    results["recipes:list"] = { items: [summary], hasMore: false, incomplete: false }
+
+    render(<SignedInApp />)
+
+    expect(screen.queryByText(/pregledan samo deo kolekcije/)).not.toBeInTheDocument()
+  })
 })
 
 describe("screen in the URL", () => {
@@ -1785,6 +1804,19 @@ describe("pantry", () => {
     await user.click(screen.getByRole("button", { name: "Nazad" }))
 
     expect(screen.getByRole("heading", { name: "Moja ostava" })).toBeInTheDocument()
+  })
+
+  it("says when suggestions come from only part of the collection", async () => {
+    results["pantry:suggestions"] = { ...(results["pantry:suggestions"] as object), incomplete: true }
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Kuhinja" }))
+    await user.click(await screen.findByRole("tab", { name: "Ostava" }))
+    await screen.findByRole("heading", { name: "Moja ostava" })
+
+    expect(screen.getByText(/predlozi napravljeni od dela kolekcije/)).toBeInTheDocument()
+    expect(screen.getByText("Nedostaje: Crni luk")).toBeInTheDocument()
   })
 
   it("empties the pantry only after confirmation", async () => {

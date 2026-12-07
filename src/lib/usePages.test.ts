@@ -55,10 +55,29 @@ describe("usePages", () => {
       initialProps: { pages: 2 },
     })
 
-    expect(result.current).toEqual({ items: [recipe("a"), recipe("b"), recipe("c")], hasMore: true })
+    expect(result.current).toEqual({
+      items: [recipe("a"), recipe("b"), recipe("c")],
+      hasMore: true,
+      incomplete: false,
+    })
 
     rerender({ pages: 3 })
-    expect(result.current).toEqual({ items: [recipe("a"), recipe("b"), recipe("c")], hasMore: false })
+    expect(result.current).toEqual({
+      items: [recipe("a"), recipe("b"), recipe("c")],
+      hasMore: false,
+      incomplete: false,
+    })
+  })
+
+  it("reports when any page was read only partly on the server", () => {
+    answers = {
+      0: { items: [recipe("a")], hasMore: true, incomplete: false },
+      1: { items: [recipe("b")], hasMore: false, incomplete: true },
+    }
+
+    const { result } = renderHook(() => usePages(api.recipes.list, {}, 1, 2, key))
+
+    expect(result.current).toMatchObject({ hasMore: false, incomplete: true })
   })
 
   it("is undefined before the first page and throws a failed page", () => {

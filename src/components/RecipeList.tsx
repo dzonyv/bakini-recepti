@@ -8,6 +8,7 @@ import { visitBaseline } from "../lib/lastVisit"
 import usePages from "../lib/usePages"
 import FilterSheet, { activeFilterCount, NO_FILTERS, type Filters } from "./FilterSheet"
 import Icon from "./Icon"
+import IncompleteNotice from "./IncompleteNotice"
 import { RecipeGridSkeleton } from "./LoadingSkeleton"
 import RecipeCard from "./RecipeCard"
 import Tip from "./Tip"
@@ -228,6 +229,7 @@ export default function RecipeList({
           {error}
         </p>
       )}
+      {result?.incomplete && <IncompleteNotice />}
       {result === undefined ? (
         <RecipeGridSkeleton />
       ) : result.items.length === 0 ? (

@@ -5,6 +5,7 @@ import { api } from "../../../convex/_generated/api"
 import { formatMinutes } from "../../lib/durations"
 import usePages from "../../lib/usePages"
 import Icon from "../Icon"
+import IncompleteNotice from "../IncompleteNotice"
 import RecipeImage from "../RecipeImage"
 import VoiceInputButton from "../VoiceInputButton"
 
@@ -84,6 +85,7 @@ export default function SimpleRecipeList({
           />
         </form>
       )}
+      {shown?.incomplete && <IncompleteNotice />}
       {searching && !q ? (
         <p className="simple-lead">Upišite ili izgovorite šta tražite, na primer „sarma” ili „krompir”.</p>
       ) : shown === undefined ? (
