@@ -51,7 +51,7 @@ fotografije, jednostavan prikaz i uputstvo. Preostale faze su na kraju dokumenta
   nema: Convex upload URL važi sat vremena za neograničen broj fajlova bilo koje veličine. Kvota
   se vodi u tabeli `imageUploads` po otpremanju, i za odbijene fajlove
   (`IMAGE_UPLOADS_PER_USER_PER_HOUR`, podrazumevano 20, `IMAGE_UPLOADS_PER_USER_PER_DAY`, 60, i
-  `IMAGE_UPLOADS_GLOBAL_PER_DAY`, 300; redovi se brišu posle dva dana). Adresu akcije frontend
+  `IMAGE_UPLOADS_GLOBAL_PER_DAY`, 300; redovi se brišu posle dva dana, u serijama dok ih ima). Adresu akcije frontend
   izvodi iz `VITE_CONVEX_URL` (`.convex.cloud` → `.convex.site`, lokalni port +1);
   `VITE_CONVEX_SITE_URL` je zamenjuje. Zamenjena, uklonjena i fotografija obrisanog recepta se
   brišu odmah. Noćni cron (`convex/crons.ts`) briše fajlove starije od 24 h koje nijedan recept

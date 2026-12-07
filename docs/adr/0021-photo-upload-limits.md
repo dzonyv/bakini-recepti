@@ -39,7 +39,8 @@ Kvota na broj izdatih URL-ova zato ne bi ograničila ni broj fajlova ni količin
   Podrazumevano član ima 20 otpremanja na sat i 60 na dan, a cela porodica 300 na dan. Convex
   promenljive `IMAGE_UPLOADS_PER_USER_PER_HOUR`, `IMAGE_UPLOADS_PER_USER_PER_DAY` i
   `IMAGE_UPLOADS_GLOBAL_PER_DAY` menjaju granice bez novog deploy-a. Redovi stariji od dva dana
-  brišu se noću (`images.forgetOldUploads`).
+  brišu se noću (`images.forgetOldUploads`), po 1.000 u pokretanju, uz novo pokretanje dok ih ima,
+  pa se ne gomilaju ni kad se porodična kvota podigne.
 - CORS dozvoljava svaki origin: token ide u zaglavlju, nikad u kolačiću, pa drugi sajt bez tokena
   ne može ništa da pošalje u ime člana. CSP aplikacije dobija `connect-src https://*.convex.site`.
   Frontend adresu akcije izvodi iz `VITE_CONVEX_URL` (`.convex.cloud` → `.convex.site`, za lokalni
@@ -62,8 +63,10 @@ Kvota na broj izdatih URL-ova zato ne bi ograničila ni broj fajlova ni količin
 
 - Svaka fotografija ima najviše 5 MB pre nego što se upiše, a član u najgorem slučaju pošalje 60
   fajlova dnevno. Storage raste samo sa receptima, jer svaka nova fotografija briše prethodnu.
-- Fotografija prolazi kroz HTTP akciju: troši vreme i propusni opseg akcija, a telo HTTP akcije je
-  ograničeno na 20 MB, što je iznad našeg limita.
+- Fotografija prolazi kroz HTTP akciju i troši vreme i propusni opseg akcija. Convex ne ograničava
+  telo zahteva HTTP akcije (granica od 20 MiB važi samo za `multipart/form-data`), a akcija ima
+  64 MiB memorije. Granicu od 5 MB zato sprovodi sama ruta: odbija zahtev po `Content-Length` i
+  prestaje da čita telo čim pređe 5 MB, pa veliki zahtev ne iscrpljuje memoriju.
 - Tip se proverava po prvim bajtovima, ne dekodiranjem cele slike; fajl koji počinje kao JPEG a
   dalje nije slika može da prođe, ali ostaje u granicama veličine i kvote.
 - Stara verzija frontenda, otvorena tokom deploy-a, više ne može da pošalje fotografiju

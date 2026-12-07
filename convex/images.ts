@@ -202,15 +202,22 @@ export const cleanupOrphans = internalMutation({
   },
 })
 
-/** Deletes upload quota rows older than two days. Runs daily from `crons.ts`. */
+// Quota rows deleted per run; small documents, so a run stays far below Convex's limits.
+const QUOTA_CLEANUP_BATCH = 1000
+
+/**
+ * Deletes upload quota rows older than two days. Starts daily from `crons.ts` and runs again
+ * while it finds a full batch, so a raised family quota cannot leave rows piling up.
+ */
 export const forgetOldUploads = internalMutation({
   args: {},
-  handler: async (ctx) => {
+  handler: async (ctx): Promise<number> => {
     const old = await ctx.db
       .query("imageUploads")
       .withIndex("by_at", (q) => q.lt("at", Date.now() - 2 * DAY_MS))
-      .take(1000)
+      .take(QUOTA_CLEANUP_BATCH)
     for (const row of old) await ctx.db.delete(row._id)
+    if (old.length === QUOTA_CLEANUP_BATCH) await ctx.scheduler.runAfter(0, internal.images.forgetOldUploads, {})
     return old.length
   },
 })

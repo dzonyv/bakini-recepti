@@ -334,6 +334,23 @@ describe("recipe photo upload", () => {
     expect(await quotaRows()).toBe(1)
   })
 
+  it("forgets a backlog of quota rows larger than one run", async () => {
+    vi.useFakeTimers()
+    const { t, quotaRows } = await setup()
+    await t.run(async (ctx) => {
+      const someone = (await ctx.db.query("users").first())!._id
+      for (let i = 0; i < 2500; i++)
+        await ctx.db.insert("imageUploads", { userId: someone, at: Date.now() - 3 * 24 * HOUR_MS })
+      await ctx.db.insert("imageUploads", { userId: someone, at: Date.now() })
+    })
+
+    // One run deletes a batch of 1000 and schedules the next.
+    expect(await t.mutation(internal.images.forgetOldUploads, {})).toBe(1000)
+    await t.finishAllScheduledFunctions(vi.runAllTimers)
+
+    expect(await quotaRows()).toBe(1)
+  })
+
   it("deletes the photo together with its recipe", async () => {
     const { t, recipeId, upload, files } = await setup()
     await upload(author)
