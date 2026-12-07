@@ -2,7 +2,7 @@ import type { FunctionReturnType } from "convex/server"
 
 import type { api } from "../../convex/_generated/api"
 import { PHOTO_CACHE } from "../serviceWorker/rules"
-import { ownerChanged, pruneOffline, type OfflineEntry } from "./offlineRecipes"
+import { ownerChanged, pruneOffline, withOwnImages, type OfflineEntry } from "./offlineRecipes"
 
 /** A recipe exactly as `recipes.get` returns it, saved for reading without the internet. */
 export type OfflineRecipe = FunctionReturnType<typeof api.recipes.get>
@@ -98,7 +98,7 @@ export async function readOfflineRecipe(id: string): Promise<OfflineRecipe | und
     const entry = (await withStores("readonly", (tx) => done(tx.objectStore(RECIPES).get(id)))) as
       | OfflineEntry<OfflineRecipe>
       | undefined
-    return entry?.recipe
+    return entry && withOwnImages(entry.recipe, import.meta.env.VITE_CONVEX_URL)
   } catch {
     return undefined
   }
@@ -111,7 +111,7 @@ export async function listOfflineRecipes(now = Date.now()): Promise<OfflineRecip
     const entries = (await withStores("readonly", (tx) =>
       done(tx.objectStore(RECIPES).getAll()),
     )) as OfflineEntry<OfflineRecipe>[]
-    return pruneOffline(entries, now).keep.map((entry) => entry.recipe)
+    return pruneOffline(entries, now).keep.map((entry) => withOwnImages(entry.recipe, import.meta.env.VITE_CONVEX_URL))
   } catch {
     return []
   }

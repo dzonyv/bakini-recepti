@@ -141,9 +141,11 @@ export async function cleanRecipeInput(ctx: MutationCtx, input: RecipeInput, cur
   if (!category.active && category._id !== current?.categoryId)
     fail("VALIDATION_FAILED", "Izabrana kategorija nije aktivna.")
 
+  // Photos are uploaded (images.ts). An address cannot be set any more, so a member cannot make
+  // others load a picture from their own server; an edit may only keep or remove the stored one.
   const imageUrl = text(input.imageUrl, LIMITS.imageUrl, "Adresa slike")
-  if (imageUrl && imageUrl !== current?.imageUrl && !/^https:\/\/[^\s/]+/.test(imageUrl))
-    fail("VALIDATION_FAILED", "Adresa slike mora počinjati sa https://.")
+  if (imageUrl && imageUrl !== current?.imageUrl)
+    fail("VALIDATION_FAILED", "Adresa slike se više ne može uneti. Dodajte fotografiju iz forme recepta.")
 
   if (input.ingredients.length < 1 || input.ingredients.length > LIMITS.ingredients)
     fail("VALIDATION_FAILED", `Recept mora imati od 1 do ${LIMITS.ingredients} sastojaka.`)

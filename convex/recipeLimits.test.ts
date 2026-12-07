@@ -118,10 +118,10 @@ describe("recipe size", () => {
     const { t, category } = await setup()
     const catalog = await t.run(async (ctx) => (await ctx.db.query("ingredients").collect()).map((row) => row._id))
     // Three-byte characters everywhere, the longest image address and 200 ingredient lines.
+    // An address can no longer be entered, but a recipe saved earlier may still hold one.
     const recipe = input(category, catalog[0], {
       title: "€".repeat(LIMITS.title),
       description: "€".repeat(LIMITS.description),
-      imageUrl: "https://example.test/" + "a".repeat(LIMITS.imageUrl - 21),
       ingredients: Array.from({ length: LIMITS.ingredients }, (_, index) => ({
         ingredientId: catalog[index % catalog.length],
         quantity: 9999999.999,
@@ -132,6 +132,7 @@ describe("recipe size", () => {
     const used = LIMITS.title + LIMITS.description + LIMITS.ingredients * 10 + 100 * 20
     recipe.steps = stepsOf(MAX_RECIPE_TEXT - used, 2000, "€")
     const id = await t.withIdentity(author).mutation(api.recipes.create, { recipe })
+    await t.run((ctx) => ctx.db.patch(id, { imageUrl: "https://example.test/" + "a".repeat(LIMITS.imageUrl - 21) }))
 
     const stored = (await t.run((ctx) => ctx.db.get(id)))!
     const jsonBytes = new TextEncoder().encode(JSON.stringify(stored)).length

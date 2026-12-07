@@ -6,7 +6,7 @@ import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } fr
 import { fail, requireAdmin, requireUser } from "./lib/access"
 import { MAX_COOKBOOK_RECIPES } from "./lib/cookbook"
 import { normalize } from "./lib/normalize"
-import { recipeImageUrl } from "./lib/recipeImage"
+import { isBundledImage, recipeImageUrl } from "./lib/recipeImage"
 import { cleanRecipeInput, readBudget, recipeInput } from "./lib/recipeInput"
 import { difficulty } from "./schema"
 
@@ -434,8 +434,10 @@ export const get = query({
     )
     return {
       ...summary(recipe, category ?? undefined, favorite !== null, await recipeImageUrl(ctx, recipe), user._id),
-      // What the edit form sends back: an external address, never a storage URL.
-      externalImageUrl: recipe.imageId ? null : recipe.imageUrl,
+      // What the edit form sends back: a bundled demo photo, never a storage URL. Any other stored
+      // address is neither shown nor sent, so the next save of the recipe clears it.
+      externalImageUrl:
+        !recipe.imageId && recipe.imageUrl !== null && isBundledImage(recipe.imageUrl) ? recipe.imageUrl : null,
       hasUploadedImage: recipe.imageId !== undefined,
       description: recipe.description,
       ownerName: owner?.displayName ?? null,
