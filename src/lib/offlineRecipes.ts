@@ -28,6 +28,33 @@ export function pruneOffline<T>(entries: readonly OfflineEntry<T>[], now: number
   return { keep, drop }
 }
 
+/** The demo photos bundled with the app; the same rule as `isBundledImage` in convex/lib/recipeImage.ts. */
+const BUNDLED_IMAGE = /^demo-images\/[a-z0-9-]+\.jpg$/
+
+/**
+ * Whether a photo address saved on the device may be loaded: a bundled demo photo or a file in
+ * this app's own Convex storage. Copies saved before the server stopped accepting addresses may
+ * hold another site's (or another Convex deployment's) address, which would reveal who opened
+ * the recipe.
+ */
+export function isOwnImage(address: string, convexUrl: string | undefined) {
+  if (BUNDLED_IMAGE.test(address)) return true
+  return Boolean(convexUrl) && address.startsWith(`${convexUrl!.replace(/\/+$/, "")}/api/storage/`)
+}
+
+/** A saved recipe with every photo address that fails `isOwnImage` removed. */
+export function withOwnImages<T extends { imageUrl: string | null; externalImageUrl: string | null }>(
+  recipe: T,
+  convexUrl: string | undefined,
+): T {
+  const own = (address: string | null) => (address !== null && isOwnImage(address, convexUrl) ? address : null)
+  const imageUrl = own(recipe.imageUrl)
+  const externalImageUrl =
+    recipe.externalImageUrl !== null && BUNDLED_IMAGE.test(recipe.externalImageUrl) ? recipe.externalImageUrl : null
+  if (imageUrl === recipe.imageUrl && externalImageUrl === recipe.externalImageUrl) return recipe
+  return { ...recipe, imageUrl, externalImageUrl }
+}
+
 /** The cache belongs to one account; another account signing in on the device must not see it. */
 export function ownerChanged(stored: string | undefined, current: string) {
   return stored !== undefined && stored !== current

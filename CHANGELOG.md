@@ -13,6 +13,7 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ### Security
 
+- Recept više ne može da prikaže sliku sa tuđeg sajta. Server odbija adresu slike koju ne postavlja sama aplikacija, a stare takve adrese se ne prikazuju (ni iz recepata sačuvanih na uređaju) i brišu se pri sledećem čuvanju recepta, pa član ne može da sazna ko je i kada otvorio njegov recept. Content-Security-Policy dozvoljava slike samo sa aplikacije, iz Convex storage-a i Clerk profilnih slika.
 - Fotografija recepta ide na server koji pre čuvanja proverava nalog, recept, tip i veličinu: fajl koji nije JPEG, PNG ili WebP do 5 MB se ne čuva uopšte. Ranije je svaki prijavljen član mogao da pošalje neograničeno fajlova bilo koje veličine, koji su ostajali bar dan.
 - Broj fotografija koje se mogu poslati je ograničen: član najviše 20 na sat i 60 na dan, cela porodica 300 na dan. Kad se granica dostigne, forma to jasno kaže, a recept ostaje sačuvan bez fotografije.
 - Noćno čišćenje neprikačenih fotografija više ne učitava sve recepte i radi u delovima dok ne prođe sve fajlove, pa ne pada ni sa velikim receptima ni sa mnogo fajlova.
