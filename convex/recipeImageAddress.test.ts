@@ -134,17 +134,46 @@ describe("recipe image address", () => {
     const address = "https://old.example.test/a.jpg"
     const id = await recipeWithStoredAddress(t, category, ingredient, address)
 
-    const before = await as.query(api.recipes.get, { id })
-    expect(before.externalImageUrl).toBe(address)
+    // An older client may still send the stored address back unchanged.
     await as.mutation(api.recipes.update, {
       id,
       version: 0,
-      recipe: { ...input(category, ingredient, before.externalImageUrl), title: "Pileća supa" },
+      recipe: { ...input(category, ingredient, address), title: "Pileća supa" },
     })
     expect(await t.run(async (ctx) => ctx.db.get(id))).toMatchObject({ title: "Pileća supa", imageUrl: address })
 
     await as.mutation(api.recipes.update, { id, version: 1, recipe: input(category, ingredient, null) })
     expect(await t.run(async (ctx) => ctx.db.get(id))).toMatchObject({ imageUrl: null, version: 2 })
+  })
+
+  it("never hands out a hidden address, so the next save from the form clears it", async () => {
+    const { t, category, ingredient } = await setup()
+    const id = await recipeWithStoredAddress(t, category, ingredient, TRACKER)
+
+    expect(await t.withIdentity(other).query(api.recipes.get, { id })).toMatchObject({
+      imageUrl: null,
+      externalImageUrl: null,
+    })
+    const before = await t.withIdentity(author).query(api.recipes.get, { id })
+    expect(before.externalImageUrl).toBeNull()
+
+    // The edit form sends `externalImageUrl` back as the address.
+    await t.withIdentity(author).mutation(api.recipes.update, {
+      id,
+      version: 0,
+      recipe: input(category, ingredient, before.externalImageUrl),
+    })
+    expect(await t.run(async (ctx) => (await ctx.db.get(id))?.imageUrl)).toBeNull()
+  })
+
+  it("still hands the bundled demo photo back to the edit form", async () => {
+    const { t, category, ingredient } = await setup()
+    const id = await recipeWithStoredAddress(t, category, ingredient, "demo-images/prebranac.jpg")
+
+    expect(await t.withIdentity(author).query(api.recipes.get, { id })).toMatchObject({
+      imageUrl: "demo-images/prebranac.jpg",
+      externalImageUrl: "demo-images/prebranac.jpg",
+    })
   })
 
   it("never shows another site's picture, but still shows the bundled demo photos", async () => {

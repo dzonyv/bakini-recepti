@@ -218,9 +218,14 @@ Adresa slike recepta (`recipes.imageUrl`) više se ne može postaviti preko API-
 odbija svaku adresu, a `recipes.update` prihvata samo `null` ili nepromenjenu sačuvanu vrednost
 (`convex/lib/recipeInput.ts`). Fotografije se dodaju samo uploadom (`convex/images.ts`). Član koji
 bi API-jem upisao adresu sa svog servera mogao bi da prati ko otvara recept (IP adresa, uređaj, vreme).
-Postojeće adrese ostaju u bazi dok ih vlasnik ne ukloni ili ne zameni fotografijom, ali ih upiti
-više ne vraćaju: `recipeImageUrl` (`convex/lib/recipeImage.ts`) vraća samo uploadovanu fotografiju ili
-demo sliku iz `public/demo-images`, a za sve ostalo `null`, pa recept prikazuje zamenu za sliku.
+Postojeće adrese ostaju u bazi do sledećeg čuvanja recepta, ali ih upiti više ne vraćaju:
+`recipeImageUrl` (`convex/lib/recipeImage.ts`) vraća samo uploadovanu fotografiju ili demo sliku iz
+`public/demo-images`, a za sve ostalo `null`, pa recept prikazuje zamenu za sliku. I `externalImageUrl`
+u `recipes.get` vraća samo demo sliku, pa forma pri sledećem čuvanju šalje `null` i skrivena adresa se
+briše. Kopije recepata sačuvane na uređaju pre ove izmene mogu imati staru adresu, pa ih
+`withOwnImages` (`src/lib/offlineRecipes.ts`) pri čitanju propušta samo ako je adresa demo slika ili
+fajl iz storage-a ovog deployment-a (`VITE_CONVEX_URL/api/storage/`). CSP-ov džoker `*.convex.cloud`
+bi inače propustio sliku iz tuđeg Convex deployment-a.
 
 Svaki build upisuje oznaku verzije (commit `VERCEL_GIT_COMMIT_SHA`, inače vreme build-a) u kod i u
 `version.json`, koji `vercel.json` servira bez keširanja. Otvorene kartice proveravaju taj fajl

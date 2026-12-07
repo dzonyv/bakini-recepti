@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest"
 
-import { MAX_OFFLINE_AGE_MS, MAX_OFFLINE_RECIPES, ownerChanged, pruneOffline } from "./offlineRecipes"
+import {
+  isOwnImage,
+  MAX_OFFLINE_AGE_MS,
+  MAX_OFFLINE_RECIPES,
+  ownerChanged,
+  pruneOffline,
+  withOwnImages,
+} from "./offlineRecipes"
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -36,5 +43,39 @@ describe("offline recipes", () => {
     expect(ownerChanged(undefined, "u1")).toBe(false)
     expect(ownerChanged("u1", "u1")).toBe(false)
     expect(ownerChanged("u1", "u2")).toBe(true)
+  })
+
+  describe("photo addresses saved on the device", () => {
+    const CONVEX = "https://posh-narwhal-212.eu-west-1.convex.cloud"
+    const storage = `${CONVEX}/api/storage/0b6e8b1c-4c3a-4f1e-9a43-2a5d0b2f6c11`
+
+    it("allows only the bundled demo photos and this app's own Convex storage", () => {
+      expect(isOwnImage("demo-images/prebranac.jpg", CONVEX)).toBe(true)
+      expect(isOwnImage(storage, CONVEX)).toBe(true)
+      expect(isOwnImage(storage, `${CONVEX}/`)).toBe(true)
+
+      expect(isOwnImage("https://other-deploy-123.convex.cloud/api/storage/x", CONVEX)).toBe(false)
+      expect(isOwnImage(`${CONVEX}.tracker.example.com/api/storage/x`, CONVEX)).toBe(false)
+      expect(isOwnImage(`${CONVEX}/api/query`, CONVEX)).toBe(false)
+      expect(isOwnImage("https://tracker.example.com/pixel.jpg", CONVEX)).toBe(false)
+      expect(isOwnImage("demo-images/../x.jpg", CONVEX)).toBe(false)
+      expect(isOwnImage(storage, undefined)).toBe(false)
+    })
+
+    it("drops other addresses from a saved recipe and keeps the rest", () => {
+      const saved = {
+        id: "r1",
+        title: "Sarma",
+        imageUrl: "https://other-123.convex.cloud/api/storage/x",
+        externalImageUrl: "https://tracker.example.com/p.jpg",
+      }
+
+      expect(withOwnImages(saved, CONVEX)).toEqual({ id: "r1", title: "Sarma", imageUrl: null, externalImageUrl: null })
+
+      const own = { id: "r2", imageUrl: storage, externalImageUrl: null }
+      expect(withOwnImages(own, CONVEX)).toBe(own)
+      const demo = { id: "r3", imageUrl: "demo-images/prebranac.jpg", externalImageUrl: "demo-images/prebranac.jpg" }
+      expect(withOwnImages(demo, CONVEX)).toBe(demo)
+    })
   })
 })

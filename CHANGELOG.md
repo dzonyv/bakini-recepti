@@ -13,7 +13,7 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ### Security
 
-- Recept više ne može da prikaže sliku sa tuđeg sajta. Server odbija adresu slike koju ne postavlja sama aplikacija, a stare takve adrese se ne prikazuju, pa član ne može da sazna ko je i kada otvorio njegov recept. Content-Security-Policy dozvoljava slike samo sa aplikacije, iz Convex storage-a i Clerk profilnih slika.
+- Recept više ne može da prikaže sliku sa tuđeg sajta. Server odbija adresu slike koju ne postavlja sama aplikacija, a stare takve adrese se ne prikazuju (ni iz recepata sačuvanih na uređaju) i brišu se pri sledećem čuvanju recepta, pa član ne može da sazna ko je i kada otvorio njegov recept. Content-Security-Policy dozvoljava slike samo sa aplikacije, iz Convex storage-a i Clerk profilnih slika.
 - Ažurirane biblioteke zbog objavljenih bezbednosnih propusta: Convex 1.51 sa `ws` 8.23 (ranije 8.21) i Vitest 5.1.
 
 ## [1.5.1] - 2026-12-01
