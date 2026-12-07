@@ -9,7 +9,7 @@ import { normalize } from "../../convex/lib/normalize"
 import { convexErrorMessage } from "../lib/errors"
 import { MAX_SERVINGS } from "../lib/servings"
 import { prepareImage } from "../lib/prepareImage"
-import { uploadRecipeImage } from "../lib/uploadRecipeImage"
+import { useUploadRecipeImage } from "../lib/uploadRecipeImage"
 import { appendTranscript } from "../lib/useSpeechRecognition"
 import useOnline from "../lib/useOnline"
 import Icon from "./Icon"
@@ -102,9 +102,7 @@ export default function RecipeForm({
 
   const update = useMutation(api.recipes.update)
 
-  const generateUploadUrl = useMutation(api.images.generateUploadUrl)
-
-  const setRecipeImage = useMutation(api.images.setRecipeImage)
+  const uploadRecipeImage = useUploadRecipeImage()
 
   const removeRecipeImage = useMutation(api.images.removeRecipeImage)
 
@@ -337,7 +335,7 @@ export default function RecipeForm({
 
       try {
         if (imageFile) {
-          await uploadRecipeImage(imageFile, id, generateUploadUrl, setRecipeImage)
+          await uploadRecipeImage(imageFile, id)
         } else if (removeImage && initial?.hasUploadedImage) {
           await removeRecipeImage({ recipeId: id })
         }

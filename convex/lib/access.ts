@@ -18,6 +18,7 @@ export type ErrorCode =
   | "AI_LIMIT"
   | "AI_UNAVAILABLE"
   | "AI_TIMEOUT"
+  | "UPLOAD_LIMIT"
 
 export function fail(code: ErrorCode, message: string): never {
   throw new ConvexError({ code, message })
