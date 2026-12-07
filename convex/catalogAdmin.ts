@@ -3,6 +3,7 @@ import { v } from "convex/values"
 import { mutation, query, type MutationCtx } from "./_generated/server"
 import { fail, requireAdmin } from "./lib/access"
 import { slugify } from "./lib/normalize"
+import { readBudget } from "./lib/recipeInput"
 
 const MAX_NAME = 100
 
@@ -128,9 +129,15 @@ export const deleteIngredient = mutation({
   handler: async (ctx, args) => {
     await requireAdmin(ctx)
     if (!(await ctx.db.get(args.id))) fail("NOT_FOUND", "Sastojak ne postoji.")
+    // The read budget keeps a very large collection from failing with Convex's own error.
+    const spend = readBudget()
+    let exhausted = false
     for await (const recipe of ctx.db.query("recipes")) {
+      if (exhausted)
+        fail("CONFLICT", "Recepata ima previše da bi se proverilo da li se sastojak koristi, pa nije obrisan.")
       if (recipe.ingredients.some((line) => line.ingredientId === args.id))
         fail("CONFLICT", `Sastojak se koristi u receptu „${recipe.title}”.`)
+      exhausted = !spend(recipe)
     }
     // Pantries only record presence, so an unused ingredient simply leaves them too.
     const inPantries = await ctx.db

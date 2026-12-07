@@ -20,14 +20,18 @@ fotografije, jednostavan prikaz i uputstvo. Preostale faze su na kraju dokumenta
   poruku o nedostajućoj konfiguraciji.
 - Clerk-ov srpski prevod (`sr-RS`) meša ćirilicu i latinicu; aplikacija ga preslovljava u
   latinicu (`src/lib/latin.ts`).
-- Recept menja i briše samo autor; demo recepte niko. Izmena šalje verziju koju je korisnik
+- Recept menja i briše samo autor; demo recepte niko osim administratora, koji može da ukloni
+  bilo koji recept (`recipes.adminRemove`, isto kaskadno brisanje kao kod autora). Izmena šalje verziju koju je korisnik
   otvorio, pa izmena sa drugog uređaja u međuvremenu daje poruku i ponudu da se učita najnovija
   verzija umesto tihog prepisivanja. Ako posle čuvanja teksta ne uspe fotografija, ponovni pokušaj
   šalje verziju koju je forma upisala, pa i tada izmena iz druge kartice daje poruku o sukobu.
   Validacija (dužine, opsezi, količine sa najviše tri decimale, aktivna kategorija) je u
   `convex/lib/recipeInput.ts`, sa granicama Spring verzije osim broja porcija: najviše 99, kao
   preračunavanje i spisak (recept sačuvan ranije sa više porcija zadržava svoj broj dok se ne
-  promeni). Pravila za količine i porcije su na jednom mestu (`convex/lib/quantity.ts`): tri
+  promeni). Recept ima ukupno najviše 20.000 znakova teksta (stariji duži recept ne sme da
+  poraste), a član dodaje najviše 30 recepata u 24 sata; skeniranja recepata staju posle 12 MiB
+  pročitanog, pa ni najduži recepti ne obaraju listu, predloge ni „Iznenadi me” (ADR 0021).
+  Pravila za količine i porcije su na jednom mestu (`convex/lib/quantity.ts`): tri
   decimale u podacima, a preračunata količina nikad ne pada na nulu. Forma prihvata i decimalni
   zarez (`0,5`).
 - Favoriti su privatni za svakog člana (`favorites` tabela) i brišu se zajedno sa receptom.

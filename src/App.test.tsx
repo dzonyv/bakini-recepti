@@ -391,6 +391,75 @@ describe("recipe editing", () => {
 
     expect(screen.queryByRole("button", { name: "Izmeni recept" })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Obriši recept" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Ukloni recept (administrator)" })).not.toBeInTheDocument()
+  })
+
+  it("lets an administrator remove another member's recipe after confirmation", async () => {
+    results["users:me"] = { displayName: "Ana", status: "ACTIVE", role: "ADMIN" }
+    const adminRemove = vi.fn(() => Promise.resolve(null))
+    const remove = vi.fn(() => Promise.resolve(null))
+    mutations["recipes:adminRemove"] = adminRemove
+    mutations["recipes:remove"] = remove
+    results["recipes:get:r1"] = { ...detail, canEdit: false, canAdminRemove: true }
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Prebranac iz rerne" }))
+    expect(screen.queryByRole("button", { name: "Izmeni recept" })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Ukloni recept (administrator)" }))
+    const dialog = screen.getByRole("alertdialog", { name: "Ukloniti tuđi recept „Prebranac iz rerne“?" })
+    expect(dialog).toHaveTextContent("Recept je dodao/la Mira.")
+    await user.click(within(dialog).getByRole("button", { name: "Odustani" }))
+    expect(adminRemove).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole("button", { name: "Ukloni recept (administrator)" }))
+    await user.click(screen.getByRole("button", { name: "Da, ukloni" }))
+
+    expect(adminRemove).toHaveBeenCalledWith({ id: "r1" })
+    expect(remove).not.toHaveBeenCalled()
+    expect(await screen.findByRole("button", { name: "Dodaj recept" })).toBeInTheDocument()
+  })
+
+  it("shows the server's message when an administrator cannot remove a recipe", async () => {
+    results["users:me"] = { displayName: "Ana", status: "ACTIVE", role: "ADMIN" }
+    mutations["recipes:adminRemove"] = vi.fn(() =>
+      Promise.reject(new ConvexError({ code: "NOT_FOUND", message: "Recept ne postoji." })),
+    )
+    results["recipes:get:r1"] = { ...detail, canEdit: false, canAdminRemove: true }
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Prebranac iz rerne" }))
+    await user.click(screen.getByRole("button", { name: "Ukloni recept (administrator)" }))
+    await user.click(screen.getByRole("button", { name: "Da, ukloni" }))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Recept ne postoji.")
+    expect(screen.getByRole("heading", { name: "Prebranac iz rerne" })).toBeInTheDocument()
+  })
+
+  it("shows the daily recipe limit from the server when saving a new recipe", async () => {
+    mutations["recipes:create"] = vi.fn(() =>
+      Promise.reject(
+        new ConvexError({
+          code: "RECIPE_LIMIT",
+          message: "U poslednja 24 sata ste dodali 30 recepata, koliko je najviše dozvoljeno.",
+        }),
+      ),
+    )
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Dodaj recept" }))
+    // Lazy screen: wait until its code has loaded.
+    await screen.findByRole("heading", { name: "Dodaj recept" })
+    await user.type(await screen.findByLabelText("Naziv recepta"), "Čorba")
+    await user.selectOptions(screen.getByLabelText("Kategorija"), "c1")
+    await user.click(screen.getByRole("button", { name: "+ Pasulj" }))
+    await user.type(screen.getByLabelText("Korak 1"), "Skuvati.")
+    await user.click(screen.getByRole("button", { name: "Sačuvaj recept" }))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("najviše dozvoljeno")
+    expect(screen.getByLabelText("Naziv recepta")).toHaveValue("Čorba")
   })
 })
 

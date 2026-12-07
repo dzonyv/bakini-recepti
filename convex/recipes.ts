@@ -1,12 +1,12 @@
 import { v } from "convex/values"
 
 import type { Doc, Id } from "./_generated/dataModel"
-import { mutation, query, type QueryCtx } from "./_generated/server"
-import { fail, requireUser } from "./lib/access"
+import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server"
+import { fail, requireAdmin, requireUser } from "./lib/access"
 import { MAX_COOKBOOK_RECIPES } from "./lib/cookbook"
 import { normalize } from "./lib/normalize"
 import { recipeImageUrl } from "./lib/recipeImage"
-import { cleanRecipeInput, recipeInput } from "./lib/recipeInput"
+import { cleanRecipeInput, readBudget, recipeInput } from "./lib/recipeInput"
 import { difficulty } from "./schema"
 
 const DEFAULT_LIMIT = 24
@@ -15,6 +15,12 @@ const MAX_QUERY_LENGTH = 100
 const MAX_PREP_TIME = 10080
 // Sorting by title happens in memory; the family collection stays far below this bound.
 const TITLE_SORT_SCAN = 2000
+/**
+ * New recipes one member may add in 24 hours. Typing a recipe in takes minutes, so even a member
+ * copying a whole notebook stays below it, while a script filling the collection stops quickly.
+ */
+export const MAX_NEW_RECIPES_PER_DAY = 30
+const DAY_MS = 24 * 60 * 60 * 1000
 
 export const sortOrder = v.union(
   v.literal("newest"),
@@ -65,6 +71,8 @@ function prepTime(value: number | undefined, field: string) {
  * ignoring case and diacritics), category, difficulty, preparation time and the caller's
  * favorites. Time-based sorts read through indexes and stop as soon as one more match than
  * requested is found, so `hasMore` is cheap; the title sort works in memory over a bounded scan.
+ * A scan also stops once it has read RECIPE_SCAN_BYTES of recipes, so a filter that matches
+ * little in a very large collection returns what it found instead of failing.
  */
 export const list = query({
   args: {
@@ -145,10 +153,14 @@ export const list = query({
     const found: Doc<"recipes">[] = []
     // A title sort needs every match before ordering; other sorts stop one match past the page.
     const stopAt = sort === "title" ? TITLE_SORT_SCAN : offset + limit + 1
+    const spend = readBudget()
     for await (const recipe of source) {
-      if (!matches(recipe)) continue
-      found.push(recipe)
-      if (found.length >= stopAt) break
+      const withinBudget = spend(recipe)
+      if (matches(recipe)) {
+        found.push(recipe)
+        if (found.length >= stopAt) break
+      }
+      if (!withinBudget) break
     }
     if (sort === "title") found.sort((left, right) => left.title.localeCompare(right.title, "sr-Latn"))
 
@@ -184,9 +196,14 @@ export const random = query({
     await requireUser(ctx)
     if (!Number.isFinite(args.seed) || args.seed < 0 || args.seed >= 1)
       fail("VALIDATION_FAILED", "Nasumičan broj mora biti od 0 do 1.")
-    const recipes = await ctx.db.query("recipes").take(RANDOM_SCAN)
-    if (recipes.length === 0) return null
-    return recipes[Math.floor(args.seed * recipes.length)]._id
+    const ids: Id<"recipes">[] = []
+    const spend = readBudget()
+    for await (const recipe of ctx.db.query("recipes")) {
+      ids.push(recipe._id)
+      if (ids.length >= RANDOM_SCAN || !spend(recipe)) break
+    }
+    if (ids.length === 0) return null
+    return ids[Math.floor(args.seed * ids.length)]
   },
 })
 
@@ -228,6 +245,8 @@ export const get = query({
       description: recipe.description,
       ownerName: owner?.displayName ?? null,
       canEdit: recipe.ownerId === user._id,
+      // An administrator may remove another member's recipe ("Ukloni recept").
+      canAdminRemove: user.role === "ADMIN" && recipe.ownerId !== user._id,
       version: recipe.version,
       ingredients,
       steps: recipe.steps.map((instruction, index) => ({ position: index + 1, instruction })),
@@ -239,7 +258,9 @@ export const get = query({
  * Everything the printed family cookbook needs for the chosen recipes, at most
  * MAX_COOKBOOK_RECIPES of them. Every active member may read the whole family collection, so
  * any recipe id is allowed; ids of deleted recipes are skipped, so an old selection still
- * prints. The browser orders the recipes into chapters by category.
+ * prints. The browser orders the recipes into chapters by category. Sixty recipes within
+ * MAX_RECIPE_TEXT read at most about 5.3 MiB; only recipes saved before that limit can use up
+ * the read budget, and then the member is asked to choose fewer.
  */
 export const cookbook = query({
   args: { ids: v.array(v.string()) },
@@ -254,10 +275,13 @@ export const cookbook = query({
     const owners = new Map<Id<"users">, string | null>()
     const ingredientNames = new Map<Id<"ingredients">, string>()
     const recipes = []
+    const spend = readBudget()
     for (const raw of args.ids) {
       const id = ctx.db.normalizeId("recipes", raw)
       const recipe = id && (await ctx.db.get(id))
       if (!recipe) continue
+      if (!spend(recipe))
+        fail("VALIDATION_FAILED", "Izabrani recepti su zajedno predugački za jedan kuvar. Izaberite manje recepata.")
 
       if (!categories.has(recipe.categoryId)) categories.set(recipe.categoryId, await ctx.db.get(recipe.categoryId))
       if (!owners.has(recipe.ownerId))
@@ -297,6 +321,16 @@ export const create = mutation({
   args: { recipe: recipeInput },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx)
+    // Within the limit these are at most 30 recipes of about 90 KiB each.
+    const lastDay = await ctx.db
+      .query("recipes")
+      .withIndex("by_owner", (q) => q.eq("ownerId", user._id).gt("_creationTime", Date.now() - DAY_MS))
+      .take(MAX_NEW_RECIPES_PER_DAY)
+    if (lastDay.length >= MAX_NEW_RECIPES_PER_DAY)
+      fail(
+        "RECIPE_LIMIT",
+        `U poslednja 24 sata ste dodali ${MAX_NEW_RECIPES_PER_DAY} recepata, koliko je najviše dozvoljeno. Sledeći možete dodati kad prođe 24 sata od prvog od njih.`,
+      )
     const content = await cleanRecipeInput(ctx, args.recipe)
     return await ctx.db.insert("recipes", { ...content, ownerId: user._id, version: 0 })
   },
@@ -323,33 +357,43 @@ export const update = mutation({
   },
 })
 
+/**
+ * Deletes a recipe with everything that points at it: every member's favorites, weekly menus,
+ * cooking history and notes, and its uploaded photo. Callers check who may delete it.
+ */
+async function deleteRecipe(ctx: MutationCtx, recipe: Doc<"recipes">) {
+  for (const table of ["favorites", "mealPlan", "cooked", "recipeNotes"] as const) {
+    const rows = await ctx.db
+      .query(table)
+      .withIndex("by_recipe", (q) => q.eq("recipeId", recipe._id))
+      .collect()
+    for (const row of rows) await ctx.db.delete(row._id)
+  }
+  if (recipe.imageId) await ctx.storage.delete(recipe.imageId)
+  await ctx.db.delete(recipe._id)
+}
+
+/** Deletes the caller's own recipe. */
 export const remove = mutation({
   args: { id: v.id("recipes") },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx)
     const current = await ctx.db.get(args.id)
     if (!current || current.ownerId !== user._id) fail("NOT_FOUND", "Recept ne postoji.")
-    // Favorites of every member point at this recipe; remove them with it.
-    const favorites = await ctx.db
-      .query("favorites")
-      .withIndex("by_recipe", (q) => q.eq("recipeId", args.id))
-      .collect()
-    for (const favorite of favorites) await ctx.db.delete(favorite._id)
-    // So do the weekly menus that planned it.
-    const planned = await ctx.db
-      .query("mealPlan")
-      .withIndex("by_recipe", (q) => q.eq("recipeId", args.id))
-      .collect()
-    for (const entry of planned) await ctx.db.delete(entry._id)
-    // And every member's cooking history and notes for it.
-    for (const table of ["cooked", "recipeNotes"] as const) {
-      const rows = await ctx.db
-        .query(table)
-        .withIndex("by_recipe", (q) => q.eq("recipeId", args.id))
-        .collect()
-      for (const row of rows) await ctx.db.delete(row._id)
-    }
-    if (current.imageId) await ctx.storage.delete(current.imageId)
-    await ctx.db.delete(args.id)
+    await deleteRecipe(ctx, current)
+  },
+})
+
+/**
+ * Administrator: deletes any member's recipe, for example one a banned member left behind or one
+ * that is too large, with the same clean-up as `remove`.
+ */
+export const adminRemove = mutation({
+  args: { id: v.id("recipes") },
+  handler: async (ctx, args) => {
+    await requireAdmin(ctx)
+    const recipe = await ctx.db.get(args.id)
+    if (!recipe) fail("NOT_FOUND", "Recept ne postoji.")
+    await deleteRecipe(ctx, recipe)
   },
 })

@@ -13,6 +13,7 @@ export type ErrorCode =
   | "VERSION_CONFLICT"
   | "FORBIDDEN"
   | "CONFLICT"
+  | "RECIPE_LIMIT"
   | "AI_NOT_A_RECIPE"
   | "AI_INVALID_RESULT"
   | "AI_LIMIT"

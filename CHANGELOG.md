@@ -7,12 +7,18 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ## [Unreleased]
 
+### Added
+
+- Administrator može da ukloni tuđi recept: na stranici recepta je dugme „Ukloni recept (administrator)”, uz potvrdu. Uklanjaju se i omiljeni, jelovnici, beleške, dnevnik kuvanja i fotografija tog recepta.
+
 ### Fixed
 
 - Traka za pomeranje u prozoru „Šta je novo” i u prozoru sa filterima više ne viri preko zaobljenih uglova.
 
 ### Security
 
+- Recept može imati ukupno najviše 20.000 znakova teksta (naziv, opis, jedinice, napomene i koraci), a član može dodati najviše 30 recepata u 24 sata. Ranije je jedan član mogao da ubaci dovoljno ogromnih recepata da lista recepata prestane da radi svima. Stariji duži recepti ostaju čitljivi i mogu da se menjaju, ali ne i da porastu.
+- Lista recepata, predlozi iz ostave, „Iznenadi me”, porodični kuvar i brisanje sastojka čitaju najviše 12 MiB recepata, pa ih ni veoma dugački recepti ne mogu oboriti.
 - Ažurirane biblioteke zbog objavljenih bezbednosnih propusta: Convex 1.51 sa `ws` 8.23 (ranije 8.21) i Vitest 5.1.
 
 ## [1.5.1] - 2026-12-01

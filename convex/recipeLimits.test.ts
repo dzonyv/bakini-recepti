@@ -1,0 +1,362 @@
+import { convexTest } from "convex-test"
+import { ConvexError } from "convex/values"
+import { afterEach, describe, expect, it, vi } from "vitest"
+
+import { api, internal } from "./_generated/api"
+import type { Doc, Id } from "./_generated/dataModel"
+import { LIMITS, MAX_RECIPE_TEXT, RECIPE_SCAN_BYTES, recipeReadBytes, type RecipeInput } from "./lib/recipeInput"
+import { MAX_NEW_RECIPES_PER_DAY } from "./recipes"
+import schema from "./schema"
+import { modules } from "./test.setup"
+
+const admin = { tokenIdentifier: "clerk|admin" }
+const author = { tokenIdentifier: "clerk|author" }
+const other = { tokenIdentifier: "clerk|other" }
+const pending = { tokenIdentifier: "clerk|pending" }
+const disabledAdmin = { tokenIdentifier: "clerk|disabled-admin" }
+const stranger = { tokenIdentifier: "clerk|stranger" }
+
+async function setup() {
+  const t = convexTest(schema, modules)
+  await t.mutation(internal.seed.run, {})
+  const ids = await t.run(async (ctx) => {
+    const insert = (token: string, name: string, role: "USER" | "ADMIN", status: Doc<"users">["status"]) =>
+      ctx.db.insert("users", { tokenIdentifier: token, email: `${name}@example.test`, displayName: name, role, status })
+    const users = {
+      admin: await insert(admin.tokenIdentifier, "Ana", "ADMIN", "ACTIVE"),
+      author: await insert(author.tokenIdentifier, "Autor", "USER", "ACTIVE"),
+      other: await insert(other.tokenIdentifier, "Drugi", "USER", "ACTIVE"),
+      pending: await insert(pending.tokenIdentifier, "Zoran", "USER", "PENDING"),
+      disabledAdmin: await insert(disabledAdmin.tokenIdentifier, "Boban", "ADMIN", "DISABLED"),
+    }
+    const category = (await ctx.db.query("categories").first())!._id
+    const ingredient = (await ctx.db.query("ingredients").first())!._id
+    return { users, category, ingredient }
+  })
+  return { t, ...ids }
+}
+
+function input(category: Id<"categories">, ingredient: Id<"ingredients">, extra: Partial<RecipeInput> = {}) {
+  return {
+    title: "Pasulj",
+    description: null,
+    categoryId: category,
+    prepTimeMinutes: 60,
+    servings: 4,
+    difficulty: "EASY" as const,
+    imageUrl: null,
+    ingredients: [{ ingredientId: ingredient, quantity: 500, unit: "g", note: null }],
+    steps: ["Skuvati."],
+    ...extra,
+  }
+}
+
+/** Steps of `length` characters adding up to `total` characters. */
+function stepsOf(total: number, length = 2000, char = "a") {
+  const steps: string[] = []
+  for (let left = total; left > 0; left -= length) steps.push(char.repeat(Math.min(length, left)))
+  return steps
+}
+
+/** A recipe saved before the size limit: the most the per-field limits allow, in two-byte letters. */
+function oversized(base: Doc<"recipes">, title: string) {
+  const { _id, _creationTime, ...rest } = base
+  return { ...rest, title, steps: stepsOf(LIMITS.steps * LIMITS.instruction, LIMITS.instruction, "ž") }
+}
+
+async function code(promise: Promise<unknown>) {
+  try {
+    await promise
+  } catch (error) {
+    return error instanceof ConvexError ? (error.data as { code: string }).code : String(error)
+  }
+  return "no error"
+}
+
+async function message(promise: Promise<unknown>) {
+  try {
+    await promise
+  } catch (error) {
+    return error instanceof ConvexError ? (error.data as { message: string }).message : String(error)
+  }
+  return "no error"
+}
+
+afterEach(() => vi.useRealTimers())
+
+describe("recipe size", () => {
+  it("accepts a long real recipe and a recipe at the limit, and rejects one character more", async () => {
+    const { t, category, ingredient } = await setup()
+    const as = t.withIdentity(author)
+    // A 1,000-character description and 30 steps of 300 characters.
+    const long = input(category, ingredient, {
+      description: "o".repeat(1000),
+      steps: stepsOf(9000, 300, "č"),
+    })
+    await as.mutation(api.recipes.create, { recipe: long })
+
+    // Title (6) + unit (1) + steps fill the limit exactly.
+    const atLimit = input(category, ingredient, { steps: stepsOf(MAX_RECIPE_TEXT - 7) })
+    await as.mutation(api.recipes.create, { recipe: atLimit })
+
+    const tooLong = { ...atLimit, title: "Pasulj!" }
+    expect(await message(as.mutation(api.recipes.create, { recipe: tooLong }))).toBe(
+      "Recept može imati najviše 20.000 znakova teksta ukupno (naziv, opis, jedinice, napomene i koraci), a ovaj ima 20.001. Skratite opis ili korake.",
+    )
+    expect(
+      await code(
+        as.mutation(api.recipes.create, {
+          recipe: { ...atLimit, ingredients: [{ ...atLimit.ingredients[0], note: "x" }] },
+        }),
+      ),
+    ).toBe("VALIDATION_FAILED")
+    expect((await as.query(api.recipes.list, { mineOnly: true })).items).toHaveLength(2)
+  })
+
+  it("keeps the largest allowed recipe under 100 KiB and within the read estimate", async () => {
+    const { t, category } = await setup()
+    const catalog = await t.run(async (ctx) => (await ctx.db.query("ingredients").collect()).map((row) => row._id))
+    // Three-byte characters everywhere, the longest image address and 200 ingredient lines.
+    const recipe = input(category, catalog[0], {
+      title: "€".repeat(LIMITS.title),
+      description: "€".repeat(LIMITS.description),
+      imageUrl: "https://example.test/" + "a".repeat(LIMITS.imageUrl - 21),
+      ingredients: Array.from({ length: LIMITS.ingredients }, (_, index) => ({
+        ingredientId: catalog[index % catalog.length],
+        quantity: 9999999.999,
+        unit: "€".repeat(10),
+        note: index < 100 ? "€".repeat(20) : null,
+      })),
+    })
+    const used = LIMITS.title + LIMITS.description + LIMITS.ingredients * 10 + 100 * 20
+    recipe.steps = stepsOf(MAX_RECIPE_TEXT - used, 2000, "€")
+    const id = await t.withIdentity(author).mutation(api.recipes.create, { recipe })
+
+    const stored = (await t.run((ctx) => ctx.db.get(id)))!
+    const jsonBytes = new TextEncoder().encode(JSON.stringify(stored)).length
+    expect(jsonBytes).toBeLessThan(100 * 1024)
+    expect(recipeReadBytes(stored)).toBeGreaterThanOrEqual(jsonBytes)
+    expect(recipeReadBytes(stored)).toBeLessThan(100 * 1024)
+  })
+
+  it("lets a recipe saved before the limit be read and edited, but not grow", async () => {
+    const { t, category, ingredient } = await setup()
+    const as = t.withIdentity(author)
+    const id = await as.mutation(api.recipes.create, { recipe: input(category, ingredient) })
+    const steps = stepsOf(30000)
+    await t.run((ctx) => ctx.db.patch(id, { steps }))
+
+    const detail = await as.query(api.recipes.get, { id })
+    expect(detail.steps).toHaveLength(15)
+    expect((await as.query(api.recipes.list, { q: "pasulj", mineOnly: true })).items).toHaveLength(1)
+
+    // Saving it unchanged or shorter works.
+    await as.mutation(api.recipes.update, { id, version: 0, recipe: input(category, ingredient, { steps }) })
+    await as.mutation(api.recipes.update, {
+      id,
+      version: 1,
+      recipe: input(category, ingredient, { title: "Pas", steps: steps.slice(0, 14) }),
+    })
+    // Growing it does not.
+    expect(
+      await message(
+        as.mutation(api.recipes.update, {
+          id,
+          version: 2,
+          recipe: input(category, ingredient, { title: "Pas", steps: [...steps.slice(0, 14), "a"] }),
+        }),
+      ),
+    ).toBe(
+      "Ovaj recept je sačuvan pre ograničenja od 20.000 znakova i ne može da postane duži od 28.004. Sada ima 28.005.",
+    )
+  })
+})
+
+describe("new recipes per day", () => {
+  it(`stops a member at ${MAX_NEW_RECIPES_PER_DAY} new recipes in 24 hours`, async () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date("2026-12-07T08:00:00Z"))
+    const { t, category, ingredient } = await setup()
+    const recipe = input(category, ingredient)
+
+    for (let index = 0; index < MAX_NEW_RECIPES_PER_DAY; index++)
+      await t.withIdentity(author).mutation(api.recipes.create, { recipe })
+    const blocked = t.withIdentity(author).mutation(api.recipes.create, { recipe })
+    expect(await message(blocked)).toBe(
+      "U poslednja 24 sata ste dodali 30 recepata, koliko je najviše dozvoljeno. Sledeći možete dodati kad prođe 24 sata od prvog od njih.",
+    )
+    expect(await code(t.withIdentity(author).mutation(api.recipes.create, { recipe }))).toBe("RECIPE_LIMIT")
+
+    // Other members and edits are not affected.
+    await t.withIdentity(other).mutation(api.recipes.create, { recipe })
+    const [own] = (await t.withIdentity(author).query(api.recipes.list, { mineOnly: true, limit: 1 })).items
+    await t.withIdentity(author).mutation(api.recipes.update, { id: own.id, version: 0, recipe })
+
+    // A day after the first ones, there is room again.
+    vi.setSystemTime(new Date("2026-12-08T08:00:01Z"))
+    await t.withIdentity(author).mutation(api.recipes.create, { recipe })
+  })
+
+  it("counts deleted recipes no longer", async () => {
+    const { t, category, ingredient } = await setup()
+    const recipe = input(category, ingredient)
+    const ids = []
+    for (let index = 0; index < MAX_NEW_RECIPES_PER_DAY; index++)
+      ids.push(await t.withIdentity(author).mutation(api.recipes.create, { recipe }))
+    await t.withIdentity(author).mutation(api.recipes.remove, { id: ids[0] })
+
+    await t.withIdentity(author).mutation(api.recipes.create, { recipe })
+  })
+})
+
+describe("scans over very long recipes", () => {
+  /** Forty-five recipes saved before the size limit, about 400 KB each: more than a 16 MiB read. */
+  async function withOversized() {
+    const ctx = await setup()
+    const ids = await ctx.t.run(async (db) => {
+      const base = (await db.db.query("recipes").first())!
+      const ids: Id<"recipes">[] = []
+      for (let index = 0; index < 45; index++)
+        ids.push(await db.db.insert("recipes", oversized(base, `Dugačak ${String(index).padStart(2, "0")}`)))
+      return ids
+    })
+    const perRecipe = await ctx.t.run(async (db) => recipeReadBytes((await db.db.get(ids[0]))!))
+    expect(perRecipe * 45).toBeGreaterThan(16 * 1024 * 1024)
+    return { ...ctx, ids, fits: Math.ceil(RECIPE_SCAN_BYTES / perRecipe) }
+  }
+
+  it("keeps the newest recipes on the main list and returns what fits for wider scans", async () => {
+    const { t, fits } = await withOversized()
+    const as = t.withIdentity(other)
+
+    const newest = await as.query(api.recipes.list, {})
+    expect(newest.items).toHaveLength(24)
+    expect(newest.hasMore).toBe(true)
+
+    const byTitle = await as.query(api.recipes.list, { sort: "title", limit: 100 })
+    expect(byTitle.items.length).toBeLessThanOrEqual(fits + 3)
+    expect(byTitle.items.length).toBeGreaterThan(20)
+
+    // A search that matches nothing stops at the budget instead of reading everything.
+    expect(await as.query(api.recipes.list, { q: "nema-takvog" })).toEqual({ items: [], hasMore: false })
+  })
+
+  it("still picks a random recipe and pantry suggestions", async () => {
+    const { t, ingredient, fits } = await withOversized()
+    const as = t.withIdentity(other)
+
+    expect(await as.query(api.recipes.random, { seed: 0.999 })).not.toBeNull()
+
+    await as.mutation(api.pantry.set, { ingredientId: ingredient, inPantry: true })
+    const suggestions = await as.query(api.pantry.suggestions, { limit: 100 })
+    expect(suggestions.items.length).toBeGreaterThan(0)
+    expect(suggestions.items.length).toBeLessThanOrEqual(fits + 3)
+  })
+
+  it("asks for fewer recipes when a cookbook selection is too long to read", async () => {
+    const { t, ids } = await withOversized()
+    const as = t.withIdentity(other)
+
+    expect(await message(as.query(api.recipes.cookbook, { ids }))).toBe(
+      "Izabrani recepti su zajedno predugački za jedan kuvar. Izaberite manje recepata.",
+    )
+    expect(await as.query(api.recipes.cookbook, { ids: ids.slice(0, 10) })).toHaveLength(10)
+  })
+
+  it("refuses to delete an ingredient when the recipes are too many to check", async () => {
+    const { t } = await withOversized()
+    const unused = await t.run((ctx) => ctx.db.insert("ingredients", { name: "Kurkuma", normalizedName: "kurkuma" }))
+
+    expect(await message(t.withIdentity(admin).mutation(api.catalogAdmin.deleteIngredient, { id: unused }))).toBe(
+      "Recepata ima previše da bi se proverilo da li se sastojak koristi, pa nije obrisan.",
+    )
+    expect(await t.run((ctx) => ctx.db.get(unused))).not.toBeNull()
+  })
+})
+
+describe("administrator removes a recipe", () => {
+  /** The author's recipe with a photo, another member's favorite, menu entry, cooking and note. */
+  async function withTraces() {
+    const ctx = await setup()
+    const { t, category, ingredient, users } = ctx
+    const id = await t.withIdentity(author).mutation(api.recipes.create, { recipe: input(category, ingredient) })
+    const photo = await t.run(async (db) => {
+      const photo = await db.storage.store(new Blob([new Uint8Array(10)], { type: "image/jpeg" }))
+      await db.db.patch(id, { imageId: photo, imageUrl: null })
+      await db.db.insert("favorites", { userId: users.other, recipeId: id })
+      await db.db.insert("mealPlan", { userId: users.other, day: "2026-12-08", recipeId: id })
+      await db.db.insert("cooked", { userId: users.other, recipeId: id, at: 1, day: "2026-12-01" })
+      await db.db.insert("recipeNotes", { userId: users.other, recipeId: id, text: "Manje soli." })
+      return photo
+    })
+    const traces = () =>
+      t.run(async (db) => ({
+        recipe: await db.db.get(id),
+        photo: await db.db.system.get(photo),
+        favorites: (await db.db.query("favorites").collect()).length,
+        mealPlan: (await db.db.query("mealPlan").collect()).length,
+        cooked: (await db.db.query("cooked").collect()).length,
+        notes: (await db.db.query("recipeNotes").collect()).length,
+      }))
+    return { ...ctx, id, traces }
+  }
+
+  it("deletes another member's recipe with its favorites, menus, history, notes and photo", async () => {
+    const { t, id, traces } = await withTraces()
+    expect((await t.withIdentity(admin).query(api.recipes.get, { id })).canAdminRemove).toBe(true)
+
+    await t.withIdentity(admin).mutation(api.recipes.adminRemove, { id })
+
+    expect(await traces()).toEqual({ recipe: null, photo: null, favorites: 0, mealPlan: 0, cooked: 0, notes: 0 })
+    expect(await code(t.withIdentity(admin).mutation(api.recipes.adminRemove, { id }))).toBe("NOT_FOUND")
+  })
+
+  it("removes a demo recipe too, and is offered only to administrators on others' recipes", async () => {
+    const { t, category, ingredient } = await setup()
+    const [demo] = (await t.withIdentity(admin).query(api.recipes.list, { q: "prebranac" })).items
+    const own = await t.withIdentity(admin).mutation(api.recipes.create, { recipe: input(category, ingredient) })
+
+    expect((await t.withIdentity(admin).query(api.recipes.get, { id: own })).canAdminRemove).toBe(false)
+    expect((await t.withIdentity(author).query(api.recipes.get, { id: demo.id })).canAdminRemove).toBe(false)
+
+    await t.withIdentity(admin).mutation(api.recipes.adminRemove, { id: demo.id })
+    expect(await code(t.withIdentity(author).query(api.recipes.get, { id: demo.id }))).toBe("NOT_FOUND")
+  })
+
+  it("is refused to anonymous, unknown, pending, disabled and ordinary accounts", async () => {
+    const { t, id, traces } = await withTraces()
+    const before = await traces()
+
+    expect(await code(t.mutation(api.recipes.adminRemove, { id }))).toBe("UNAUTHENTICATED")
+    expect(await code(t.withIdentity(stranger).mutation(api.recipes.adminRemove, { id }))).toBe("NOT_REGISTERED")
+    expect(await code(t.withIdentity(pending).mutation(api.recipes.adminRemove, { id }))).toBe("ACCOUNT_PENDING")
+    expect(await code(t.withIdentity(disabledAdmin).mutation(api.recipes.adminRemove, { id }))).toBe("ACCOUNT_DISABLED")
+    expect(await code(t.withIdentity(other).mutation(api.recipes.adminRemove, { id }))).toBe("FORBIDDEN")
+    // Not even the author may use the administrator's way; their own is recipes.remove.
+    expect(await code(t.withIdentity(author).mutation(api.recipes.adminRemove, { id }))).toBe("FORBIDDEN")
+
+    expect(await traces()).toEqual(before)
+    expect(before.recipe).not.toBeNull()
+  })
+
+  it("rejects an id that is not a recipe", async () => {
+    const { t, users } = await setup()
+
+    expect(
+      await code(
+        t.withIdentity(admin).mutation(api.recipes.adminRemove, { id: users.author as unknown as Id<"recipes"> }),
+      ),
+    ).not.toBe("no error")
+    expect(
+      await code(t.withIdentity(admin).mutation(api.recipes.adminRemove, { id: "nije-id" as Id<"recipes"> })),
+    ).not.toBe("no error")
+  })
+
+  it("leaves the cascade of the author's own delete unchanged", async () => {
+    const { t, id, traces } = await withTraces()
+
+    await t.withIdentity(author).mutation(api.recipes.remove, { id })
+
+    expect(await traces()).toEqual({ recipe: null, photo: null, favorites: 0, mealPlan: 0, cooked: 0, notes: 0 })
+  })
+})

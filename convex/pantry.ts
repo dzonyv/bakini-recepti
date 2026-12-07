@@ -4,12 +4,14 @@ import type { Doc, Id } from "./_generated/dataModel"
 import { mutation, query, type QueryCtx } from "./_generated/server"
 import { fail, requireUser } from "./lib/access"
 import { recipeImageUrl } from "./lib/recipeImage"
+import { readBudget } from "./lib/recipeInput"
 
 const DEFAULT_LIMIT = 24
 
 const MAX_LIMIT = 100
 
 // Suggestions rank every recipe in memory; the family collection stays far below this bound.
+// The scan also stops at RECIPE_SCAN_BYTES, so very long recipes cannot break it.
 const SUGGESTION_SCAN = 2000
 
 async function pantryOf(ctx: QueryCtx, userId: Id<"users">) {
@@ -93,19 +95,23 @@ export const suggestions = query({
       total: number
       missing: string[]
     }[] = []
-    for (const recipe of await ctx.db.query("recipes").take(SUGGESTION_SCAN)) {
+    const spend = readBudget()
+    let scanned = 0
+    for await (const recipe of ctx.db.query("recipes")) {
+      const withinBudget = spend(recipe)
       const distinct = [...new Set(recipe.ingredients.map((line) => line.ingredientId))]
       const matched = distinct.filter((id) => pantry.has(id)).length
-      if (matched === 0) continue
-      ranked.push({
-        recipe,
-        matched,
-        total: distinct.length,
-        missing: distinct
-          .filter((id) => !pantry.has(id))
-          .map((id) => names.get(id) ?? "Nepoznat sastojak")
-          .sort((left, right) => left.localeCompare(right, "sr-Latn")),
-      })
+      if (matched > 0)
+        ranked.push({
+          recipe,
+          matched,
+          total: distinct.length,
+          missing: distinct
+            .filter((id) => !pantry.has(id))
+            .map((id) => names.get(id) ?? "Nepoznat sastojak")
+            .sort((left, right) => left.localeCompare(right, "sr-Latn")),
+        })
+      if (++scanned >= SUGGESTION_SCAN || !withinBudget) break
     }
     ranked.sort(
       (left, right) =>
