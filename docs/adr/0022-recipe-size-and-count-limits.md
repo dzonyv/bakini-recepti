@@ -1,4 +1,4 @@
-# ADR 0021 — Granice veličine i broja recepata
+# ADR 0022 — Granice veličine i broja recepata
 
 - Status: Prihvaćeno
 - Datum: 2026-12-07
