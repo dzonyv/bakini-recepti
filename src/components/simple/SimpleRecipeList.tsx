@@ -9,6 +9,9 @@ import IncompleteNotice from "../IncompleteNotice"
 import RecipeImage from "../RecipeImage"
 import VoiceInputButton from "../VoiceInputButton"
 
+// The server ended a page early on very long recipes before finding anything yet.
+const SEARCHED_PART = "Pregledan je deo recepata, a ovde još nema pogodaka. „Prikaži još recepata” traži dalje."
+
 const PAGE = 20
 
 export type SimpleListMode = { kind: "favorites" } | { kind: "category"; slug: string } | { kind: "search" }
@@ -90,7 +93,7 @@ export default function SimpleRecipeList({
         <p className="simple-lead">Upišite ili izgovorite šta tražite, na primer „sarma” ili „krompir”.</p>
       ) : shown === undefined ? (
         <p role="status">Učitavanje recepata…</p>
-      ) : shown.items.length === 0 ? (
+      ) : shown.items.length === 0 && !shown.hasMore ? (
         <div className="panel empty">
           <Icon name="leaf" size={50} />
           <h2>
@@ -110,6 +113,7 @@ export default function SimpleRecipeList({
         </div>
       ) : (
         <>
+          {shown.items.length === 0 && <p className="simple-lead">{SEARCHED_PART}</p>}
           <ul className="simple-recipes">
             {shown.items.map((recipe) => (
               <li key={recipe.id}>

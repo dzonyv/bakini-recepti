@@ -203,7 +203,11 @@ function RecipePicker({
         {results === undefined ? (
           <p role="status">Učitavanje recepata…</p>
         ) : results.items.length === 0 ? (
-          <p>Nema recepata za ovu pretragu.</p>
+          <p>
+            {results.hasMore
+              ? "Neki recepti su veoma dugački, pa je pregledan samo deo. Upišite tačniji naziv."
+              : "Nema recepata za ovu pretragu."}
+          </p>
         ) : (
           <ul className="picker-results">
             {results.items.map((recipe) => (

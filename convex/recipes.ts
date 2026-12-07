@@ -16,6 +16,8 @@ const MAX_QUERY_LENGTH = 100
 const MAX_PREP_TIME = 10080
 // Sorting by title happens in memory; the family collection stays far below this bound.
 const TITLE_SORT_SCAN = 2000
+// Favorites are read one by one; Convex allows 4,096 reads per function.
+const FAVORITES_SCAN = 2000
 /**
  * New recipes one member may add in 24 hours. Typing a recipe in takes minutes, so even a member
  * copying a whole notebook stays below it, while a script filling the collection stops quickly.
@@ -75,6 +77,92 @@ async function* recipesById(ctx: QueryCtx, ids: Iterable<Id<"recipes">>) {
   }
 }
 
+/**
+ * Where "Učitaj još" continues a list read through an index: just after the recipe with this
+ * creation time (and, for the preparation-time sorts, this preparation time).
+ */
+export const listCursor = v.object({ creationTime: v.number(), prepTime: v.optional(v.number()) })
+
+type ListCursor = Infer<typeof listCursor>
+
+type IndexSort = "newest" | "oldest" | "quickest" | "slowest"
+
+function positionOf(recipe: Doc<"recipes">, sort: IndexSort): ListCursor {
+  return sort === "quickest" || sort === "slowest"
+    ? { creationTime: recipe._creationTime, prepTime: recipe.prepTimeMinutes }
+    : { creationTime: recipe._creationTime }
+}
+
+/**
+ * Recipes in `sort` order through an index, optionally only one category, starting just after
+ * `after`. A preparation-time position continues in two ranges: the rest of the same
+ * preparation time, then the longer (or shorter) ones.
+ */
+async function* indexed(
+  ctx: QueryCtx,
+  sort: IndexSort,
+  categoryId: Id<"categories"> | undefined,
+  after: ListCursor | undefined,
+): AsyncGenerator<Doc<"recipes">> {
+  const recipes = ctx.db.query("recipes")
+  if (sort === "newest" || sort === "oldest") {
+    const asc = sort === "oldest"
+    const order = asc ? "asc" : "desc"
+    const time = after?.creationTime
+    if (categoryId)
+      yield* recipes
+        .withIndex("by_category", (q) => {
+          const category = q.eq("categoryId", categoryId)
+          if (time === undefined) return category
+          return asc ? category.gt("_creationTime", time) : category.lt("_creationTime", time)
+        })
+        .order(order)
+    else
+      yield* recipes
+        .withIndex("by_creation_time", (q) => {
+          if (time === undefined) return q
+          return asc ? q.gt("_creationTime", time) : q.lt("_creationTime", time)
+        })
+        .order(order)
+    return
+  }
+
+  const asc = sort === "quickest"
+  const order = asc ? "asc" : "desc"
+  if (!after) {
+    yield* categoryId
+      ? recipes.withIndex("by_category_prep_time", (q) => q.eq("categoryId", categoryId)).order(order)
+      : recipes.withIndex("by_prep_time").order(order)
+    return
+  }
+  const { creationTime, prepTime } = after
+  if (prepTime === undefined) return
+  if (categoryId) {
+    yield* recipes
+      .withIndex("by_category_prep_time", (q) => {
+        const same = q.eq("categoryId", categoryId).eq("prepTimeMinutes", prepTime)
+        return asc ? same.gt("_creationTime", creationTime) : same.lt("_creationTime", creationTime)
+      })
+      .order(order)
+    yield* recipes
+      .withIndex("by_category_prep_time", (q) => {
+        const category = q.eq("categoryId", categoryId)
+        return asc ? category.gt("prepTimeMinutes", prepTime) : category.lt("prepTimeMinutes", prepTime)
+      })
+      .order(order)
+  } else {
+    yield* recipes
+      .withIndex("by_prep_time", (q) => {
+        const same = q.eq("prepTimeMinutes", prepTime)
+        return asc ? same.gt("_creationTime", creationTime) : same.lt("_creationTime", creationTime)
+      })
+      .order(order)
+    yield* recipes
+      .withIndex("by_prep_time", (q) => (asc ? q.gt("prepTimeMinutes", prepTime) : q.lt("prepTimeMinutes", prepTime)))
+      .order(order)
+  }
+}
+
 /** The same order the indexes give: ties by when the recipe was added. */
 function compareRecipes(sort: Infer<typeof sortOrder>) {
   return (left: Doc<"recipes">, right: Doc<"recipes">) => {
@@ -98,9 +186,11 @@ function compareRecipes(sort: Infer<typeof sortOrder>) {
  * ignoring case and diacritics), category, difficulty, preparation time and the caller's
  * favorites. Time-based sorts read through indexes and stop as soon as one more match than
  * requested is found, so `hasMore` is cheap; the title sort works in memory over a bounded scan.
- * A scan also stops once it has read RECIPE_SCAN_BYTES of recipes, so a filter that matches
- * little in a very large collection returns what it found, marked `incomplete`, instead of
- * failing. "Moji recepti" and favorites read only the caller's own or favorite recipes.
+ * A scan also stops once it has read RECIPE_SCAN_BYTES of recipes. Through an index the page
+ * then ends early with `hasMore` and a `cursor`, and the next page continues from there, so a
+ * filter that matches little in a very large collection still reaches every recipe. Sorts in
+ * memory (by title, "Moji recepti", favorites) return what they found, marked `incomplete`.
+ * "Moji recepti" and favorites read only the caller's own or favorite recipes.
  */
 export const list = query({
   args: {
@@ -116,6 +206,8 @@ export const list = query({
     limit: v.optional(v.number()),
     /** Results to skip: "Učitaj još" asks for the next page of `limit` results. */
     offset: v.optional(v.number()),
+    /** Continue an index-ordered list after the previous page's `cursor` instead of an offset. */
+    cursor: v.optional(listCursor),
   },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx)
@@ -132,11 +224,26 @@ export const list = query({
     if (minPrepTime !== undefined && maxPrepTime !== undefined && minPrepTime > maxPrepTime)
       fail("VALIDATION_FAILED", "Najkraće vreme ne može biti veće od najdužeg.")
     const sort = args.sort ?? "newest"
+    // "Moji recepti" and "Omiljeni" read only the caller's own or favorite recipes, so other
+    // members' recipes never use up their read budget; they are ordered in memory.
+    const personal = !!(args.mineOnly || args.favoritesOnly)
+    const inMemory = sort === "title" || personal
+    const after = args.cursor
+    if (after) {
+      if (inMemory || offset > 0) fail("VALIDATION_FAILED", "Nastavak liste nije ispravan.")
+      if (
+        !Number.isFinite(after.creationTime) ||
+        (sort === "quickest" || sort === "slowest") !== (after.prepTime !== undefined) ||
+        (after.prepTime !== undefined && !Number.isFinite(after.prepTime))
+      )
+        fail("VALIDATION_FAILED", "Nastavak liste nije ispravan.")
+    }
 
     const categories = new Map<Id<"categories">, Doc<"categories">>()
     for (const category of await ctx.db.query("categories").collect()) categories.set(category._id, category)
     const favorites = await favoriteIds(ctx, user._id)
-    if (args.favoritesOnly && favorites.size === 0) return { items: [], hasMore: false, incomplete: false }
+    if (args.favoritesOnly && favorites.size === 0)
+      return { items: [], hasMore: false, incomplete: false, cursor: null }
 
     let categoryId: Id<"categories"> | undefined
     if (args.categorySlug) {
@@ -144,28 +251,21 @@ export const list = query({
         .query("categories")
         .withIndex("by_slug", (q) => q.eq("slug", args.categorySlug!))
         .unique()
-      if (!category || !category.active) return { items: [], hasMore: false, incomplete: false }
+      if (!category || !category.active) return { items: [], hasMore: false, incomplete: false, cursor: null }
       categoryId = category._id
     }
 
-    // "Moji recepti" and "Omiljeni" read only the caller's own or favorite recipes, so other
-    // members' recipes never use up their read budget; they are ordered in memory.
-    const personal = !!(args.mineOnly || args.favoritesOnly)
-    const recipes = ctx.db.query("recipes")
     let source: AsyncIterable<Doc<"recipes">>
-    if (args.favoritesOnly) source = recipesById(ctx, favorites)
-    else if (args.mineOnly) source = recipes.withIndex("by_owner", (q) => q.eq("ownerId", user._id))
-    else if (sort === "quickest" || sort === "slowest") {
-      const order = sort === "quickest" ? "asc" : "desc"
-      source = categoryId
-        ? recipes.withIndex("by_category_prep_time", (q) => q.eq("categoryId", categoryId!)).order(order)
-        : recipes.withIndex("by_prep_time").order(order)
-    } else {
-      const order = sort === "oldest" ? "asc" : "desc"
-      source = categoryId
-        ? recipes.withIndex("by_category", (q) => q.eq("categoryId", categoryId!)).order(order)
-        : recipes.order(order)
-    }
+    // True when recipes were left unread: an in-memory result may miss some.
+    let incomplete = false
+    if (args.favoritesOnly) {
+      // One read per favorite; a member with more favorites than this sees part of them.
+      const ids = [...favorites].slice(0, FAVORITES_SCAN)
+      incomplete = favorites.size > ids.length
+      source = recipesById(ctx, ids)
+    } else if (args.mineOnly) source = ctx.db.query("recipes").withIndex("by_owner", (q) => q.eq("ownerId", user._id))
+    else if (sort === "title") source = ctx.db.query("recipes")
+    else source = indexed(ctx, sort, categoryId, after)
 
     const ingredientNames = new Map<Id<"ingredients">, string>()
     if (text) {
@@ -186,23 +286,33 @@ export const list = query({
 
     const found: Doc<"recipes">[] = []
     // Sorting in memory needs every match first; index order stops one match past the page.
-    const inMemory = sort === "title" || personal
     const stopAt = inMemory ? TITLE_SORT_SCAN : offset + limit + 1
     const spend = readBudget()
     let exhausted = false
-    // True when the read budget ran out with recipes left unread: the result may miss some.
-    let incomplete = false
+    let unread = false
+    let lastRead: Doc<"recipes"> | undefined
     for await (const recipe of source) {
       if (exhausted) {
-        incomplete = true
+        unread = true
         break
       }
       exhausted = !spend(recipe)
+      lastRead = recipe
       if (!matches(recipe)) continue
       found.push(recipe)
       if (found.length >= stopAt) break
     }
-    if (inMemory) found.sort(compareRecipes(sort))
+
+    let cursor: ListCursor | null = null
+    if (inMemory) {
+      found.sort(compareRecipes(sort))
+      incomplete ||= unread
+    } else {
+      // The next page starts after the last recipe shown, or after the last one read when the
+      // read budget ended this page early.
+      if (found.length > offset + limit) cursor = positionOf(found[offset + limit - 1], sort)
+      else if (unread && lastRead) cursor = positionOf(lastRead, sort)
+    }
 
     return {
       items: await Promise.all(
@@ -218,8 +328,9 @@ export const list = query({
             ),
           ),
       ),
-      hasMore: found.length > offset + limit,
+      hasMore: cursor !== null || found.length > offset + limit,
       incomplete,
+      cursor,
     }
   },
 })
@@ -411,18 +522,22 @@ export const update = mutation({
  * recipe planned by one member on thousands of days would otherwise block its own deletion.
  */
 const LINK_BATCH = 4000
+// Notes hold up to 2,000 characters (about 6 KB), so fewer of them fit the 16 MiB read limit.
+const NOTE_BATCH = 500
 
 /** Deletes up to LINK_BATCH rows that point at the recipe; true when none are left. */
 async function deleteLinks(ctx: MutationCtx, recipeId: Id<"recipes">) {
   let left = LINK_BATCH
   for (const table of ["favorites", "mealPlan", "cooked", "recipeNotes"] as const) {
+    const batch = table === "recipeNotes" ? Math.min(left, NOTE_BATCH) : left
     const rows = await ctx.db
       .query(table)
       .withIndex("by_recipe", (q) => q.eq("recipeId", recipeId))
-      .take(left)
+      .take(batch)
     for (const row of rows) await ctx.db.delete(row._id)
     left -= rows.length
-    if (left === 0) return false
+    // A full batch may have left more behind; the next transaction looks again.
+    if (rows.length === batch) return false
   }
   return true
 }

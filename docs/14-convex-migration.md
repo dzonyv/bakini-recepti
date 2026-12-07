@@ -30,9 +30,11 @@ fotografije, jednostavan prikaz i uputstvo. Preostale faze su na kraju dokumenta
   preračunavanje i spisak (recept sačuvan ranije sa više porcija zadržava svoj broj dok se ne
   promeni). Recept ima ukupno najviše 20.000 znakova teksta (stariji duži recept ne sme da
   poraste), a član dodaje najviše 30 recepata u 24 sata; skeniranja recepata staju posle 12 MiB
-  pročitanog (lista i predlozi tada to kažu članu), pa ni najduži recepti ne obaraju listu,
-  predloge ni „Iznenadi me”. „Moji recepti” i „Omiljeni” čitaju samo recepte tog člana. Veze
-  obrisanog recepta brišu se u grupama od 4.000 (ADR 0022).
+  pročitanog, pa ni najduži recepti ne obaraju listu, predloge ni „Iznenadi me”. Lista u
+  redosledu indeksa tada vraća kursor i „Učitaj još” nastavlja od njega; sortiranje po nazivu,
+  predlozi, „Moji recepti” i „Omiljeni” kažu članu da je pregledan samo deo. „Moji recepti” i
+  „Omiljeni” čitaju samo recepte tog člana. Veze obrisanog recepta brišu se u grupama od 4.000
+  (beleške po 500) (ADR 0022).
   Pravila za količine i porcije su na jednom mestu (`convex/lib/quantity.ts`): tri
   decimale u podacima, a preračunata količina nikad ne pada na nulu. Forma prihvata i decimalni
   zarez (`0,5`).

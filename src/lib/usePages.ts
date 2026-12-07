@@ -1,8 +1,12 @@
 import { useQueries } from "convex/react"
 import { getFunctionName, type FunctionArgs, type FunctionReference, type FunctionReturnType } from "convex/server"
-import { useMemo, useRef } from "react"
+import type { Value } from "convex/values"
+import { useMemo, useRef, useState } from "react"
 
-/** A query that returns one page of results after skipping `offset` of them. */
+/**
+ * A query that returns one page of results after skipping `offset` of them, or, when the
+ * previous page returned a `cursor`, after that position.
+ */
 type PagedQuery = FunctionReference<
   "query",
   "public",
@@ -10,6 +14,8 @@ type PagedQuery = FunctionReference<
     offset?: number
 
     limit?: number
+
+    cursor?: Value
   },
   {
     items: unknown[]
@@ -18,6 +24,9 @@ type PagedQuery = FunctionReference<
 
     /** The server stopped reading before the end, so results may be missing. */
     incomplete?: boolean
+
+    /** Where the next page continues; the server sends it when skipping by offset would not reach. */
+    cursor?: Value | null
   }
 >
 
@@ -26,12 +35,13 @@ type Item<Query extends PagedQuery> = FunctionReturnType<Query>["items"][number]
 /**
  * Loads `pages` pages of `pageSize` results, each as its own live query, and joins them. The
  * server caps one request at 100 results, so "Učitaj još" adds a page instead of a larger
- * limit. Returns undefined until the first page arrives; an item that moved to a later page
- * while the list changed is shown once.
+ * limit. A page whose predecessor returned a `cursor` continues from it; otherwise it skips
+ * `offset` results. Returns undefined until the first page arrives; an item that moved to a
+ * later page while the list changed is shown once.
  */
 export default function usePages<Query extends PagedQuery>(
   query: Query,
-  args: Omit<FunctionArgs<Query>, "offset" | "limit">,
+  args: Omit<FunctionArgs<Query>, "offset" | "limit" | "cursor">,
   pageSize: number,
   pages: number,
   key: (item: Item<Query>) => string,
@@ -53,6 +63,17 @@ export default function usePages<Query extends PagedQuery>(
   const latest = useRef({ query, args })
   latest.current = { query, args }
 
+  // The cursor each page continues from, taken from the page before it once that page loaded,
+  // as JSON for comparison. Pages without one skip by offset. Kept per request, so a changed
+  // search starts over.
+  const [cursors, setCursors] = useState<{ request: string; byPage: (string | null)[] }>({
+    request: "",
+    byPage: [],
+  })
+  const request = `${queryName}|${argsKey}|${pageSize}`
+  const byPage = cursors.request === request ? cursors.byPage : []
+  const cursorsKey = JSON.stringify(byPage.slice(0, pages))
+
   const requests = useMemo(() => {
     const result: Record<
       string,
@@ -62,13 +83,18 @@ export default function usePages<Query extends PagedQuery>(
         args: FunctionArgs<Query>
       }
     > = {}
-    for (let page = 0; page < pages; page++)
+    const chosen = JSON.parse(cursorsKey) as (string | null)[]
+    for (let page = 0; page < pages; page++) {
+      const cursor = chosen[page]
       result[page] = {
         query: latest.current.query,
-        args: { ...latest.current.args, offset: page * pageSize, limit: pageSize } as FunctionArgs<Query>,
+        args: (cursor
+          ? { ...latest.current.args, cursor: JSON.parse(cursor), limit: pageSize }
+          : { ...latest.current.args, offset: page * pageSize, limit: pageSize }) as FunctionArgs<Query>,
       }
+    }
     return result
-  }, [queryName, argsKey, pageSize, pages])
+  }, [queryName, argsKey, pageSize, pages, cursorsKey])
 
   const results = useQueries(requests)
 
@@ -80,6 +106,14 @@ export default function usePages<Query extends PagedQuery>(
     if (result === undefined) break
     loaded.push(result)
   }
+
+  // Each loaded page decides how the next one is asked for. Updating state during render is
+  // React's way to adjust state to new input; it settles because cursors only follow results.
+  const wanted = [null, ...loaded.map((page) => (page.cursor ? JSON.stringify(page.cursor) : null))].slice(0, pages)
+  const known = byPage.slice(0, wanted.length)
+  if (wanted.some((cursor, page) => cursor !== (known[page] ?? null)))
+    setCursors({ request, byPage: [...wanted, ...byPage.slice(wanted.length)] })
+
   if (loaded.length === 0) return undefined
 
   const seen = new Set<string>()

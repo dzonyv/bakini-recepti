@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { api, internal } from "./_generated/api"
 import type { Doc, Id } from "./_generated/dataModel"
+import type { FunctionReturnType } from "convex/server"
 import { LIMITS, MAX_RECIPE_TEXT, RECIPE_SCAN_BYTES, recipeReadBytes, type RecipeInput } from "./lib/recipeInput"
 import { MAX_NEW_RECIPES_PER_DAY } from "./recipes"
 import schema from "./schema"
@@ -226,6 +227,74 @@ describe("new recipes per day", () => {
   })
 })
 
+/** Follows "Učitaj još" through every page of a list, by cursor. */
+async function follow(
+  as: { query: (ref: typeof api.recipes.list, args: object) => Promise<ListPage> },
+  args: Record<string, unknown>,
+  limit = 24,
+) {
+  const titles: string[] = []
+  let cursor: ListPage["cursor"] = null
+  let pages = 0
+  for (;;) {
+    const page: ListPage = await as.query(api.recipes.list, { ...args, limit, ...(cursor ? { cursor } : {}) })
+    pages++
+    titles.push(...page.items.map((item) => item.title))
+    if (!page.hasMore) return { titles, pages }
+    cursor = page.cursor
+    expect(cursor).not.toBeNull()
+  }
+}
+
+type ListPage = FunctionReturnType<typeof api.recipes.list>
+
+describe("list cursor", () => {
+  it("pages by cursor in the same order as one large page, ties included", async () => {
+    const { t, category, ingredient } = await setup()
+    const as = t.withIdentity(author)
+    await t.run(async (ctx) => {
+      const base = (await ctx.db.query("recipes").first())!
+      const { _id, _creationTime, ...copy } = base
+      for (let index = 0; index < 60; index++)
+        await ctx.db.insert("recipes", {
+          ...copy,
+          title: `Kopija ${String(index).padStart(2, "0")}`,
+          categoryId: index % 2 ? category : copy.categoryId,
+          // Seven preparation times, so pages split inside a tie.
+          prepTimeMinutes: 10 + (index % 7),
+        })
+    })
+    void ingredient
+    const categorySlug = await t.run(async (ctx) => (await ctx.db.get(category))!.slug)
+
+    for (const sort of ["newest", "oldest", "quickest", "slowest"] as const)
+      for (const slug of [undefined, categorySlug]) {
+        const whole = await as.query(api.recipes.list, { sort, categorySlug: slug, limit: 100 })
+        const { titles, pages } = await follow(as, { sort, categorySlug: slug }, 7)
+        expect(titles, `${sort} ${slug}`).toEqual(whole.items.map((item) => item.title))
+        expect(pages).toBeGreaterThan(2)
+      }
+  })
+
+  it("rejects a cursor that does not fit the list", async () => {
+    const { t } = await setup()
+    const as = t.withIdentity(author)
+    const cursor = { creationTime: Date.now() }
+
+    for (const args of [
+      { sort: "title" as const, cursor },
+      { mineOnly: true, cursor },
+      { favoritesOnly: true, cursor },
+      { cursor, offset: 24 },
+      { sort: "quickest" as const, cursor },
+      { sort: "newest" as const, cursor: { ...cursor, prepTime: 10 } },
+      { cursor: { creationTime: Number.NaN } },
+    ])
+      expect(await code(as.query(api.recipes.list, args)), JSON.stringify(args)).toBe("VALIDATION_FAILED")
+    expect(await code(t.query(api.recipes.list, { cursor }))).toBe("UNAUTHENTICATED")
+  })
+})
+
 describe("scans over very long recipes", () => {
   /** Forty-five recipes saved before the size limit, about 400 KB each: more than a 16 MiB read. */
   async function withOversized() {
@@ -255,12 +324,41 @@ describe("scans over very long recipes", () => {
     expect(byTitle.items.length).toBeGreaterThan(20)
     expect(byTitle.incomplete).toBe(true)
 
-    // A search that matches nothing stops at the budget instead of reading everything, and says so.
-    expect(await as.query(api.recipes.list, { q: "nema-takvog" })).toEqual({
-      items: [],
-      hasMore: false,
-      incomplete: true,
+    // A search that matches nothing ends its page at the budget and continues from a cursor.
+    const first = await as.query(api.recipes.list, { q: "nema-takvog" })
+    expect(first).toMatchObject({ items: [], hasMore: true, incomplete: false })
+    expect(first.cursor).not.toBeNull()
+    const second = await as.query(api.recipes.list, { q: "nema-takvog", cursor: first.cursor! })
+    expect(second).toMatchObject({ items: [], hasMore: false, cursor: null })
+  })
+
+  it("reaches an older recipe behind the long ones by continuing from the cursor, in every index order", async () => {
+    const { t } = await withOversized()
+    const as = t.withIdentity(other)
+
+    for (const sort of ["newest", "oldest", "quickest", "slowest"] as const)
+      for (const categorySlug of [undefined, "glavno-jelo"]) {
+        const { titles, pages } = await follow(as, { q: "prebranac", sort, categorySlug })
+        expect(titles, `${sort} ${categorySlug}`).toEqual(["Prebranac iz rerne"])
+        // Newest first, the seeded recipe sits behind all the long ones.
+        if (sort === "newest") expect(pages).toBeGreaterThan(1)
+      }
+  })
+
+  it("reads at most 2,000 favorites and says when more were left out", async () => {
+    const { t, users } = await setup()
+    await t.run(async (ctx) => {
+      const { _id, _creationTime, ...copy } = (await ctx.db.query("recipes").first())!
+      for (let index = 0; index < 2001; index++) {
+        const recipeId = await ctx.db.insert("recipes", { ...copy, title: `Omiljeni ${index}` })
+        await ctx.db.insert("favorites", { userId: users.other, recipeId })
+      }
     })
+
+    const page = await t.withIdentity(other).query(api.recipes.list, { favoritesOnly: true, limit: 100 })
+
+    expect(page.items).toHaveLength(100)
+    expect(page.incomplete).toBe(true)
   })
 
   it("keeps a member's own and favorite recipes complete despite others' long recipes", async () => {
@@ -411,6 +509,22 @@ describe("administrator removes a recipe", () => {
     expect(
       await code(t.withIdentity(admin).mutation(api.recipes.adminRemove, { id: "nije-id" as Id<"recipes"> })),
     ).not.toBe("no error")
+  })
+
+  it("deletes notes in smaller batches", async () => {
+    vi.useFakeTimers()
+    const { t, id, traces, users } = await withTraces()
+    await t.run(async (ctx) => {
+      for (let index = 0; index < 600; index++)
+        await ctx.db.insert("recipeNotes", { userId: users.other, recipeId: id, text: "ž".repeat(2000) })
+    })
+
+    await t.withIdentity(admin).mutation(api.recipes.adminRemove, { id })
+
+    // 601 notes: the first transaction deletes 500 of them.
+    expect((await traces()).notes).toBe(101)
+    await t.finishAllScheduledFunctions(vi.runAllTimers)
+    expect(await traces()).toEqual({ recipe: null, photo: null, favorites: 0, mealPlan: 0, cooked: 0, notes: 0 })
   })
 
   it("deletes thousands of linked rows in batches after the recipe itself is gone", async () => {

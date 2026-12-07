@@ -69,6 +69,30 @@ describe("usePages", () => {
     })
   })
 
+  it("continues a page from the cursor the page before it returned", () => {
+    const cursor = { creationTime: 5 }
+    answers = { 0: { items: [recipe("a")], hasMore: true, cursor } }
+
+    const { rerender } = renderHook(({ q }) => usePages(api.recipes.list, { q }, 24, 2, key), {
+      initialProps: { q: "pita" },
+    })
+
+    const pageArgs = (index: number) =>
+      Object.values(seen[index] as Record<string, { args: unknown }>).map((page) => page.args)
+    expect(pageArgs(seen.length - 1)).toEqual([
+      { q: "pita", offset: 0, limit: 24 },
+      { q: "pita", cursor, limit: 24 },
+    ])
+
+    // A new search starts over by offset until its first page answers.
+    answers = {}
+    rerender({ q: "supa" })
+    expect(pageArgs(seen.length - 1)).toEqual([
+      { q: "supa", offset: 0, limit: 24 },
+      { q: "supa", offset: 24, limit: 24 },
+    ])
+  })
+
   it("reports when any page was read only partly on the server", () => {
     answers = {
       0: { items: [recipe("a")], hasMore: true, incomplete: false },

@@ -66,6 +66,7 @@ export default function Cookbook({ name, simple = false }: { name: string; simpl
       settings={settings}
       defaultTitle={defaultCookbookTitle(name)}
       simple={simple}
+      incomplete={favorites?.incomplete === true}
       onChange={update}
       onBack={() => setStage("pick")}
     />
@@ -281,6 +282,7 @@ function CookbookPreview({
   settings,
   defaultTitle,
   simple,
+  incomplete = false,
   onChange,
   onBack,
 }: {
@@ -292,6 +294,9 @@ function CookbookPreview({
   defaultTitle: string
 
   simple: boolean
+
+  /** Simple mode: the server read only part of the favorites. */
+  incomplete?: boolean
 
   onChange: (change: Partial<CookbookSettings>) => void
 
@@ -330,6 +335,9 @@ function CookbookPreview({
           <Icon name="printer" size={28} />
           {simple ? "Kuvar od omiljenih" : "Porodični kuvar"}
         </h1>
+        {incomplete && (
+          <IncompleteNotice>Neki omiljeni recepti su veoma dugački, pa kuvar možda nema sve omiljene.</IncompleteNotice>
+        )}
         {empty ? (
           <div className="panel empty">
             <Icon name="heart" size={50} />

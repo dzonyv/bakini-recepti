@@ -613,6 +613,17 @@ describe("favorites and filters", () => {
     expect(screen.getByRole("button", { name: "Prebranac iz rerne" })).toBeInTheDocument()
   })
 
+  it("offers to search further when a page ended early without results", () => {
+    results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }
+    results["recipes:list"] = { items: [], hasMore: true, incomplete: false, cursor: { creationTime: 5 } }
+
+    render(<SignedInApp />)
+
+    expect(screen.getByText(/Pregledan je deo recepata/)).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Učitaj još" })).toBeInTheDocument()
+    expect(screen.queryByText("Nema recepata za ovaj izbor")).not.toBeInTheDocument()
+  })
+
   it("shows no notice when the whole collection was read", () => {
     results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }
     results["recipes:list"] = { items: [summary], hasMore: false, incomplete: false }
@@ -2633,6 +2644,17 @@ describe("family cookbook", () => {
     // "Nazad" leads back to the favorites.
     await user.click(screen.getByRole("button", { name: "Nazad" }))
     expect(window.location.hash).toBe("#/omiljeni")
+    delete document.documentElement.dataset.textSize
+  })
+
+  it("says when the simple favorites cookbook may miss some favorites", async () => {
+    localStorage.setItem("bakini-recepti:simple-mode", "on")
+    results["recipes:list"] = { items: [summary, pita], hasMore: false, incomplete: true }
+    window.history.replaceState(null, "", "/#/kuvar")
+    render(<SignedInApp />)
+
+    expect(await screen.findByRole("heading", { name: "Kuvar od omiljenih" })).toBeInTheDocument()
+    expect(screen.getByText(/kuvar možda nema sve omiljene/)).toBeInTheDocument()
     delete document.documentElement.dataset.textSize
   })
 
