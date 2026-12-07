@@ -307,7 +307,7 @@ describe("list cursor", () => {
     expect(pastQuickest.items).toHaveLength(all.length - 1)
   })
 
-  it("lists favorites in the requested order across pages", async () => {
+  it("lists favorites in the requested order, page by page", async () => {
     const { t } = await setup()
     const as = t.withIdentity(other)
     await t.run(async (ctx) => {
@@ -323,13 +323,20 @@ describe("list cursor", () => {
       const whole = (await as.query(api.recipes.list, { sort, limit: 100 })).items
         .filter((item) => item.isFavorite)
         .map((item) => item.title)
-      const paged = sort === "title" ? null : await follow(as, { favoritesOnly: true, sort }, 3)
       const single = await as.query(api.recipes.list, { favoritesOnly: true, sort, limit: 100 })
       expect(
         single.items.map((item) => item.title),
         sort,
       ).toEqual(whole)
-      if (paged) expect(paged.titles, sort).toEqual(whole)
+      // Favorites sort in memory, so they page by offset and never by cursor.
+      const paged: string[] = []
+      for (let offset = 0; ; offset += 3) {
+        const page = await as.query(api.recipes.list, { favoritesOnly: true, sort, limit: 3, offset })
+        expect(page.cursor).toBeNull()
+        paged.push(...page.items.map((item) => item.title))
+        if (!page.hasMore) break
+      }
+      expect(paged, sort).toEqual(whole)
     }
   })
 
@@ -341,6 +348,7 @@ describe("list cursor", () => {
     for (const args of [
       { sort: "title" as const, cursor },
       { favoritesOnly: true, sort: "title" as const, cursor },
+      { favoritesOnly: true, cursor },
       // "Moji recepti" by preparation time sort in memory, so they page by offset.
       { mineOnly: true, sort: "quickest" as const, cursor: { ...cursor, prepTime: 10 } },
       { cursor, offset: 24 },
@@ -403,6 +411,37 @@ describe("scans over very long recipes", () => {
       }
   })
 
+  it("ends a list whose cursor cannot move on instead of returning the same cursor", async () => {
+    // Recipes already shown at the cursor's position took the whole budget (in real data only
+    // possible with many imported recipes sharing one creation time).
+    const { t, ids } = await withOversized()
+    const as = t.withIdentity(other)
+    const newest = await t.run(async (ctx) => (await ctx.db.query("recipes").order("desc").first())!._creationTime)
+
+    const page = await as.query(api.recipes.list, { q: "nema-takvog", cursor: { creationTime: newest, ids } })
+
+    expect(page).toMatchObject({ items: [], hasMore: false, incomplete: true, cursor: null })
+  })
+
+  it("sorts a category by title without reading other categories", async () => {
+    const { t } = await withOversized()
+    const as = t.withIdentity(other)
+    // A recipe of another category added after all the long ones, so a scan of the whole
+    // collection would run out of budget before reaching it.
+    const { late, slug } = await t.run(async (ctx) => {
+      const long = (await ctx.db.query("recipes").order("desc").first())!.categoryId
+      const seed = (await ctx.db.query("recipes").collect()).find((recipe) => recipe.categoryId !== long)!
+      const { _id, _creationTime, ...copy } = seed
+      const late = await ctx.db.insert("recipes", { ...copy, title: "Kasni recept" })
+      return { late, slug: (await ctx.db.get(seed.categoryId))!.slug }
+    })
+
+    const page = await as.query(api.recipes.list, { sort: "title", categorySlug: slug, limit: 100 })
+
+    expect(page.incomplete).toBe(false)
+    expect(page.items.map((item) => item.id)).toContain(late)
+  })
+
   it("reads at most 2,000 favorites and says when more were left out", async () => {
     const { t, users } = await setup()
     await t.run(async (ctx) => {
@@ -449,12 +488,12 @@ describe("scans over very long recipes", () => {
     expect((await as.query(api.recipes.list, { mineOnly: true, sort: "quickest" })).items.map((r) => r.id)).toEqual(
       ownIds,
     )
-    // Favorites newest first continue past the long recipes by cursor; by title they are read directly.
-    expect((await follow(as, { favoritesOnly: true })).titles).toEqual([demo.title])
-    expect(await as.query(api.recipes.list, { favoritesOnly: true, sort: "title" })).toMatchObject({
-      items: [{ id: demo.id }],
-      incomplete: false,
-    })
+    for (const sort of ["newest", "title", "quickest"] as const)
+      expect(await as.query(api.recipes.list, { favoritesOnly: true, sort })).toMatchObject({
+        items: [{ id: demo.id }],
+        hasMore: false,
+        incomplete: false,
+      })
     // The search inside favorites and the category filter still apply.
     expect((await as.query(api.recipes.list, { favoritesOnly: true, q: "nema-takvog" })).items).toEqual([])
     expect((await as.query(api.recipes.list, { mineOnly: true, categorySlug: "deserti" })).items).toEqual([])

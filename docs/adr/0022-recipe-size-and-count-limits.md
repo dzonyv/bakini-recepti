@@ -35,7 +35,7 @@ oporavak bio moguć samo kroz Convex dashboard.
   `recipeReadBytes` procenjuje gornju granicu veličine recepta (UTF-8 tekst i rezerva za id-jeve,
   brojeve i nazive polja) i radi i za stare, prevelike recepte. Kada budžet istekne:
   - `recipes.list` u redosledu indeksa (najnoviji, najstariji, najbrži, najsporiji, sa
-    kategorijom ili bez nje, i „Omiljeni” u tim redosledima) završava stranicu ranije i vraća
+    kategorijom ili bez nje) završava stranicu ranije i vraća
     `hasMore` i `cursor`. Kursor je položaj poslednjeg pročitanog recepta (vreme nastanka i, za
     sortiranje po vremenu pripreme, to vreme) i id-jevi recepata na tom položaju koji su već
     prošli: vreme nastanka nije garantovano jedinstveno (uvezeni podaci ga mogu ponoviti), pa
@@ -43,20 +43,23 @@ oporavak bio moguć samo kroz Convex dashboard.
     „Učitaj još” (`src/lib/usePages.ts`) sledeću stranicu traži od tog kursora, pa pretraga ili
     filter koji retko pogađa i dalje stiže do svakog recepta. Vreme pripreme se nastavlja u dva
     opsega: ostatak istog vremena pripreme, pa duža (ili kraća) vremena. Isto važi za izbor
-    recepta u jelovniku („Još recepata”) i za jednostavni kuvar, koji čita stranicu po stranicu
-    omiljenih (najviše 10) dok ne skupi 60;
-  - sortiranje po nazivu, „Moji recepti” po vremenu pripreme i „Omiljeni” po nazivu sortiraju u
-    memoriji i ne mogu da se nastave kursorom; vraćaju ono što su našli sa oznakom
-    `incomplete`, kao i `pantry.suggestions`. Lista, kuvar, jednostavan prikaz, jednostavni
-    kuvar i ostava tada članu kažu da je pregledan samo deo kolekcije;
+    recepta u jelovniku („Još recepata”). Ako već prikazani recepti na položaju kursora sami
+    potroše ceo budžet (mnogo recepata sa istim vremenom nastanka, moguće samo posle uvoza),
+    lista ne može dalje: završava se sa `incomplete` umesto da vrati isti kursor;
+  - sortiranje po nazivu, „Omiljeni” i „Moji recepti” po vremenu pripreme sortiraju u memoriji
+    i ne mogu da se nastave kursorom, nego se stranice uzimaju preko `offset`; vraćaju ono što
+    su našli sa oznakom `incomplete`, kao i `pantry.suggestions`. Lista, kuvar, jednostavan
+    prikaz, jednostavni kuvar i ostava tada članu kažu da je pregledan samo deo kolekcije.
+    Sortiranje po nazivu u izabranoj kategoriji čita samo tu kategoriju (indeks `by_category`);
   - „Moji recepti” (`mineOnly`) čitaju preko indeksa `by_owner` (najnoviji i najstariji se
-    nastavljaju kursorom kroz taj indeks), a „Omiljeni” po nazivu samo recepte iz omiljenih tog
-    člana (najviše 2.000, jer svaki traži zasebno čitanje, a Convex dozvoljava 4.096 po
-    funkciji), pa tuđi recepti ne troše njihov budžet;
+    nastavljaju kursorom kroz taj indeks), a „Omiljeni” (`favoritesOnly`) samo recepte iz
+    omiljenih tog člana, svaki zasebno (najviše 2.000, jer Convex dozvoljava 4.096 čitanja po
+    funkciji), pa tuđi recepti ne troše njihov budžet i omiljeni su u traženom redosledu;
   - `recipes.random` bira među receptima pročitanim do tada;
   - `recipes.cookbook` traži da član izabere manje recepata (60 recepata u granici je najviše
     oko 5,3 MiB, pa se ovo dešava samo sa starim, prevelikim receptima). Greška ostaje na
-    ekranu kuvara uz dugme „Promeni izbor”, umesto da ga zameni ekran greške;
+    ekranu kuvara uz dugme „Promeni izbor”, a u jednostavnom kuvaru uz „Napravi od manje
+    recepata”, koje prepolovi broj omiljenih u knjižici;
   - `catalogAdmin.deleteIngredient` odbija brisanje jer ne može da potvrdi da se sastojak ne
     koristi.
   Preostala 4 MiB pokrivaju kategorije, katalog sastojaka, favorite i jedan recept pročitan
@@ -82,10 +85,9 @@ oporavak bio moguć samo kroz Convex dashboard.
 - Pretraga u redosledu indeksa može dati stranicu sa manje recepata, pa i praznu, uz „Učitaj
   još”; lista tada kaže da je pregledan deo recepata. Pri sadašnjoj veličini porodične kolekcije
   budžet se ne troši.
-- Sortiranje po nazivu, „Moji recepti” po vremenu pripreme i „Omiljeni” po nazivu u ogromnoj
-  kolekciji i dalje mogu biti nepotpuni (uz obaveštenje). „Omiljeni” u redosledu indeksa
-  prolaze kroz celu kolekciju, pa član sa malo omiljenih među mnogo dugačkih recepata može
-  dobiti nekoliko praznih stranica uz „Učitaj još”, ali u ispravnom redosledu.
+- Sortiranje po nazivu (bez kategorije), „Moji recepti” po vremenu pripreme i član sa više od
+  2.000 omiljenih (ili omiljenima dužim od budžeta) i dalje mogu dobiti nepotpun spisak, uz
+  obaveštenje.
 - Brisanje sastojka postaje nemoguće kada recepti zajedno pređu budžet; tada bi trebalo
   prebaciti proveru u više mutacija (paginacija). Za sada je to predlog, nije implementirano.
 - Zabrana naloga i dalje ne briše recepte; administrator ih uklanja jedan po jedan.

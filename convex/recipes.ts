@@ -213,10 +213,10 @@ function compareRecipes(sort: Infer<typeof sortOrder>) {
  * requested is found, so `hasMore` is cheap; the title sort works in memory over a bounded scan.
  * A scan also stops once it has read RECIPE_SCAN_BYTES of recipes. Through an index the page
  * then ends early with `hasMore` and a `cursor`, and the next page continues from there, so a
- * filter that matches little in a very large collection still reaches every recipe; favorites
- * go this way too, so they come in the requested order. Sorts in memory (by title, and "Moji
- * recepti" by preparation time) return what they found, marked `incomplete`. "Moji recepti"
- * read only the caller's own recipes, through the owner index.
+ * filter that matches little in a very large collection still reaches every recipe. Sorts in
+ * memory (by title, favorites, and "Moji recepti" by preparation time) return what they found,
+ * marked `incomplete`. Favorites read only the caller's favorite recipes, one by one, and "Moji
+ * recepti" only the caller's own, through the owner index, so others' recipes cost them nothing.
  */
 export const list = query({
   args: {
@@ -250,10 +250,14 @@ export const list = query({
     if (minPrepTime !== undefined && maxPrepTime !== undefined && minPrepTime > maxPrepTime)
       fail("VALIDATION_FAILED", "Najkraće vreme ne može biti veće od najdužeg.")
     const sort = args.sort ?? "newest"
-    // "Moji recepti" read only the caller's own recipes through the owner index; that index
-    // has no preparation time, so those sorts (and every title sort) order in memory.
+    // Favorites are read one by one and sorted in memory. "Moji recepti" read only the caller's
+    // own recipes through the owner index; that index has no preparation time, so those sorts
+    // (and every title sort) order in memory too.
     const ownOnly = !!args.mineOnly && !args.favoritesOnly
-    const indexSort = sort === "title" || (ownOnly && (sort === "quickest" || sort === "slowest")) ? undefined : sort
+    const indexSort =
+      sort === "title" || args.favoritesOnly || (ownOnly && (sort === "quickest" || sort === "slowest"))
+        ? undefined
+        : sort
     const inMemory = indexSort === undefined
     const after = args.cursor
     if (after) {
@@ -287,12 +291,16 @@ export const list = query({
     let incomplete = false
     if (indexSort) source = indexed(ctx, indexSort, { categoryId, ownerId: ownOnly ? user._id : undefined }, after)
     else if (args.favoritesOnly) {
-      // By title: one read per favorite; a member with more favorites than this sees part of them.
+      // One read per favorite; a member with more favorites than this sees part of them.
       const ids = [...favorites].slice(0, FAVORITES_SCAN)
       incomplete = favorites.size > ids.length
       source = recipesById(ctx, ids)
     } else if (ownOnly) source = ctx.db.query("recipes").withIndex("by_owner", (q) => q.eq("ownerId", user._id))
-    else source = ctx.db.query("recipes")
+    else if (categoryId) {
+      // By title within a category: only that category's recipes count against the budget.
+      const id = categoryId
+      source = ctx.db.query("recipes").withIndex("by_category", (q) => q.eq("categoryId", id))
+    } else source = ctx.db.query("recipes")
 
     const ingredientNames = new Map<Id<"ingredients">, string>()
     if (text) {
@@ -353,8 +361,11 @@ export const list = query({
       // The next page starts after the last recipe shown...
       cursor = cursorAt(pageEnd.recipe, indexSort, pageEnd.ids)
     } else if (unread) {
-      // ...or after the last one read when the read budget ended this page early.
-      cursor = lastRead ? cursorAt(lastRead, indexSort, tieIds) : (after ?? null)
+      // ...or after the last one read when the read budget ended this page early. If recipes
+      // already shown at the cursor's position took the whole budget (many with the same
+      // position, possible only in imported data), the list cannot move on: it ends, incomplete.
+      if (lastRead) cursor = cursorAt(lastRead, indexSort, tieIds)
+      else incomplete = true
     }
 
     return {

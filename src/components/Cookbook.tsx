@@ -22,12 +22,6 @@ import RecipeImage from "./RecipeImage"
 
 const PAGE = 30
 
-/**
- * Simple mode reads favorites page after page until it has enough for the cookbook. A page can
- * end early when the server skips past very long recipes; this many pages is where it stops.
- */
-const MAX_FAVORITE_PAGES = 10
-
 type Source = "favorites" | "mine" | "all"
 
 const SOURCES: { value: Source; label: string }[] = [
@@ -89,7 +83,10 @@ export default function Cookbook({ name, simple = false }: { name: string; simpl
   )
 }
 
-/** Simple mode: a booklet of the member's favorites, newest first, up to the cookbook's limit. */
+/**
+ * Simple mode: a booklet of the member's favorites, newest first, up to the cookbook's limit.
+ * When they are too long together for one booklet, the member can make it from fewer.
+ */
 function FavoritesCookbook({
   settings,
   defaultTitle,
@@ -101,38 +98,33 @@ function FavoritesCookbook({
 
   onChange: (change: Partial<CookbookSettings>) => void
 }) {
-  const [pages, setPages] = useState(1)
+  const [count, setCount] = useState(MAX_COOKBOOK_RECIPES)
 
-  const favorites = usePages(
-    api.recipes.list,
-    { favoritesOnly: true },
-    MAX_COOKBOOK_RECIPES,
-    pages,
-    (recipe) => recipe.id,
-  )
+  const favorites = useQuery(api.recipes.list, { favoritesOnly: true, limit: MAX_COOKBOOK_RECIPES })
 
-  const short = favorites !== undefined && favorites.hasMore && favorites.items.length < MAX_COOKBOOK_RECIPES
+  const all = favorites?.items.map((recipe) => recipe.id)
 
-  const filling = short && pages < MAX_FAVORITE_PAGES
+  const ids = all?.slice(0, count)
 
-  // A page that ended early leaves room in the cookbook: read on from where it stopped.
-  useEffect(() => {
-    if (filling) setPages((value) => value + 1)
-  }, [filling])
-
-  const ids =
-    favorites && !filling && !favorites.loadingMore
-      ? favorites.items.slice(0, MAX_COOKBOOK_RECIPES).map((recipe) => recipe.id)
-      : undefined
+  const fewer = ids !== undefined && ids.length > 1 ? Math.floor(ids.length / 2) : undefined
 
   return (
-    <QueryBoundary resetKey={ids?.join()}>
+    <QueryBoundary
+      resetKey={ids?.join()}
+      action={
+        fewer !== undefined && (
+          <button type="button" onClick={() => setCount(fewer)}>
+            Napravi od manje recepata
+          </button>
+        )
+      }
+    >
       <CookbookPreview
         ids={ids}
         settings={settings}
         defaultTitle={defaultTitle}
         simple
-        incomplete={favorites !== undefined && (favorites.incomplete || (short && !filling))}
+        incomplete={favorites?.incomplete === true || (all !== undefined && ids!.length < all.length)}
         onChange={onChange}
         onBack={() => {}}
       />

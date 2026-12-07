@@ -2707,7 +2707,7 @@ describe("family cookbook", () => {
 
     await user.click(await screen.findByRole("button", { name: "Odštampaj omiljene kao knjižicu" }))
     expect(await screen.findByRole("heading", { name: "Kuvar od omiljenih" })).toBeInTheDocument()
-    expect(queryArgs["recipes:list"]).toEqual({ favoritesOnly: true, offset: 0, limit: 60 })
+    expect(queryArgs["recipes:list"]).toEqual({ favoritesOnly: true, limit: 60 })
     expect(queryArgs["recipes:cookbook"]).toEqual({ ids: ["r1", "r2"] })
     // No picking in simple mode.
     expect(screen.queryByRole("button", { name: "Promeni izbor" })).not.toBeInTheDocument()
@@ -2721,17 +2721,27 @@ describe("family cookbook", () => {
     delete document.documentElement.dataset.textSize
   })
 
-  it("reads on past a favorites page that ended early to fill the simple cookbook", async () => {
+  it("makes the simple cookbook from fewer favorites when they are too long together", async () => {
+    const user = userEvent.setup()
     localStorage.setItem("bakini-recepti:simple-mode", "on")
-    results["recipes:list@0"] = { items: [summary], hasMore: true, cursor: { creationTime: 5, ids: [] } }
-    results["recipes:list@c5"] = { items: [pita], hasMore: false, cursor: null }
+    const third = { ...summary, id: "r3", title: "Đuveč" }
+    const fourth = { ...summary, id: "r4", title: "Sarma" }
+    results["recipes:list"] = { items: [summary, pita, third, fourth], hasMore: false, incomplete: false }
+    results["recipes:cookbook"] = new ConvexError({
+      code: "VALIDATION_FAILED",
+      message: "Izabrani recepti su zajedno predugački za jedan kuvar. Izaberite manje recepata.",
+    })
     window.history.replaceState(null, "", "/#/kuvar")
     render(<SignedInApp />)
 
-    expect(await screen.findByRole("heading", { name: "Kuvar od omiljenih" })).toBeInTheDocument()
-    await waitFor(() => expect(queryArgs["recipes:cookbook"]).toEqual({ ids: ["r1", "r2"] }))
-    expect(queryArgs["recipes:list"]).toMatchObject({ favoritesOnly: true, cursor: { creationTime: 5 }, limit: 60 })
-    expect(screen.queryByText(/kuvar možda nema sve omiljene/)).not.toBeInTheDocument()
+    expect(await screen.findByRole("alert")).toHaveTextContent("Izabrani recepti su zajedno predugački")
+    expect(queryArgs["recipes:cookbook"]).toEqual({ ids: ["r1", "r2", "r3", "r4"] })
+    results["recipes:cookbook"] = [book("r1", "Prebranac iz rerne", "Glavno jelo", 2)]
+    await user.click(screen.getByRole("button", { name: "Napravi od manje recepata" }))
+
+    expect(queryArgs["recipes:cookbook"]).toEqual({ ids: ["r1", "r2"] })
+    expect(await screen.findByRole("button", { name: "Štampaj ili sačuvaj PDF" })).toBeEnabled()
+    expect(screen.getByText(/kuvar možda nema sve omiljene/)).toBeInTheDocument()
     delete document.documentElement.dataset.textSize
   })
 
