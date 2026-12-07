@@ -17,9 +17,16 @@ import usePages from "../lib/usePages"
 import CookbookBooklet from "./CookbookBooklet"
 import Icon from "./Icon"
 import IncompleteNotice from "./IncompleteNotice"
+import QueryBoundary from "./QueryBoundary"
 import RecipeImage from "./RecipeImage"
 
 const PAGE = 30
+
+/**
+ * Simple mode reads favorites page after page until it has enough for the cookbook. A page can
+ * end early when the server skips past very long recipes; this many pages is where it stops.
+ */
+const MAX_FAVORITE_PAGES = 10
 
 type Source = "favorites" | "mine" | "all"
 
@@ -37,16 +44,14 @@ const SOURCES: { value: Source; label: string }[] = [
 export default function Cookbook({ name, simple = false }: { name: string; simple?: boolean }) {
   const [settings, setSettings] = useState<CookbookSettings>(readCookbookSettings)
 
-  const [stage, setStage] = useState<"pick" | "preview">(simple ? "preview" : "pick")
+  const [stage, setStage] = useState<"pick" | "preview">("pick")
 
   useEffect(() => saveCookbookSettings(settings), [settings])
 
   const update = (change: Partial<CookbookSettings>) => setSettings((old) => ({ ...old, ...change }))
 
-  // Simple mode: the favorites, newest first, up to the cookbook's limit.
-  const favorites = useQuery(api.recipes.list, simple ? { favoritesOnly: true, limit: MAX_COOKBOOK_RECIPES } : "skip")
-
-  const ids = simple ? favorites?.items.map((recipe) => recipe.id) : settings.ids
+  if (simple)
+    return <FavoritesCookbook settings={settings} defaultTitle={defaultCookbookTitle(name)} onChange={update} />
 
   if (stage === "pick")
     return (
@@ -60,16 +65,78 @@ export default function Cookbook({ name, simple = false }: { name: string; simpl
       />
     )
 
+  const back = () => setStage("pick")
+
+  // A selection the server cannot put together (too long in all) keeps the way back to the picker.
   return (
-    <CookbookPreview
-      ids={ids}
-      settings={settings}
-      defaultTitle={defaultCookbookTitle(name)}
-      simple={simple}
-      incomplete={favorites?.incomplete === true}
-      onChange={update}
-      onBack={() => setStage("pick")}
-    />
+    <QueryBoundary
+      resetKey={settings.ids.join()}
+      action={
+        <button type="button" onClick={back}>
+          Promeni izbor
+        </button>
+      }
+    >
+      <CookbookPreview
+        ids={settings.ids}
+        settings={settings}
+        defaultTitle={defaultCookbookTitle(name)}
+        simple={false}
+        onChange={update}
+        onBack={back}
+      />
+    </QueryBoundary>
+  )
+}
+
+/** Simple mode: a booklet of the member's favorites, newest first, up to the cookbook's limit. */
+function FavoritesCookbook({
+  settings,
+  defaultTitle,
+  onChange,
+}: {
+  settings: CookbookSettings
+
+  defaultTitle: string
+
+  onChange: (change: Partial<CookbookSettings>) => void
+}) {
+  const [pages, setPages] = useState(1)
+
+  const favorites = usePages(
+    api.recipes.list,
+    { favoritesOnly: true },
+    MAX_COOKBOOK_RECIPES,
+    pages,
+    (recipe) => recipe.id,
+  )
+
+  const short = favorites !== undefined && favorites.hasMore && favorites.items.length < MAX_COOKBOOK_RECIPES
+
+  const filling = short && pages < MAX_FAVORITE_PAGES
+
+  // A page that ended early leaves room in the cookbook: read on from where it stopped.
+  useEffect(() => {
+    if (filling) setPages((value) => value + 1)
+  }, [filling])
+
+  const ids =
+    favorites && !filling && !favorites.loadingMore
+      ? favorites.items.slice(0, MAX_COOKBOOK_RECIPES).map((recipe) => recipe.id)
+      : undefined
+
+  return (
+    <QueryBoundary resetKey={ids?.join()}>
+      <CookbookPreview
+        ids={ids}
+        settings={settings}
+        defaultTitle={defaultTitle}
+        simple
+        incomplete={favorites !== undefined && (favorites.incomplete || (short && !filling))}
+        onChange={onChange}
+        onBack={() => {}}
+      />
+    </QueryBoundary>
   )
 }
 

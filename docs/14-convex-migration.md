@@ -31,10 +31,11 @@ fotografije, jednostavan prikaz i uputstvo. Preostale faze su na kraju dokumenta
   promeni). Recept ima ukupno najviše 20.000 znakova teksta (stariji duži recept ne sme da
   poraste), a član dodaje najviše 30 recepata u 24 sata; skeniranja recepata staju posle 12 MiB
   pročitanog, pa ni najduži recepti ne obaraju listu, predloge ni „Iznenadi me”. Lista u
-  redosledu indeksa tada vraća kursor i „Učitaj još” nastavlja od njega; sortiranje po nazivu,
-  predlozi, „Moji recepti” i „Omiljeni” kažu članu da je pregledan samo deo. „Moji recepti” i
-  „Omiljeni” čitaju samo recepte tog člana. Veze obrisanog recepta brišu se u grupama od 4.000
-  (beleške po 500) (ADR 0022).
+  redosledu indeksa (i omiljeni u tom redosledu) tada vraća kursor (položaj i id-jevi već
+  prikazanih recepata na tom položaju) i „Učitaj još”, „Još recepata” u jelovniku i
+  jednostavni kuvar nastavljaju od njega; sortiranje po nazivu, predlozi i „Moji recepti” po
+  vremenu pripreme kažu članu da je pregledan samo deo. „Moji recepti” čitaju samo recepte tog
+  člana. Veze obrisanog recepta brišu se u grupama od 4.000 (beleške po 500) (ADR 0022).
   Pravila za količine i porcije su na jednom mestu (`convex/lib/quantity.ts`): tri
   decimale u podacima, a preračunata količina nikad ne pada na nulu. Forma prihvata i decimalni
   zarez (`0,5`).
@@ -143,8 +144,10 @@ fotografije, jednostavan prikaz i uputstvo. Preostale faze su na kraju dokumenta
   u izboru), odbija prazan izbor i duplikate, a obrisane recepte preskače. Pre štampe browser
   čeka da se fotografije učitaju (najviše 10 s); fotografija koja se ne učita, ili sve uz
   „Sa fotografijama” isključeno, izostaje bez praznog okvira. Izbor, naslov i posveta pamte se u
-  `sessionStorage` kartice. Jednostavan prikaz pravi knjižicu od omiljenih
-  („Odštampaj omiljene kao knjižicu” na „Moji omiljeni”), bez biranja.
+  `sessionStorage` kartice. Izbor koji je zajedno predugačak za jedan kuvar prikazuje grešku uz
+  „Promeni izbor”. Jednostavan prikaz pravi knjižicu od omiljenih
+  („Odštampaj omiljene kao knjižicu” na „Moji omiljeni”), bez biranja: najnovijih 60, čitano
+  stranicu po stranicu.
 
 ## Postavljanje (jednom, lokalno)
 

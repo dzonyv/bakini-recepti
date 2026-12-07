@@ -29,13 +29,17 @@ vi.mock("convex/react", () => ({
     if (value instanceof Error) throw value
     return value
   },
-  // Paged lists: each page is looked up as "name@offset" first, then by name alone.
-  useQueries: (queries: Record<string, { query: unknown; args: { offset?: number } }>) =>
+  // Paged lists: each page is looked up as "name@offset" (or "name@c<creationTime>" when it
+  // continues from a cursor) first, then by name alone.
+  useQueries: (
+    queries: Record<string, { query: unknown; args: { offset?: number; cursor?: { creationTime: number } } }>,
+  ) =>
     Object.fromEntries(
       Object.entries(queries).map(([key, { query, args }]) => {
         const name = getFunctionName(query as never)
         queryArgs[name] = args
-        return [key, results[`${name}@${args.offset ?? 0}`] ?? results[name]]
+        const at = args.cursor ? `c${args.cursor.creationTime}` : `${args.offset ?? 0}`
+        return [key, results[`${name}@${at}`] ?? results[name]]
       }),
     ),
   useConvex: () => ({
@@ -1716,6 +1720,32 @@ describe("kitchen", () => {
     ).toBeInTheDocument()
   })
 
+  it("continues the menu's recipe search past a page that found nothing", async () => {
+    const plan = vi.fn(() => Promise.resolve("m2"))
+    mutations["mealPlan:add"] = plan
+    results["recipes:list@0"] = { items: [], hasMore: true, incomplete: false, cursor: { creationTime: 5, ids: [] } }
+    results["recipes:list@c5"] = {
+      items: [{ ...summary, id: "r9", title: "Stari gulaš" }],
+      hasMore: false,
+      cursor: null,
+    }
+    window.history.replaceState(null, "", "/#/jelovnik")
+    const user = userEvent.setup()
+    render(<SignedInApp />)
+
+    await user.click(await screen.findByRole("button", { name: /Izaberi jelo za Utorak/ }))
+    const picker = await screen.findByRole("dialog")
+    expect(within(picker).getByText(/Pregledan je deo recepata/)).toBeInTheDocument()
+    expect(within(picker).queryByText("Nema recepata za ovu pretragu.")).not.toBeInTheDocument()
+    await user.click(within(picker).getByRole("button", { name: "Još recepata" }))
+
+    expect(queryArgs["recipes:list"]).toMatchObject({ cursor: { creationTime: 5 }, limit: 20 })
+    const found = await within(picker).findByRole("button", { name: "Stari gulaš" })
+    expect(within(picker).queryByRole("button", { name: "Još recepata" })).not.toBeInTheDocument()
+    await user.click(found)
+    expect(plan).toHaveBeenCalledWith({ day: "2026-10-20", recipeId: "r9" })
+  })
+
   it("puts a recipe on the shopping list for the chosen servings and plans it on a day", async () => {
     results["recipes:get:r1"] = {
       ...summary,
@@ -2633,7 +2663,7 @@ describe("family cookbook", () => {
 
     await user.click(await screen.findByRole("button", { name: "Odštampaj omiljene kao knjižicu" }))
     expect(await screen.findByRole("heading", { name: "Kuvar od omiljenih" })).toBeInTheDocument()
-    expect(queryArgs["recipes:list"]).toEqual({ favoritesOnly: true, limit: 60 })
+    expect(queryArgs["recipes:list"]).toEqual({ favoritesOnly: true, offset: 0, limit: 60 })
     expect(queryArgs["recipes:cookbook"]).toEqual({ ids: ["r1", "r2"] })
     // No picking in simple mode.
     expect(screen.queryByRole("button", { name: "Promeni izbor" })).not.toBeInTheDocument()
@@ -2645,6 +2675,40 @@ describe("family cookbook", () => {
     await user.click(screen.getByRole("button", { name: "Nazad" }))
     expect(window.location.hash).toBe("#/omiljeni")
     delete document.documentElement.dataset.textSize
+  })
+
+  it("reads on past a favorites page that ended early to fill the simple cookbook", async () => {
+    localStorage.setItem("bakini-recepti:simple-mode", "on")
+    results["recipes:list@0"] = { items: [summary], hasMore: true, cursor: { creationTime: 5, ids: [] } }
+    results["recipes:list@c5"] = { items: [pita], hasMore: false, cursor: null }
+    window.history.replaceState(null, "", "/#/kuvar")
+    render(<SignedInApp />)
+
+    expect(await screen.findByRole("heading", { name: "Kuvar od omiljenih" })).toBeInTheDocument()
+    await waitFor(() => expect(queryArgs["recipes:cookbook"]).toEqual({ ids: ["r1", "r2"] }))
+    expect(queryArgs["recipes:list"]).toMatchObject({ favoritesOnly: true, cursor: { creationTime: 5 }, limit: 60 })
+    expect(screen.queryByText(/kuvar možda nema sve omiljene/)).not.toBeInTheDocument()
+    delete document.documentElement.dataset.textSize
+  })
+
+  it("keeps the way back to the picker when the selection is too long for one cookbook", async () => {
+    const user = userEvent.setup()
+    results["recipes:cookbook"] = new ConvexError({
+      code: "VALIDATION_FAILED",
+      message: "Izabrani recepti su zajedno predugački za jedan kuvar. Izaberite manje recepata.",
+    })
+    sessionStorage.setItem(
+      "bakini-recepti:cookbook",
+      JSON.stringify({ ids: ["r1", "r2"], dedication: "", photos: true }),
+    )
+    window.history.replaceState(null, "", "/#/kuvar")
+    render(<SignedInApp />)
+    await user.click(await screen.findByRole("button", { name: /Napravi knjižicu/ }))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Izabrani recepti su zajedno predugački")
+    await user.click(screen.getByRole("button", { name: "Promeni izbor" }))
+    await user.click(screen.getByRole("checkbox", { name: /Pita sa jabukama/ }))
+    expect(screen.getByText(/Izabrano: 1 recept/)).toBeInTheDocument()
   })
 
   it("says when the simple favorites cookbook may miss some favorites", async () => {

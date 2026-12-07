@@ -276,19 +276,76 @@ describe("list cursor", () => {
       }
   })
 
+  it("continues at the cursor's position and skips only the recipes it names there", async () => {
+    // Recipes added at the same moment share a position; the cursor lists those already shown.
+    // convex-test gives every insert its own creation time, so the cursor is built by hand.
+    const { t } = await setup()
+    const as = t.withIdentity(author)
+    const all = await t.run(async (ctx) => ctx.db.query("recipes").collect())
+    expect(all.length).toBeGreaterThan(2)
+    const [first, second] = [...all].sort((a, b) => b._creationTime - a._creationTime)
+
+    const at = { creationTime: second._creationTime }
+    const fromSecond = await as.query(api.recipes.list, { cursor: { ...at, ids: [] }, limit: 1 })
+    expect(fromSecond.items.map((item) => item.id)).toEqual([second._id])
+    const pastSecond = await as.query(api.recipes.list, { cursor: { ...at, ids: [second._id] }, limit: 1 })
+    expect(pastSecond.items.map((item) => item.id)).not.toContain(second._id)
+    expect(pastSecond.items.map((item) => item.id)).not.toContain(first._id)
+
+    const [quickest] = [...all].sort(
+      (a, b) => a.prepTimeMinutes - b.prepTimeMinutes || a._creationTime - b._creationTime,
+    )
+    const prepAt = { creationTime: quickest._creationTime, prepTime: quickest.prepTimeMinutes }
+    const fromQuickest = await as.query(api.recipes.list, { sort: "quickest", cursor: { ...prepAt, ids: [] } })
+    expect(fromQuickest.items[0].id).toBe(quickest._id)
+    const pastQuickest = await as.query(api.recipes.list, {
+      sort: "quickest",
+      cursor: { ...prepAt, ids: [quickest._id] },
+    })
+    expect(pastQuickest.items.map((item) => item.id)).not.toContain(quickest._id)
+    expect(pastQuickest.items).toHaveLength(all.length - 1)
+  })
+
+  it("lists favorites in the requested order across pages", async () => {
+    const { t } = await setup()
+    const as = t.withIdentity(other)
+    await t.run(async (ctx) => {
+      const { _id, _creationTime, ...copy } = (await ctx.db.query("recipes").first())!
+      for (let index = 0; index < 12; index++)
+        await ctx.db.insert("recipes", { ...copy, title: `Omiljeni ${index}`, prepTimeMinutes: 5 + ((index * 7) % 11) })
+    })
+    const everything = await as.query(api.recipes.list, { limit: 100 })
+    for (const item of everything.items.filter((_, index) => index % 2 === 0))
+      await as.mutation(api.favorites.set, { recipeId: item.id, favorite: true })
+
+    for (const sort of ["newest", "oldest", "quickest", "slowest", "title"] as const) {
+      const whole = (await as.query(api.recipes.list, { sort, limit: 100 })).items
+        .filter((item) => item.isFavorite)
+        .map((item) => item.title)
+      const paged = sort === "title" ? null : await follow(as, { favoritesOnly: true, sort }, 3)
+      const single = await as.query(api.recipes.list, { favoritesOnly: true, sort, limit: 100 })
+      expect(
+        single.items.map((item) => item.title),
+        sort,
+      ).toEqual(whole)
+      if (paged) expect(paged.titles, sort).toEqual(whole)
+    }
+  })
+
   it("rejects a cursor that does not fit the list", async () => {
     const { t } = await setup()
     const as = t.withIdentity(author)
-    const cursor = { creationTime: Date.now() }
+    const cursor = { creationTime: Date.now(), ids: [] }
 
     for (const args of [
       { sort: "title" as const, cursor },
-      { mineOnly: true, cursor },
-      { favoritesOnly: true, cursor },
+      { favoritesOnly: true, sort: "title" as const, cursor },
+      // "Moji recepti" by preparation time sort in memory, so they page by offset.
+      { mineOnly: true, sort: "quickest" as const, cursor: { ...cursor, prepTime: 10 } },
       { cursor, offset: 24 },
       { sort: "quickest" as const, cursor },
       { sort: "newest" as const, cursor: { ...cursor, prepTime: 10 } },
-      { cursor: { creationTime: Number.NaN } },
+      { cursor: { creationTime: Number.NaN, ids: [] } },
     ])
       expect(await code(as.query(api.recipes.list, args)), JSON.stringify(args)).toBe("VALIDATION_FAILED")
     expect(await code(t.query(api.recipes.list, { cursor }))).toBe("UNAUTHENTICATED")
@@ -355,7 +412,8 @@ describe("scans over very long recipes", () => {
       }
     })
 
-    const page = await t.withIdentity(other).query(api.recipes.list, { favoritesOnly: true, limit: 100 })
+    // By title the favorites are read one by one; in index order they page by cursor instead.
+    const page = await t.withIdentity(other).query(api.recipes.list, { favoritesOnly: true, sort: "title", limit: 100 })
 
     expect(page.items).toHaveLength(100)
     expect(page.incomplete).toBe(true)
@@ -390,7 +448,9 @@ describe("scans over very long recipes", () => {
     expect((await as.query(api.recipes.list, { mineOnly: true, sort: "quickest" })).items.map((r) => r.id)).toEqual(
       ownIds,
     )
-    expect(await as.query(api.recipes.list, { favoritesOnly: true })).toMatchObject({
+    // Favorites newest first continue past the long recipes by cursor; by title they are read directly.
+    expect((await follow(as, { favoritesOnly: true })).titles).toEqual([demo.title])
+    expect(await as.query(api.recipes.list, { favoritesOnly: true, sort: "title" })).toMatchObject({
       items: [{ id: demo.id }],
       incomplete: false,
     })

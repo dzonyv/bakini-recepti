@@ -59,6 +59,7 @@ describe("usePages", () => {
       items: [recipe("a"), recipe("b"), recipe("c")],
       hasMore: true,
       incomplete: false,
+      loadingMore: false,
     })
 
     rerender({ pages: 3 })
@@ -66,11 +67,12 @@ describe("usePages", () => {
       items: [recipe("a"), recipe("b"), recipe("c")],
       hasMore: false,
       incomplete: false,
+      loadingMore: true,
     })
   })
 
   it("continues a page from the cursor the page before it returned", () => {
-    const cursor = { creationTime: 5 }
+    const cursor = { creationTime: 5, ids: [] }
     answers = { 0: { items: [recipe("a")], hasMore: true, cursor } }
 
     const { rerender } = renderHook(({ q }) => usePages(api.recipes.list, { q }, 24, 2, key), {

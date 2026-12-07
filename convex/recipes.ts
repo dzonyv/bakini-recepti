@@ -78,50 +78,75 @@ async function* recipesById(ctx: QueryCtx, ids: Iterable<Id<"recipes">>) {
 }
 
 /**
- * Where "Učitaj još" continues a list read through an index: just after the recipe with this
- * creation time (and, for the preparation-time sorts, this preparation time).
+ * Where "Učitaj još" continues a list read through an index: at the recipe with this creation
+ * time (and, for the preparation-time sorts, this preparation time), skipping `ids`, the
+ * recipes at exactly that position already shown. Creation times are not guaranteed to be
+ * unique (imported data may repeat them), so the position alone could skip recipes.
  */
-export const listCursor = v.object({ creationTime: v.number(), prepTime: v.optional(v.number()) })
+export const listCursor = v.object({
+  creationTime: v.number(),
+  prepTime: v.optional(v.number()),
+  ids: v.array(v.id("recipes")),
+})
 
 type ListCursor = Infer<typeof listCursor>
 
 type IndexSort = "newest" | "oldest" | "quickest" | "slowest"
 
-function positionOf(recipe: Doc<"recipes">, sort: IndexSort): ListCursor {
+function isPrepSort(sort: IndexSort) {
   return sort === "quickest" || sort === "slowest"
-    ? { creationTime: recipe._creationTime, prepTime: recipe.prepTimeMinutes }
-    : { creationTime: recipe._creationTime }
+}
+
+/** Recipes with the same key share one position in the index order of `sort`. */
+function positionKey(sort: IndexSort, creationTime: number, prepTime: number | undefined) {
+  return isPrepSort(sort) ? `${prepTime}|${creationTime}` : `${creationTime}`
+}
+
+function cursorAt(recipe: Doc<"recipes">, sort: IndexSort, ids: Id<"recipes">[]): ListCursor {
+  return isPrepSort(sort)
+    ? { creationTime: recipe._creationTime, prepTime: recipe.prepTimeMinutes, ids }
+    : { creationTime: recipe._creationTime, ids }
 }
 
 /**
- * Recipes in `sort` order through an index, optionally only one category, starting just after
- * `after`. A preparation-time position continues in two ranges: the rest of the same
- * preparation time, then the longer (or shorter) ones.
+ * Recipes in `sort` order through an index, optionally only one category or (for the
+ * creation-time sorts) one owner, starting at `after`'s position. A preparation-time position
+ * continues in two ranges: the rest of the same preparation time, then the longer (or shorter)
+ * ones. The caller skips `after.ids`.
  */
 async function* indexed(
   ctx: QueryCtx,
   sort: IndexSort,
-  categoryId: Id<"categories"> | undefined,
+  filter: { categoryId?: Id<"categories">; ownerId?: Id<"users"> },
   after: ListCursor | undefined,
 ): AsyncGenerator<Doc<"recipes">> {
   const recipes = ctx.db.query("recipes")
+  const { categoryId, ownerId } = filter
   if (sort === "newest" || sort === "oldest") {
     const asc = sort === "oldest"
     const order = asc ? "asc" : "desc"
     const time = after?.creationTime
-    if (categoryId)
+    if (ownerId)
+      yield* recipes
+        .withIndex("by_owner", (q) => {
+          const owner = q.eq("ownerId", ownerId)
+          if (time === undefined) return owner
+          return asc ? owner.gte("_creationTime", time) : owner.lte("_creationTime", time)
+        })
+        .order(order)
+    else if (categoryId)
       yield* recipes
         .withIndex("by_category", (q) => {
           const category = q.eq("categoryId", categoryId)
           if (time === undefined) return category
-          return asc ? category.gt("_creationTime", time) : category.lt("_creationTime", time)
+          return asc ? category.gte("_creationTime", time) : category.lte("_creationTime", time)
         })
         .order(order)
     else
       yield* recipes
         .withIndex("by_creation_time", (q) => {
           if (time === undefined) return q
-          return asc ? q.gt("_creationTime", time) : q.lt("_creationTime", time)
+          return asc ? q.gte("_creationTime", time) : q.lte("_creationTime", time)
         })
         .order(order)
     return
@@ -141,7 +166,7 @@ async function* indexed(
     yield* recipes
       .withIndex("by_category_prep_time", (q) => {
         const same = q.eq("categoryId", categoryId).eq("prepTimeMinutes", prepTime)
-        return asc ? same.gt("_creationTime", creationTime) : same.lt("_creationTime", creationTime)
+        return asc ? same.gte("_creationTime", creationTime) : same.lte("_creationTime", creationTime)
       })
       .order(order)
     yield* recipes
@@ -154,7 +179,7 @@ async function* indexed(
     yield* recipes
       .withIndex("by_prep_time", (q) => {
         const same = q.eq("prepTimeMinutes", prepTime)
-        return asc ? same.gt("_creationTime", creationTime) : same.lt("_creationTime", creationTime)
+        return asc ? same.gte("_creationTime", creationTime) : same.lte("_creationTime", creationTime)
       })
       .order(order)
     yield* recipes
@@ -188,9 +213,10 @@ function compareRecipes(sort: Infer<typeof sortOrder>) {
  * requested is found, so `hasMore` is cheap; the title sort works in memory over a bounded scan.
  * A scan also stops once it has read RECIPE_SCAN_BYTES of recipes. Through an index the page
  * then ends early with `hasMore` and a `cursor`, and the next page continues from there, so a
- * filter that matches little in a very large collection still reaches every recipe. Sorts in
- * memory (by title, "Moji recepti", favorites) return what they found, marked `incomplete`.
- * "Moji recepti" and favorites read only the caller's own or favorite recipes.
+ * filter that matches little in a very large collection still reaches every recipe; favorites
+ * go this way too, so they come in the requested order. Sorts in memory (by title, and "Moji
+ * recepti" by preparation time) return what they found, marked `incomplete`. "Moji recepti"
+ * read only the caller's own recipes, through the owner index.
  */
 export const list = query({
   args: {
@@ -224,16 +250,17 @@ export const list = query({
     if (minPrepTime !== undefined && maxPrepTime !== undefined && minPrepTime > maxPrepTime)
       fail("VALIDATION_FAILED", "Najkraće vreme ne može biti veće od najdužeg.")
     const sort = args.sort ?? "newest"
-    // "Moji recepti" and "Omiljeni" read only the caller's own or favorite recipes, so other
-    // members' recipes never use up their read budget; they are ordered in memory.
-    const personal = !!(args.mineOnly || args.favoritesOnly)
-    const inMemory = sort === "title" || personal
+    // "Moji recepti" read only the caller's own recipes through the owner index; that index
+    // has no preparation time, so those sorts (and every title sort) order in memory.
+    const ownOnly = !!args.mineOnly && !args.favoritesOnly
+    const indexSort = sort === "title" || (ownOnly && (sort === "quickest" || sort === "slowest")) ? undefined : sort
+    const inMemory = indexSort === undefined
     const after = args.cursor
     if (after) {
-      if (inMemory || offset > 0) fail("VALIDATION_FAILED", "Nastavak liste nije ispravan.")
+      if (!indexSort || offset > 0) fail("VALIDATION_FAILED", "Nastavak liste nije ispravan.")
       if (
         !Number.isFinite(after.creationTime) ||
-        (sort === "quickest" || sort === "slowest") !== (after.prepTime !== undefined) ||
+        isPrepSort(indexSort) !== (after.prepTime !== undefined) ||
         (after.prepTime !== undefined && !Number.isFinite(after.prepTime))
       )
         fail("VALIDATION_FAILED", "Nastavak liste nije ispravan.")
@@ -258,14 +285,14 @@ export const list = query({
     let source: AsyncIterable<Doc<"recipes">>
     // True when recipes were left unread: an in-memory result may miss some.
     let incomplete = false
-    if (args.favoritesOnly) {
-      // One read per favorite; a member with more favorites than this sees part of them.
+    if (indexSort) source = indexed(ctx, indexSort, { categoryId, ownerId: ownOnly ? user._id : undefined }, after)
+    else if (args.favoritesOnly) {
+      // By title: one read per favorite; a member with more favorites than this sees part of them.
       const ids = [...favorites].slice(0, FAVORITES_SCAN)
       incomplete = favorites.size > ids.length
       source = recipesById(ctx, ids)
-    } else if (args.mineOnly) source = ctx.db.query("recipes").withIndex("by_owner", (q) => q.eq("ownerId", user._id))
-    else if (sort === "title") source = ctx.db.query("recipes")
-    else source = indexed(ctx, sort, categoryId, after)
+    } else if (ownOnly) source = ctx.db.query("recipes").withIndex("by_owner", (q) => q.eq("ownerId", user._id))
+    else source = ctx.db.query("recipes")
 
     const ingredientNames = new Map<Id<"ingredients">, string>()
     if (text) {
@@ -290,28 +317,44 @@ export const list = query({
     const spend = readBudget()
     let exhausted = false
     let unread = false
+    // Recipes shown before at the cursor's position, and the recipes read at the current one.
+    const shown = new Set(after?.ids ?? [])
+    let tieKey = after && indexSort ? positionKey(indexSort, after.creationTime, after.prepTime) : ""
+    let tieIds: Id<"recipes">[] = [...(after?.ids ?? [])]
     let lastRead: Doc<"recipes"> | undefined
+    let pageEnd: { recipe: Doc<"recipes">; ids: Id<"recipes">[] } | undefined
     for await (const recipe of source) {
       if (exhausted) {
         unread = true
         break
       }
       exhausted = !spend(recipe)
+      if (shown.has(recipe._id)) continue
+      if (indexSort) {
+        const key = positionKey(indexSort, recipe._creationTime, recipe.prepTimeMinutes)
+        if (key !== tieKey) {
+          tieKey = key
+          tieIds = []
+        }
+        tieIds.push(recipe._id)
+      }
       lastRead = recipe
       if (!matches(recipe)) continue
       found.push(recipe)
+      if (indexSort && found.length === offset + limit) pageEnd = { recipe, ids: [...tieIds] }
       if (found.length >= stopAt) break
     }
 
     let cursor: ListCursor | null = null
-    if (inMemory) {
+    if (!indexSort) {
       found.sort(compareRecipes(sort))
       incomplete ||= unread
-    } else {
-      // The next page starts after the last recipe shown, or after the last one read when the
-      // read budget ended this page early.
-      if (found.length > offset + limit) cursor = positionOf(found[offset + limit - 1], sort)
-      else if (unread && lastRead) cursor = positionOf(lastRead, sort)
+    } else if (found.length > offset + limit && pageEnd) {
+      // The next page starts after the last recipe shown...
+      cursor = cursorAt(pageEnd.recipe, indexSort, pageEnd.ids)
+    } else if (unread) {
+      // ...or after the last one read when the read budget ended this page early.
+      cursor = lastRead ? cursorAt(lastRead, indexSort, tieIds) : (after ?? null)
     }
 
     return {
