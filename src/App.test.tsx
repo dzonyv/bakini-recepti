@@ -1218,6 +1218,51 @@ describe("recipe photos", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
+  it("shows the upload quota message and sends nothing", async () => {
+    mutations["recipes:update"] = vi.fn(() => Promise.resolve("r1"))
+    mutations["images:generateUploadUrl"] = vi.fn(() =>
+      Promise.reject(
+        new ConvexError({
+          code: "UPLOAD_LIMIT",
+          message: "Poslali ste najviše fotografija za jedan sat (20). Pokušajte kasnije.",
+        }),
+      ),
+    )
+    const fetchMock = vi.fn()
+    vi.stubGlobal("fetch", fetchMock)
+    const user = userEvent.setup()
+
+    await openEditor(user)
+    await user.upload(screen.getByLabelText(/Izaberite fotografiju/), new File(["x"], "a.jpg", { type: "image/jpeg" }))
+    await user.click(screen.getByRole("button", { name: "Sačuvaj recept" }))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Recept je sačuvan, ali fotografija nije. Poslali ste najviše fotografija za jedan sat (20).",
+    )
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("shows why the server refused the uploaded file", async () => {
+    mutations["recipes:update"] = vi.fn(() => Promise.resolve("r1"))
+    mutations["images:generateUploadUrl"] = vi.fn(() => Promise.resolve("https://upload.example.test/u1"))
+    mutations["images:setRecipeImage"] = vi.fn(() =>
+      Promise.resolve({ code: "VALIDATION_FAILED", message: "Slika mora biti JPEG, PNG ili WebP do 5 MB." }),
+    )
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response(JSON.stringify({ storageId: "s1" })))),
+    )
+    const user = userEvent.setup()
+
+    await openEditor(user)
+    await user.upload(screen.getByLabelText(/Izaberite fotografiju/), new File(["x"], "a.jpg", { type: "image/jpeg" }))
+    await user.click(screen.getByRole("button", { name: "Sačuvaj recept" }))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Recept je sačuvan, ali fotografija nije. Slika mora biti JPEG, PNG ili WebP do 5 MB.",
+    )
+  })
+
   it("reports a conflict instead of overwriting an edit made elsewhere after a photo failure", async () => {
     const update = vi
       .fn()

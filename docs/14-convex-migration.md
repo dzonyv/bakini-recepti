@@ -44,10 +44,17 @@ fotografije, jednostavan prikaz i uputstvo. Preostale faze su na kraju dokumenta
 - Fotografije (`convex/images.ts`): browser svaku fotografiju ponovo kodira pre slanja
   (`src/lib/prepareImage.ts`: uklanja EXIF i GPS podatke, primenjuje orijentaciju, smanjuje na
   najviše 2560 px i 5 MB), šalje je na Convex upload URL, a `setRecipeImage` je vezuje za
-  recept autora uz proveru tipa i veličine. Zamenjena, uklonjena i fotografija obrisanog
-  recepta se brišu odmah; odbijena ili napuštena otpremanja briše dnevni cron
-  (`convex/crons.ts`). Convex adrese fotografija nisu zaštićene prijavom: dugačke su i
-  nepogodive, ali ih može otvoriti svako ko dobije tačan link.
+  recept autora uz proveru tipa i veličine. Zamenjena, uklonjena, odbijena i fotografija
+  obrisanog recepta se brišu odmah; odbijena se vraća kao razlog umesto greške, jer bi greška
+  poništila i brisanje (ADR 0021). Upload URL-ovi imaju kvotu u tabeli `imageUploads`
+  (`IMAGE_UPLOADS_PER_USER_PER_HOUR`, podrazumevano 20, `IMAGE_UPLOADS_PER_USER_PER_DAY`, 60, i
+  `IMAGE_UPLOADS_GLOBAL_PER_DAY`, 300; redovi se brišu posle dva dana). Napuštena otpremanja
+  starija od 24 h briše noćni cron (`convex/crons.ts`): proverava 100 fajlova po pokretanju
+  preko indeksa `by_image` i ponovo se zakazuje dok ima posla (najviše 200 pokretanja). Sam
+  Convex upload URL ne ograničava veličinu fajla, pa fajl koji niko ne veže za recept ostaje do
+  tog čišćenja; otpremanje preko HTTP akcije koja proverava veličinu pre čuvanja je predlog u
+  ADR 0021. Convex adrese fotografija nisu zaštićene prijavom: dugačke su i nepogodive, ali ih
+  može otvoriti svako ko dobije tačan link.
 - Demo fotografije su statičke datoteke u `public/demo-images/` (JPEG, oko 240 KB), van
   Git LFS-a da hosting ne bi zavisio od LFS podrške; seed ih dodeljuje demo receptima i dopunjuje
   ranije seed-ovane. Posle ažuriranja pokrenuti `pnpm convex:seed`.
@@ -306,6 +313,7 @@ promenljive upisati ručno; demo recepti se upisuju samo kad baza nastaje.
 | Faza | Procena |
 |---|---|
 | Sopstveni domen: Clerk produkcijska instanca, DNS, povezivanje postojećih naloga po potvrđenom e-mailu, Clerk domen u CSP-u | pola dana |
+| Otpremanje fotografija preko HTTP akcije koja proverava veličinu i tip pre čuvanja (ADR 0021): `convex/http.ts`, CORS, Clerk token, `*.convex.site` u CSP-u | pola dana |
 
 Uklanjanje Spring Boot backend-a sa `main` grane i prelazak `AGENTS.md`, CI-ja i dokumentacije
 na Clerk + Convex je završeno.

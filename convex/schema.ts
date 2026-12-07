@@ -73,6 +73,14 @@ export default defineSchema({
     .index("by_user_at", ["userId", "at"])
     .index("by_at", ["at"]),
 
+  // One row per photo upload URL handed out, for the per-member and global quotas (kept two days).
+  imageUploads: defineTable({
+    userId: v.id("users"),
+    at: v.number(),
+  })
+    .index("by_user_at", ["userId", "at"])
+    .index("by_at", ["at"]),
+
   // Ingredients a member has at home: presence only, no quantities. Private to each member.
   pantry: defineTable({
     userId: v.id("users"),
