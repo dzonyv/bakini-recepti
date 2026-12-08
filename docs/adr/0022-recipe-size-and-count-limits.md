@@ -69,8 +69,10 @@ oporavak bio moguć samo kroz Convex dashboard.
     oko 5,3 MiB, pa se ovo dešava samo sa starim, prevelikim receptima). Greška ostaje na
     ekranu kuvara uz dugme „Promeni izbor”, a u jednostavnom kuvaru uz „Napravi od manje
     recepata”, koje prepolovi broj omiljenih u knjižici. Jednostavni kuvar čita omiljene
-    stranicu po stranicu od kursora (najviše 10 stranica, pa još 10 na „Traži dalje”), a kada
-    do tada ne nađe nijedan, kaže „Omiljeni još nisu pronađeni” umesto „Još nema omiljenih”;
+    stranicu po stranicu od kursora (najviše 10 stranica, pa još 10 na „Traži dalje”, koje
+    ostaje uz napomenu dok knjižica nije puna i server ima još), a kada do tada ne nađe
+    nijedan, kaže „Omiljeni još nisu pronađeni” umesto „Još nema omiljenih”. Ručni izbor za
+    kuvar posle prazne stranice kaže da je pregledan deo recepata i ostavlja „Učitaj još”;
   - `catalogAdmin.deleteIngredient` odbija brisanje jer ne može da potvrdi da se sastojak ne
     koristi.
   Preostala 4 MiB pokrivaju kategorije, katalog sastojaka, favorite i jedan recept pročitan

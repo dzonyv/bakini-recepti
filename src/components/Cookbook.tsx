@@ -136,6 +136,9 @@ function FavoritesCookbook({
 
   const fewer = ids !== undefined && ids.length > 1 ? Math.floor(ids.length / 2) : undefined
 
+  // The reading stopped at the page limit with room left in the booklet: the member can read on.
+  const readOn = () => setPageLimit((value) => value + FAVORITE_PAGES)
+
   // Nothing found yet is not "no favorites": the reading stopped before reaching them.
   if (settled && favorites.items.length === 0 && favorites.hasMore)
     return (
@@ -149,7 +152,7 @@ function FavoritesCookbook({
             <Icon name="heart" size={50} />
             <h2>Omiljeni još nisu pronađeni</h2>
             <p>Recepata ima mnogo i neki su veoma dugački, pa je pregledan samo deo.</p>
-            <button type="button" className="primary" onClick={() => setPageLimit((value) => value + FAVORITE_PAGES)}>
+            <button type="button" className="primary" onClick={readOn}>
               Traži dalje
             </button>
           </div>
@@ -179,6 +182,7 @@ function FavoritesCookbook({
           settled &&
           (favorites.incomplete || short || (all !== undefined && ids !== undefined && ids.length < all.length))
         }
+        onReadOn={settled && short ? readOn : undefined}
         onChange={onChange}
         onBack={() => {}}
       />
@@ -316,7 +320,7 @@ function CookbookPicker({
       {result?.incomplete && <IncompleteNotice />}
       {result === undefined ? (
         <p role="status">Učitavanje recepata…</p>
-      ) : result.items.length === 0 ? (
+      ) : result.items.length === 0 && !result.hasMore ? (
         <div className="panel empty">
           <Icon name="leaf" size={50} />
           <h2>
@@ -334,18 +338,23 @@ function CookbookPicker({
         </div>
       ) : (
         <>
-          <div className="cookbook-bulk">
-            <button type="button" disabled={allShownChosen || full} onClick={chooseShown}>
-              <Icon name="check" size={20} />
-              Označi sve prikazane
-            </button>
-            {selected.length > 0 && (
-              <button type="button" onClick={() => onChange([])}>
-                <Icon name="x" size={20} />
-                Poništi izbor
+          {/* A page can end before any match when the server goes past very long recipes. */}
+          {result.items.length === 0 ? (
+            <p className="muted">Pregledan je deo recepata, a ovde još nema pogodaka. „Učitaj još” traži dalje.</p>
+          ) : (
+            <div className="cookbook-bulk">
+              <button type="button" disabled={allShownChosen || full} onClick={chooseShown}>
+                <Icon name="check" size={20} />
+                Označi sve prikazane
               </button>
-            )}
-          </div>
+              {selected.length > 0 && (
+                <button type="button" onClick={() => onChange([])}>
+                  <Icon name="x" size={20} />
+                  Poništi izbor
+                </button>
+              )}
+            </div>
+          )}
           <ul className="cookbook-choices">
             {result.items.map((recipe) => (
               <li key={recipe.id}>
@@ -396,6 +405,7 @@ function CookbookPreview({
   defaultTitle,
   simple,
   incomplete = false,
+  onReadOn,
   onChange,
   onBack,
 }: {
@@ -410,6 +420,9 @@ function CookbookPreview({
 
   /** Simple mode: the server read only part of the favorites. */
   incomplete?: boolean
+
+  /** Simple mode: the reading stopped with room left in the booklet and can go on. */
+  onReadOn?: () => void
 
   onChange: (change: Partial<CookbookSettings>) => void
 
@@ -449,7 +462,17 @@ function CookbookPreview({
           {simple ? "Kuvar od omiljenih" : "Porodični kuvar"}
         </h1>
         {incomplete && (
-          <IncompleteNotice>Neki omiljeni recepti su veoma dugački, pa kuvar možda nema sve omiljene.</IncompleteNotice>
+          <IncompleteNotice
+            action={
+              onReadOn && (
+                <button type="button" onClick={onReadOn}>
+                  Traži dalje
+                </button>
+              )
+            }
+          >
+            Neki omiljeni recepti su veoma dugački, pa kuvar možda nema sve omiljene.
+          </IncompleteNotice>
         )}
         {empty ? (
           <div className="panel empty">

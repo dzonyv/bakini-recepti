@@ -2809,6 +2809,53 @@ describe("family cookbook", () => {
     delete document.documentElement.dataset.textSize
   })
 
+  it("offers to read on when the simple cookbook stopped with only part of the favorites", async () => {
+    const user = userEvent.setup()
+    localStorage.setItem("bakini-recepti:simple-mode", "on")
+    // One favorite on the first page, then nine pages that end early past very long recipes.
+    results["recipes:list@0"] = {
+      items: [summary],
+      hasMore: true,
+      incomplete: false,
+      cursor: { creationTime: 5, ids: [] },
+    }
+    for (let time = 5; time < 14; time++)
+      results[`recipes:list@c${time}`] = {
+        items: [],
+        hasMore: true,
+        incomplete: false,
+        cursor: { creationTime: time + 1, ids: [] },
+      }
+    results["recipes:list@c14"] = { items: [pita], hasMore: false, incomplete: false, cursor: null }
+    window.history.replaceState(null, "", "/#/kuvar")
+    render(<SignedInApp />)
+
+    await waitFor(() => expect(queryArgs["recipes:cookbook"]).toEqual({ ids: ["r1"] }))
+    expect(screen.getByText(/kuvar možda nema sve omiljene/)).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Traži dalje" }))
+
+    await waitFor(() => expect(queryArgs["recipes:cookbook"]).toEqual({ ids: ["r1", "r2"] }))
+    expect(screen.queryByText(/kuvar možda nema sve omiljene/)).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Traži dalje" })).not.toBeInTheDocument()
+    delete document.documentElement.dataset.textSize
+  })
+
+  it("continues the picker past a page that found nothing", async () => {
+    const user = userEvent.setup()
+    results["recipes:list@0"] = { items: [], hasMore: true, incomplete: false, cursor: { creationTime: 5, ids: [] } }
+    results["recipes:list@c5"] = { items: [pita], hasMore: false, incomplete: false, cursor: null }
+    window.history.replaceState(null, "", "/#/kuvar")
+    render(<SignedInApp />)
+
+    expect(await screen.findByText(/ovde još nema pogodaka/)).toBeInTheDocument()
+    expect(screen.queryByRole("heading", { name: "Još nema omiljenih" })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Učitaj još" }))
+
+    await user.click(await screen.findByRole("checkbox", { name: /Pita sa jabukama/ }))
+    expect(screen.getByText(/Izabrano: 1 recept/)).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Učitaj još" })).not.toBeInTheDocument()
+  })
+
   it("explains an empty favorites cookbook in simple mode", async () => {
     localStorage.setItem("bakini-recepti:simple-mode", "on")
     results["recipes:list"] = { items: [], hasMore: false }
