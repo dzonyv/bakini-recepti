@@ -209,6 +209,10 @@ function CookbookPicker({
 
   const [pages, setPages] = useState(1)
 
+  // By title the server sorts what it read, so a list cut short by very long recipes cannot go
+  // on; newest first reads on from a cursor. The chosen recipes stay either way.
+  const [order, setOrder] = useState<"title" | "newest">("title")
+
   const q = useDeferredValue(text.trim())
 
   const categories = useQuery(api.categories.list)
@@ -220,7 +224,7 @@ function CookbookPicker({
       categorySlug: category || undefined,
       favoritesOnly: source === "favorites" || undefined,
       mineOnly: source === "mine" || undefined,
-      sort: "title",
+      sort: order,
     },
     PAGE,
     pages,
@@ -228,6 +232,11 @@ function CookbookPicker({
   )
 
   const chosen = new Set(selected)
+
+  const switchOrder = (next: "title" | "newest") => {
+    setOrder(next)
+    setPages(1)
+  }
 
   const full = selected.length >= MAX_COOKBOOK_RECIPES
 
@@ -317,7 +326,29 @@ function CookbookPicker({
         ))}
       </div>
 
-      {result?.incomplete && <IncompleteNotice />}
+      {order === "newest" && (
+        <div className="cookbook-order">
+          <p className="muted">Recepti su poređani od najnovijih.</p>
+          <button type="button" className="link-button" onClick={() => switchOrder("title")}>
+            Poređaj po nazivu
+          </button>
+        </div>
+      )}
+      {result?.incomplete &&
+        (order === "title" ? (
+          <IncompleteNotice
+            action={
+              <button type="button" onClick={() => switchOrder("newest")}>
+                Prikaži od najnovijih
+              </button>
+            }
+          >
+            Neki recepti su veoma dugački, pa je po nazivu pregledan samo deo kolekcije. Od najnovijih se može čitati
+            dalje, a izabrani recepti ostaju izabrani.
+          </IncompleteNotice>
+        ) : (
+          <IncompleteNotice />
+        ))}
       {result === undefined ? (
         <p role="status">Učitavanje recepata…</p>
       ) : result.items.length === 0 && !result.hasMore ? (

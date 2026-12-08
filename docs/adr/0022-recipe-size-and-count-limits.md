@@ -53,6 +53,8 @@ oporavak bio moguć samo kroz Convex dashboard.
     i ne mogu da se nastave kursorom, nego se stranice uzimaju preko `offset`; vraćaju ono što
     su našli sa oznakom `incomplete`, kao i `pantry.suggestions`. Lista, kuvar, jednostavan
     prikaz, jednostavni kuvar i ostava tada članu kažu da je pregledan samo deo kolekcije.
+    Ručni izbor za kuvar uz to obaveštenje nudi „Prikaži od najnovijih”, koje se nastavlja
+    kursorom, a već izabrani recepti ostaju izabrani.
     Sortiranje po nazivu u izabranoj kategoriji čita samo tu kategoriju (indeks `by_category`);
   - „Moji recepti” (`mineOnly`) čitaju preko indeksa `by_owner`, a sa kategorijom preko novog
     indeksa `by_owner_category` (najnoviji i najstariji se nastavljaju kursorom kroz te
@@ -100,7 +102,7 @@ oporavak bio moguć samo kroz Convex dashboard.
   budžet se ne troši.
 - Sortiranje po nazivu (bez kategorije, i omiljeni po nazivu kada ih je više od 2.000 ili su
   duži od budžeta) i „Moji recepti” po vremenu pripreme i dalje mogu dati nepotpun spisak, uz
-  obaveštenje.
+  obaveštenje; ručni izbor za kuvar tada može da pređe na redosled od najnovijih.
 - Izmena starog, prevelikog recepta koja samo menja slova (na primer „c” u „č”) može biti
   odbijena; član tada skraćuje tekst.
 - Brisanje sastojka postaje nemoguće kada recepti zajedno pređu budžet; tada bi trebalo

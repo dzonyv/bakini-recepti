@@ -1038,6 +1038,8 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .cookbook-source button[aria-pressed=true] { background: #fff; color: #2b2622; font-weight: 800; box-shadow: 0 2px 6px rgba(43, 38, 34, .12); }
 .cookbook-source button:not(:disabled):hover { background: #fffaf5; transform: none; }
 .cookbook-bulk { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.cookbook-order { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 12px; }
+.cookbook-order p { margin: 0; }
 .cookbook-choices { display: grid; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
 .cookbook-choices label { display: flex; flex-direction: row; align-items: center; margin: 0; font-weight: 400; gap: 14px; min-height: 64px; padding: 8px 14px; border: 1.5px solid #eadfd2; border-radius: 16px; background: #fff; cursor: pointer; }
 .cookbook-choices label.is-chosen { border-color: #b4532f; background: #fff6f1; }
