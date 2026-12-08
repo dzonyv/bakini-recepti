@@ -187,6 +187,22 @@ describe("recipe size", () => {
       version: 2,
       recipe: input(category, ingredient, { title: "Pas", steps: [...steps.slice(0, 13), "ž".repeat(1000)] }),
     })
+    // The whole document counts, not only the text: "MEDIUM" is two bytes longer than "EASY".
+    const same = { title: "Pas", steps: [...steps.slice(0, 13), "ž".repeat(1000)] }
+    expect(
+      await message(
+        as.mutation(api.recipes.update, {
+          id,
+          version: 3,
+          recipe: input(category, ingredient, { ...same, difficulty: "MEDIUM" }),
+        }),
+      ),
+    ).toMatch(/izmena bi ga povećala/)
+    await as.mutation(api.recipes.update, {
+      id,
+      version: 3,
+      recipe: input(category, ingredient, { ...same, title: "P", difficulty: "MEDIUM" }),
+    })
   })
 })
 

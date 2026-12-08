@@ -158,8 +158,9 @@ fotografije, jednostavan prikaz i uputstvo. Preostale faze su na kraju dokumenta
   „Sa fotografijama” isključeno, izostaje bez praznog okvira. Izbor, naslov i posveta pamte se u
   `sessionStorage` kartice. Izbor koji je zajedno predugačak za jedan kuvar prikazuje grešku uz
   „Promeni izbor”. Jednostavan prikaz pravi knjižicu od omiljenih
-  („Odštampaj omiljene kao knjižicu” na „Moji omiljeni”), bez biranja: najnovijih 60, a kada
-  su predugački zajedno, „Napravi od manje recepata” uzima upola manje.
+  („Odštampaj omiljene kao knjižicu” na „Moji omiljeni”), bez biranja: najnovijih 60, čitano od
+  kursora stranicu po stranicu kada stranica stane ranije, a kada su predugački zajedno,
+  „Napravi od manje recepata” uzima upola manje.
 
 ## Postavljanje (jednom, lokalno)
 

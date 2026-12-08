@@ -59,6 +59,7 @@ describe("usePages", () => {
       items: [recipe("a"), recipe("b"), recipe("c")],
       hasMore: true,
       incomplete: false,
+      loadingMore: false,
     })
 
     rerender({ pages: 3 })
@@ -66,6 +67,7 @@ describe("usePages", () => {
       items: [recipe("a"), recipe("b"), recipe("c")],
       hasMore: false,
       incomplete: false,
+      loadingMore: true,
     })
   })
 

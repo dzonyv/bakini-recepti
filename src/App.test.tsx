@@ -2707,7 +2707,7 @@ describe("family cookbook", () => {
 
     await user.click(await screen.findByRole("button", { name: "Odštampaj omiljene kao knjižicu" }))
     expect(await screen.findByRole("heading", { name: "Kuvar od omiljenih" })).toBeInTheDocument()
-    expect(queryArgs["recipes:list"]).toEqual({ favoritesOnly: true, limit: 60 })
+    expect(queryArgs["recipes:list"]).toEqual({ favoritesOnly: true, offset: 0, limit: 60 })
     expect(queryArgs["recipes:cookbook"]).toEqual({ ids: ["r1", "r2"] })
     // No picking in simple mode.
     expect(screen.queryByRole("button", { name: "Promeni izbor" })).not.toBeInTheDocument()
@@ -2769,21 +2769,43 @@ describe("family cookbook", () => {
     localStorage.setItem("bakini-recepti:simple-mode", "on")
     results["recipes:list"] = { items: [summary, pita], hasMore: false, incomplete: true }
     window.history.replaceState(null, "", "/#/kuvar")
-    const { unmount } = render(<SignedInApp />)
+    render(<SignedInApp />)
 
     expect(await screen.findByRole("heading", { name: "Kuvar od omiljenih" })).toBeInTheDocument()
-    expect(screen.getByText(/kuvar možda nema sve omiljene/)).toBeInTheDocument()
-    unmount()
+    expect(await screen.findByText(/kuvar možda nema sve omiljene/)).toBeInTheDocument()
+    delete document.documentElement.dataset.textSize
+  })
 
-    // A page that ended early past very long favorites says so too.
-    results["recipes:list"] = {
+  it("reads on from the cursor to fill the simple cookbook", async () => {
+    localStorage.setItem("bakini-recepti:simple-mode", "on")
+    results["recipes:list@0"] = {
       items: [summary],
       hasMore: true,
       incomplete: false,
       cursor: { creationTime: 5, ids: [] },
     }
+    results["recipes:list@c5"] = { items: [pita], hasMore: false, incomplete: false, cursor: null }
+    window.history.replaceState(null, "", "/#/kuvar")
     render(<SignedInApp />)
-    expect(await screen.findByText(/kuvar možda nema sve omiljene/)).toBeInTheDocument()
+
+    await waitFor(() => expect(queryArgs["recipes:cookbook"]).toEqual({ ids: ["r1", "r2"] }))
+    expect(screen.queryByText(/kuvar možda nema sve omiljene/)).not.toBeInTheDocument()
+    delete document.documentElement.dataset.textSize
+  })
+
+  it("does not say there are no favorites when the reading stopped before them", async () => {
+    const user = userEvent.setup()
+    localStorage.setItem("bakini-recepti:simple-mode", "on")
+    // Every page ends early past very long recipes, before any favorite.
+    results["recipes:list"] = { items: [], hasMore: true, incomplete: false, cursor: { creationTime: 5, ids: [] } }
+    window.history.replaceState(null, "", "/#/kuvar")
+    render(<SignedInApp />)
+
+    expect(await screen.findByRole("heading", { name: "Omiljeni još nisu pronađeni" })).toBeInTheDocument()
+    expect(screen.queryByRole("heading", { name: "Još nema omiljenih" })).not.toBeInTheDocument()
+    expect(queryArgs["recipes:cookbook"] ?? "skip").toBe("skip")
+    await user.click(screen.getByRole("button", { name: "Traži dalje" }))
+    expect(await screen.findByRole("heading", { name: "Omiljeni još nisu pronađeni" })).toBeInTheDocument()
     delete document.documentElement.dataset.textSize
   })
 

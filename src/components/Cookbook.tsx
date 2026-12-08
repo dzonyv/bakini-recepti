@@ -84,6 +84,12 @@ export default function Cookbook({ name, simple = false }: { name: string; simpl
 }
 
 /**
+ * A page of favorites can end early when the server goes past very long recipes; the simple
+ * cookbook then reads on from the page's cursor, up to this many pages before it asks the member.
+ */
+const FAVORITE_PAGES = 10
+
+/**
  * Simple mode: a booklet of the member's favorites, newest first, up to the cookbook's limit.
  * When they are too long together for one booklet, the member can make it from fewer.
  */
@@ -100,13 +106,56 @@ function FavoritesCookbook({
 }) {
   const [count, setCount] = useState(MAX_COOKBOOK_RECIPES)
 
-  const favorites = useQuery(api.recipes.list, { favoritesOnly: true, limit: MAX_COOKBOOK_RECIPES })
+  const [pages, setPages] = useState(1)
 
-  const all = favorites?.items.map((recipe) => recipe.id)
+  const [pageLimit, setPageLimit] = useState(FAVORITE_PAGES)
+
+  const favorites = usePages(
+    api.recipes.list,
+    { favoritesOnly: true },
+    MAX_COOKBOOK_RECIPES,
+    pages,
+    (recipe) => recipe.id,
+  )
+
+  // Fewer than a booklet's worth, and the server has more to read.
+  const short = favorites !== undefined && favorites.hasMore && favorites.items.length < MAX_COOKBOOK_RECIPES
+
+  const reading = short && pages < pageLimit
+
+  // Each loaded page that still leaves room asks for the next one (also when it came at once).
+  useEffect(() => {
+    if (reading) setPages((value) => value + 1)
+  }, [reading, pages])
+
+  const settled = favorites !== undefined && !reading && !favorites.loadingMore
+
+  const all = settled ? favorites.items.slice(0, MAX_COOKBOOK_RECIPES).map((recipe) => recipe.id) : undefined
 
   const ids = all?.slice(0, count)
 
   const fewer = ids !== undefined && ids.length > 1 ? Math.floor(ids.length / 2) : undefined
+
+  // Nothing found yet is not "no favorites": the reading stopped before reaching them.
+  if (settled && favorites.items.length === 0 && favorites.hasMore)
+    return (
+      <section className="cookbook-page">
+        <div className="cookbook-tools">
+          <h1>
+            <Icon name="printer" size={28} />
+            Kuvar od omiljenih
+          </h1>
+          <div className="panel empty">
+            <Icon name="heart" size={50} />
+            <h2>Omiljeni još nisu pronađeni</h2>
+            <p>Recepata ima mnogo i neki su veoma dugački, pa je pregledan samo deo.</p>
+            <button type="button" className="primary" onClick={() => setPageLimit((value) => value + FAVORITE_PAGES)}>
+              Traži dalje
+            </button>
+          </div>
+        </div>
+      </section>
+    )
 
   return (
     <QueryBoundary
@@ -125,11 +174,10 @@ function FavoritesCookbook({
         defaultTitle={defaultTitle}
         simple
         incomplete={
-          // The server read only part of them, ended the page early past very long favorites,
+          // The server read only part of them, the reading stopped before a booklet's worth,
           // or the member chose to make the booklet from fewer.
-          favorites?.incomplete === true ||
-          (favorites?.hasMore === true && favorites.items.length < MAX_COOKBOOK_RECIPES) ||
-          (all !== undefined && ids!.length < all.length)
+          settled &&
+          (favorites.incomplete || short || (all !== undefined && ids !== undefined && ids.length < all.length))
         }
         onChange={onChange}
         onBack={() => {}}

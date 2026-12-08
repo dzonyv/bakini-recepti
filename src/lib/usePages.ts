@@ -53,6 +53,9 @@ export default function usePages<Query extends PagedQuery>(
 
       /** Some page was read only partly on the server; results may be missing. */
       incomplete: boolean
+
+      /** A later page is still loading. */
+      loadingMore: boolean
     }
   | undefined {
   // useQueries resubscribes whenever its object changes, so it changes only with the request.
@@ -130,5 +133,6 @@ export default function usePages<Query extends PagedQuery>(
     items,
     hasMore: loaded.length === pages && loaded[pages - 1].hasMore,
     incomplete: loaded.some((page) => page.incomplete === true),
+    loadingMore: loaded.length < pages,
   }
 }

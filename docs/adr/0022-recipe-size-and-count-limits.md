@@ -24,8 +24,9 @@ oporavak bio moguć samo kroz Convex dashboard.
   Granice po polju ostaju iste, pa se postojeća forma i poruke ne menjaju.
 - **Postojeći recepti iznad granice ostaju čitljivi i izmenljivi**, kao recepti sa više od 99
   porcija: izmena prolazi dok recept ne postane duži nego što je bio sačuvan, ni u znakovima ni
-  u bajtovima (`recipeReadBytes`), jer isti broj znakova sa slovima č, ć, š, ž, đ ili posebnim
-  znakovima zauzima više mesta, a skeniranja plaćaju bajtove.
+  u veličini dokumenta. Veličinu meri `getConvexSize` iz `convex/values`, kao sam Convex, jer
+  isti broj znakova sa slovima č, ć, š, ž, đ ili posebnim znakovima zauzima više mesta, a i
+  količina ili duža težina dodaju po nekoliko bajtova; skeniranja plaćaju bajtove.
 - **Najviše 30 novih recepata po članu u 24 sata** (`MAX_NEW_RECIPES_PER_DAY` u
   `convex/recipes.ts`, kod greške `RECIPE_LIMIT`). Broje se recepti člana koji i dalje postoje,
   preko indeksa `by_owner` i vremena nastanka, pa nova tabela nije potrebna. I ovo brojanje ima
@@ -67,7 +68,9 @@ oporavak bio moguć samo kroz Convex dashboard.
   - `recipes.cookbook` traži da član izabere manje recepata (60 recepata u granici je najviše
     oko 5,3 MiB, pa se ovo dešava samo sa starim, prevelikim receptima). Greška ostaje na
     ekranu kuvara uz dugme „Promeni izbor”, a u jednostavnom kuvaru uz „Napravi od manje
-    recepata”, koje prepolovi broj omiljenih u knjižici;
+    recepata”, koje prepolovi broj omiljenih u knjižici. Jednostavni kuvar čita omiljene
+    stranicu po stranicu od kursora (najviše 10 stranica, pa još 10 na „Traži dalje”), a kada
+    do tada ne nađe nijedan, kaže „Omiljeni još nisu pronađeni” umesto „Još nema omiljenih”;
   - `catalogAdmin.deleteIngredient` odbija brisanje jer ne može da potvrdi da se sastojak ne
     koristi.
   Preostala 4 MiB pokrivaju kategorije, katalog sastojaka, favorite i jedan recept pročitan

@@ -1,4 +1,4 @@
-import { v, type Infer } from "convex/values"
+import { getConvexSize, v, type Infer } from "convex/values"
 
 import type { Doc, Id } from "../_generated/dataModel"
 import type { MutationCtx } from "../_generated/server"
@@ -177,9 +177,7 @@ export async function cleanRecipeInput(ctx: MutationCtx, input: RecipeInput, cur
   const description = text(input.description, LIMITS.description, "Opis")
   const length = recipeTextLength({ title, description, ingredients, steps })
   if (length > MAX_RECIPE_TEXT) {
-    // A recipe saved before the limit may stay as long as it is, but must not grow: neither in
-    // characters nor in bytes, which is what scans pay for (a letter like "č" takes two bytes
-    // and "€" three, so the same number of characters can make a larger recipe).
+    // A recipe saved before the limit may stay as long as it is, but must not grow in characters.
     const saved = current ? recipeTextLength(current) : 0
     if (length > saved)
       fail(
@@ -188,14 +186,9 @@ export async function cleanRecipeInput(ctx: MutationCtx, input: RecipeInput, cur
           ? `Ovaj recept je sačuvan pre ograničenja od ${formatCount(MAX_RECIPE_TEXT)} znakova i ne može da postane duži od ${formatCount(saved)}. Sada ima ${formatCount(length)}.`
           : `Recept može imati najviše ${formatCount(MAX_RECIPE_TEXT)} znakova teksta ukupno (naziv, opis, jedinice, napomene i koraci), a ovaj ima ${formatCount(length)}. Skratite opis ili korake.`,
       )
-    if (current && recipeReadBytes({ title, description, imageUrl, ingredients, steps }) > recipeReadBytes(current))
-      fail(
-        "VALIDATION_FAILED",
-        `Ovaj recept je sačuvan pre ograničenja od ${formatCount(MAX_RECIPE_TEXT)} znakova i izmena bi ga povećala: slova kao č, ć, š, ž i đ i posebni znakovi zauzimaju više mesta. Skratite opis ili korake.`,
-      )
   }
 
-  return {
+  const content = {
     title,
     description,
     categoryId: category._id,
@@ -210,4 +203,13 @@ export async function cleanRecipeInput(ctx: MutationCtx, input: RecipeInput, cur
     ingredients,
     steps,
   }
+  // Nor in size, which is what scans pay for: the same number of characters takes more bytes
+  // with letters like "č" (two) or "€" (three), and a quantity or a longer difficulty adds a few.
+  // getConvexSize is how Convex itself counts a document.
+  if (length > MAX_RECIPE_TEXT && current && getConvexSize({ ...current, ...content }) > getConvexSize(current))
+    fail(
+      "VALIDATION_FAILED",
+      `Ovaj recept je sačuvan pre ograničenja od ${formatCount(MAX_RECIPE_TEXT)} znakova i izmena bi ga povećala: slova kao č, ć, š, ž i đ i posebni znakovi zauzimaju više mesta. Skratite opis ili korake.`,
+    )
+  return content
 }
