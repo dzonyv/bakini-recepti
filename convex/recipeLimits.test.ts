@@ -545,6 +545,25 @@ describe("scans over very long recipes", () => {
     expect(newest.items.map((item) => item.title)).toEqual(["Omiljeni 2000", "Omiljeni 1999", "Omiljeni 1998"])
   })
 
+  it("says a title list is incomplete when 2,000 matches leave recipes unread", async () => {
+    const { t, users } = await setup()
+    await t.run(async (ctx) => {
+      const { _id, _creationTime, ...copy } = (await ctx.db.query("recipes").first())!
+      for (let index = 0; index < 2001; index++)
+        await ctx.db.insert("recipes", { ...copy, ownerId: users.other, title: `Recept ${index}` })
+    })
+
+    const all = await t.withIdentity(other).query(api.recipes.list, { sort: "title", limit: 100 })
+    expect(all.items).toHaveLength(100)
+    expect(all.incomplete).toBe(true)
+    const mine = await t.withIdentity(other).query(api.recipes.list, { mineOnly: true, sort: "title", limit: 100 })
+    expect(mine.incomplete).toBe(true)
+    // The same recipes fit the read budget: a search with few matches reads them all.
+    const one = await t.withIdentity(other).query(api.recipes.list, { q: "Recept 2000", sort: "title" })
+    expect(one.items.map((item) => item.title)).toEqual(["Recept 2000"])
+    expect(one.incomplete).toBe(false)
+  })
+
   it("keeps a member's own and favorite recipes complete despite others' long recipes", async () => {
     const { t, category, ingredient } = await setup()
     const as = t.withIdentity(other)

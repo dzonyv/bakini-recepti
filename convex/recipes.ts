@@ -337,7 +337,8 @@ export const list = query({
       let lastRead: Doc<"recipes"> | undefined
       let pageEnd: { recipe: Doc<"recipes">; ids: Id<"recipes">[] } | undefined
       for await (const recipe of source) {
-        if (exhausted) {
+        // Out of budget, or (sorting in memory) at the cap: a recipe is left unread.
+        if (exhausted || (!order && found.length >= stopAt)) {
           unread = true
           break
         }
@@ -355,7 +356,9 @@ export const list = query({
         if (!matches(recipe)) continue
         found.push(recipe)
         if (order && found.length === offset + limit) pageEnd = { recipe, ids: [...tieIds] }
-        if (found.length >= stopAt) break
+        // Index order stops one match past the page; in memory the next recipe, if any, says
+        // whether the cap left some unread.
+        if (order && found.length >= stopAt) break
       }
       return { found, unread, lastRead, pageEnd, tieIds }
     }

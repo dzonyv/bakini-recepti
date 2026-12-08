@@ -51,7 +51,8 @@ oporavak bio moguć samo kroz Convex dashboard.
     lista ne može dalje: završava se sa `incomplete` umesto da vrati isti kursor;
   - sortiranje po nazivu, „Omiljeni” i „Moji recepti” po vremenu pripreme sortiraju u memoriji
     i ne mogu da se nastave kursorom, nego se stranice uzimaju preko `offset`; vraćaju ono što
-    su našli sa oznakom `incomplete`, kao i `pantry.suggestions`. Lista, kuvar, jednostavan
+    su našli sa oznakom `incomplete`, kao i `pantry.suggestions`. Oznaka stoji i kada sortiranje
+    po nazivu stane na 2.000 pogodaka, a iza njih ima još nepročitanih recepata. Lista, kuvar, jednostavan
     prikaz, jednostavni kuvar i ostava tada članu kažu da je pregledan samo deo kolekcije.
     Ručni izbor za kuvar uz to obaveštenje nudi „Prikaži od najnovijih”, koje se nastavlja
     kursorom, a već izabrani recepti ostaju izabrani.
