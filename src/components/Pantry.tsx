@@ -7,6 +7,7 @@ import { normalize } from "../../convex/lib/normalize"
 import { convexErrorMessage } from "../lib/errors"
 import usePages from "../lib/usePages"
 import Icon from "./Icon"
+import IncompleteNotice from "./IncompleteNotice"
 import RecipeImage from "./RecipeImage"
 import { useConfirm } from "./ConfirmDialog"
 
@@ -145,6 +146,11 @@ export default function Pantry({ onOpen }: { onOpen: (id: string) => void }) {
       </section>
 
       <h2 className="pantry-suggestions-title">Šta mogu da skuvam</h2>
+      {suggestions?.incomplete && (
+        <IncompleteNotice>
+          Neki recepti su veoma dugački, pa su predlozi napravljeni od dela kolekcije.
+        </IncompleteNotice>
+      )}
       {suggestions === undefined ? (
         <p role="status">Učitavanje predloga…</p>
       ) : suggestions.items.length === 0 ? (

@@ -1,4 +1,4 @@
-import { v, type Infer } from "convex/values"
+import { getConvexSize, v, type Infer } from "convex/values"
 
 import type { Doc, Id } from "../_generated/dataModel"
 import type { MutationCtx } from "../_generated/server"
@@ -20,6 +20,80 @@ export const LIMITS = {
   instruction: 2000,
   imageUrl: 2048,
 } as const
+
+/**
+ * The most text one recipe may hold in total: title, description, steps, and units and notes of
+ * its ingredients. The per-field limits alone would allow about 400,000 characters (100 steps of
+ * 2,000), which is enough for a few dozen recipes to exhaust a query's 16 MiB read limit. A long
+ * real family recipe (a 1,000-character description and 30 steps of 300 characters) has about
+ * 11,000 characters, so 20,000 leaves room while capping a document at roughly 90 KiB: at most
+ * 60,000 bytes of text (3 bytes per character), a 2,048-character image address and 200
+ * ingredient lines of about 100 bytes each. Units and notes count because members type them.
+ */
+export const MAX_RECIPE_TEXT = 20000
+
+type RecipeText = {
+  title: string
+  description: string | null
+  ingredients: { unit: string | null; note: string | null }[]
+  steps: string[]
+}
+
+/** Characters of member-typed text in a recipe, as `MAX_RECIPE_TEXT` counts them. */
+export function recipeTextLength(recipe: RecipeText) {
+  let length = recipe.title.length + (recipe.description?.length ?? 0)
+  for (const line of recipe.ingredients) length += (line.unit?.length ?? 0) + (line.note?.length ?? 0)
+  for (const step of recipe.steps) length += step.length
+  return length
+}
+
+function utf8Bytes(value: string | null) {
+  if (!value) return 0
+  let bytes = 0
+  // Each UTF-16 unit is at most 3 bytes of UTF-8; a surrogate pair counts 6 for its 4.
+  for (let index = 0; index < value.length; index++) {
+    const code = value.charCodeAt(index)
+    bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : 3
+  }
+  return bytes
+}
+
+/**
+ * An upper bound of what reading the recipe costs against Convex's read limit: its UTF-8 text
+ * plus generous room for ids, numbers and field names. Works for recipes saved before
+ * `MAX_RECIPE_TEXT` too, so scans can stop before one oversized recipe after another breaks them.
+ */
+export function recipeReadBytes(recipe: RecipeText & { imageUrl: string | null }) {
+  let bytes = 512 + utf8Bytes(recipe.title) + utf8Bytes(recipe.description) + utf8Bytes(recipe.imageUrl)
+  for (const line of recipe.ingredients) bytes += 160 + utf8Bytes(line.unit) + utf8Bytes(line.note)
+  for (const step of recipe.steps) bytes += 16 + utf8Bytes(step)
+  return bytes
+}
+
+/**
+ * Bytes of recipes one query or mutation reads while scanning the collection. Convex stops a
+ * function at 16 MiB; the remaining 4 MiB cover categories, the ingredient catalog, favorites
+ * and the one recipe read past the budget (at most 1 MiB). A real collection of about 5 KB per
+ * recipe fits about 2,400 recipes, more than any scan here looks at.
+ */
+export const RECIPE_SCAN_BYTES = 12 * 1024 * 1024
+
+/**
+ * Counts the recipes a scan reads. `spend(recipe)` returns false once the budget is used up,
+ * and the scan stops after that recipe.
+ */
+export function readBudget(bytes = RECIPE_SCAN_BYTES) {
+  let left = bytes
+  return (recipe: Doc<"recipes">) => {
+    left -= recipeReadBytes(recipe)
+    return left > 0
+  }
+}
+
+/** "20.000": Serbian thousands separator for messages. */
+export function formatCount(value: number) {
+  return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ".")
+}
 
 export const recipeInput = v.object({
   title: v.string(),
@@ -100,9 +174,23 @@ export async function cleanRecipeInput(ctx: MutationCtx, input: RecipeInput, cur
     return instruction
   })
 
-  return {
+  const description = text(input.description, LIMITS.description, "Opis")
+  const length = recipeTextLength({ title, description, ingredients, steps })
+  if (length > MAX_RECIPE_TEXT) {
+    // A recipe saved before the limit may stay as long as it is, but must not grow in characters.
+    const saved = current ? recipeTextLength(current) : 0
+    if (length > saved)
+      fail(
+        "VALIDATION_FAILED",
+        saved > MAX_RECIPE_TEXT
+          ? `Ovaj recept je sačuvan pre ograničenja od ${formatCount(MAX_RECIPE_TEXT)} znakova i ne može da postane duži od ${formatCount(saved)}. Sada ima ${formatCount(length)}.`
+          : `Recept može imati najviše ${formatCount(MAX_RECIPE_TEXT)} znakova teksta ukupno (naziv, opis, jedinice, napomene i koraci), a ovaj ima ${formatCount(length)}. Skratite opis ili korake.`,
+      )
+  }
+
+  const content = {
     title,
-    description: text(input.description, LIMITS.description, "Opis"),
+    description,
     categoryId: category._id,
     prepTimeMinutes: wholeNumber(input.prepTimeMinutes, LIMITS.prepTimeMinutes, "Vreme pripreme"),
     // A recipe saved before the limit of 99 may keep its own number of servings.
@@ -115,4 +203,13 @@ export async function cleanRecipeInput(ctx: MutationCtx, input: RecipeInput, cur
     ingredients,
     steps,
   }
+  // Nor in size, which is what scans pay for: the same number of characters takes more bytes
+  // with letters like "č" (two) or "€" (three), and a quantity or a longer difficulty adds a few.
+  // getConvexSize is how Convex itself counts a document.
+  if (length > MAX_RECIPE_TEXT && current && getConvexSize({ ...current, ...content }) > getConvexSize(current))
+    fail(
+      "VALIDATION_FAILED",
+      `Ovaj recept je sačuvan pre ograničenja od ${formatCount(MAX_RECIPE_TEXT)} znakova i izmena bi ga povećala: slova kao č, ć, š, ž i đ i posebni znakovi zauzimaju više mesta. Skratite opis ili korake.`,
+    )
+  return content
 }

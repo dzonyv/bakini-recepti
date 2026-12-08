@@ -83,7 +83,11 @@ describe("pantry", () => {
   it("suggests nothing for an empty pantry and pages the rest", async () => {
     const { t, id } = await setup()
 
-    expect(await t.withIdentity(mira).query(api.pantry.suggestions, {})).toEqual({ items: [], hasMore: false })
+    expect(await t.withIdentity(mira).query(api.pantry.suggestions, {})).toEqual({
+      items: [],
+      hasMore: false,
+      incomplete: false,
+    })
 
     await stock(t, mira, [id("ulje")])
     const page = await t.withIdentity(mira).query(api.pantry.suggestions, { limit: 2 })

@@ -16,6 +16,8 @@ import {
 import usePages from "../lib/usePages"
 import CookbookBooklet from "./CookbookBooklet"
 import Icon from "./Icon"
+import IncompleteNotice from "./IncompleteNotice"
+import QueryBoundary from "./QueryBoundary"
 import RecipeImage from "./RecipeImage"
 
 const PAGE = 30
@@ -36,16 +38,14 @@ const SOURCES: { value: Source; label: string }[] = [
 export default function Cookbook({ name, simple = false }: { name: string; simple?: boolean }) {
   const [settings, setSettings] = useState<CookbookSettings>(readCookbookSettings)
 
-  const [stage, setStage] = useState<"pick" | "preview">(simple ? "preview" : "pick")
+  const [stage, setStage] = useState<"pick" | "preview">("pick")
 
   useEffect(() => saveCookbookSettings(settings), [settings])
 
   const update = (change: Partial<CookbookSettings>) => setSettings((old) => ({ ...old, ...change }))
 
-  // Simple mode: the favorites, newest first, up to the cookbook's limit.
-  const favorites = useQuery(api.recipes.list, simple ? { favoritesOnly: true, limit: MAX_COOKBOOK_RECIPES } : "skip")
-
-  const ids = simple ? favorites?.items.map((recipe) => recipe.id) : settings.ids
+  if (simple)
+    return <FavoritesCookbook settings={settings} defaultTitle={defaultCookbookTitle(name)} onChange={update} />
 
   if (stage === "pick")
     return (
@@ -59,15 +59,134 @@ export default function Cookbook({ name, simple = false }: { name: string; simpl
       />
     )
 
+  const back = () => setStage("pick")
+
+  // A selection the server cannot put together (too long in all) keeps the way back to the picker.
   return (
-    <CookbookPreview
-      ids={ids}
-      settings={settings}
-      defaultTitle={defaultCookbookTitle(name)}
-      simple={simple}
-      onChange={update}
-      onBack={() => setStage("pick")}
-    />
+    <QueryBoundary
+      resetKey={settings.ids.join()}
+      action={
+        <button type="button" onClick={back}>
+          Promeni izbor
+        </button>
+      }
+    >
+      <CookbookPreview
+        ids={settings.ids}
+        settings={settings}
+        defaultTitle={defaultCookbookTitle(name)}
+        simple={false}
+        onChange={update}
+        onBack={back}
+      />
+    </QueryBoundary>
+  )
+}
+
+/**
+ * A page of favorites can end early when the server goes past very long recipes; the simple
+ * cookbook then reads on from the page's cursor, up to this many pages before it asks the member.
+ */
+const FAVORITE_PAGES = 10
+
+/**
+ * Simple mode: a booklet of the member's favorites, newest first, up to the cookbook's limit.
+ * When they are too long together for one booklet, the member can make it from fewer.
+ */
+function FavoritesCookbook({
+  settings,
+  defaultTitle,
+  onChange,
+}: {
+  settings: CookbookSettings
+
+  defaultTitle: string
+
+  onChange: (change: Partial<CookbookSettings>) => void
+}) {
+  const [count, setCount] = useState(MAX_COOKBOOK_RECIPES)
+
+  const [pages, setPages] = useState(1)
+
+  const [pageLimit, setPageLimit] = useState(FAVORITE_PAGES)
+
+  const favorites = usePages(
+    api.recipes.list,
+    { favoritesOnly: true },
+    MAX_COOKBOOK_RECIPES,
+    pages,
+    (recipe) => recipe.id,
+  )
+
+  // Fewer than a booklet's worth, and the server has more to read.
+  const short = favorites !== undefined && favorites.hasMore && favorites.items.length < MAX_COOKBOOK_RECIPES
+
+  const reading = short && pages < pageLimit
+
+  // Each loaded page that still leaves room asks for the next one (also when it came at once).
+  useEffect(() => {
+    if (reading) setPages((value) => value + 1)
+  }, [reading, pages])
+
+  const settled = favorites !== undefined && !reading && !favorites.loadingMore
+
+  const all = settled ? favorites.items.slice(0, MAX_COOKBOOK_RECIPES).map((recipe) => recipe.id) : undefined
+
+  const ids = all?.slice(0, count)
+
+  const fewer = ids !== undefined && ids.length > 1 ? Math.floor(ids.length / 2) : undefined
+
+  // The reading stopped at the page limit with room left in the booklet: the member can read on.
+  const readOn = () => setPageLimit((value) => value + FAVORITE_PAGES)
+
+  // Nothing found yet is not "no favorites": the reading stopped before reaching them.
+  if (settled && favorites.items.length === 0 && favorites.hasMore)
+    return (
+      <section className="cookbook-page">
+        <div className="cookbook-tools">
+          <h1>
+            <Icon name="printer" size={28} />
+            Kuvar od omiljenih
+          </h1>
+          <div className="panel empty">
+            <Icon name="heart" size={50} />
+            <h2>Omiljeni još nisu pronađeni</h2>
+            <p>Recepata ima mnogo i neki su veoma dugački, pa je pregledan samo deo.</p>
+            <button type="button" className="primary" onClick={readOn}>
+              Traži dalje
+            </button>
+          </div>
+        </div>
+      </section>
+    )
+
+  return (
+    <QueryBoundary
+      resetKey={ids?.join()}
+      action={
+        fewer !== undefined && (
+          <button type="button" onClick={() => setCount(fewer)}>
+            Napravi od manje recepata
+          </button>
+        )
+      }
+    >
+      <CookbookPreview
+        ids={ids}
+        settings={settings}
+        defaultTitle={defaultTitle}
+        simple
+        incomplete={
+          // The server read only part of them, the reading stopped before a booklet's worth,
+          // or the member chose to make the booklet from fewer.
+          settled &&
+          (favorites.incomplete || short || (all !== undefined && ids !== undefined && ids.length < all.length))
+        }
+        onReadOn={settled && short ? readOn : undefined}
+        onChange={onChange}
+        onBack={() => {}}
+      />
+    </QueryBoundary>
   )
 }
 
@@ -90,6 +209,10 @@ function CookbookPicker({
 
   const [pages, setPages] = useState(1)
 
+  // By title the server sorts what it read, so a list cut short by very long recipes cannot go
+  // on; newest first reads on from a cursor. The chosen recipes stay either way.
+  const [order, setOrder] = useState<"title" | "newest">("title")
+
   const q = useDeferredValue(text.trim())
 
   const categories = useQuery(api.categories.list)
@@ -101,7 +224,7 @@ function CookbookPicker({
       categorySlug: category || undefined,
       favoritesOnly: source === "favorites" || undefined,
       mineOnly: source === "mine" || undefined,
-      sort: "title",
+      sort: order,
     },
     PAGE,
     pages,
@@ -109,6 +232,11 @@ function CookbookPicker({
   )
 
   const chosen = new Set(selected)
+
+  const switchOrder = (next: "title" | "newest") => {
+    setOrder(next)
+    setPages(1)
+  }
 
   const full = selected.length >= MAX_COOKBOOK_RECIPES
 
@@ -198,9 +326,32 @@ function CookbookPicker({
         ))}
       </div>
 
+      {order === "newest" && (
+        <div className="cookbook-order">
+          <p className="muted">Recepti su poređani od najnovijih.</p>
+          <button type="button" className="link-button" onClick={() => switchOrder("title")}>
+            Poređaj po nazivu
+          </button>
+        </div>
+      )}
+      {result?.incomplete &&
+        (order === "title" ? (
+          <IncompleteNotice
+            action={
+              <button type="button" onClick={() => switchOrder("newest")}>
+                Prikaži od najnovijih
+              </button>
+            }
+          >
+            Neki recepti su veoma dugački, pa je po nazivu pregledan samo deo kolekcije. Od najnovijih se može čitati
+            dalje, a izabrani recepti ostaju izabrani.
+          </IncompleteNotice>
+        ) : (
+          <IncompleteNotice />
+        ))}
       {result === undefined ? (
         <p role="status">Učitavanje recepata…</p>
-      ) : result.items.length === 0 ? (
+      ) : result.items.length === 0 && !result.hasMore ? (
         <div className="panel empty">
           <Icon name="leaf" size={50} />
           <h2>
@@ -218,18 +369,23 @@ function CookbookPicker({
         </div>
       ) : (
         <>
-          <div className="cookbook-bulk">
-            <button type="button" disabled={allShownChosen || full} onClick={chooseShown}>
-              <Icon name="check" size={20} />
-              Označi sve prikazane
-            </button>
-            {selected.length > 0 && (
-              <button type="button" onClick={() => onChange([])}>
-                <Icon name="x" size={20} />
-                Poništi izbor
+          {/* A page can end before any match when the server goes past very long recipes. */}
+          {result.items.length === 0 ? (
+            <p className="muted">Pregledan je deo recepata, a ovde još nema pogodaka. „Učitaj još” traži dalje.</p>
+          ) : (
+            <div className="cookbook-bulk">
+              <button type="button" disabled={allShownChosen || full} onClick={chooseShown}>
+                <Icon name="check" size={20} />
+                Označi sve prikazane
               </button>
-            )}
-          </div>
+              {selected.length > 0 && (
+                <button type="button" onClick={() => onChange([])}>
+                  <Icon name="x" size={20} />
+                  Poništi izbor
+                </button>
+              )}
+            </div>
+          )}
           <ul className="cookbook-choices">
             {result.items.map((recipe) => (
               <li key={recipe.id}>
@@ -279,6 +435,8 @@ function CookbookPreview({
   settings,
   defaultTitle,
   simple,
+  incomplete = false,
+  onReadOn,
   onChange,
   onBack,
 }: {
@@ -290,6 +448,12 @@ function CookbookPreview({
   defaultTitle: string
 
   simple: boolean
+
+  /** Simple mode: the server read only part of the favorites. */
+  incomplete?: boolean
+
+  /** Simple mode: the reading stopped with room left in the booklet and can go on. */
+  onReadOn?: () => void
 
   onChange: (change: Partial<CookbookSettings>) => void
 
@@ -328,6 +492,19 @@ function CookbookPreview({
           <Icon name="printer" size={28} />
           {simple ? "Kuvar od omiljenih" : "Porodični kuvar"}
         </h1>
+        {incomplete && (
+          <IncompleteNotice
+            action={
+              onReadOn && (
+                <button type="button" onClick={onReadOn}>
+                  Traži dalje
+                </button>
+              )
+            }
+          >
+            Neki omiljeni recepti su veoma dugački, pa kuvar možda nema sve omiljene.
+          </IncompleteNotice>
+        )}
         {empty ? (
           <div className="panel empty">
             <Icon name="heart" size={50} />

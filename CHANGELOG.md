@@ -7,12 +7,19 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ## [Unreleased]
 
+### Added
+
+- Administrator može da ukloni tuđi recept: na stranici recepta je dugme „Ukloni recept (administrator)”, uz potvrdu. Uklanjaju se i omiljeni, jelovnici, beleške, dnevnik kuvanja i fotografija tog recepta.
+
 ### Fixed
 
 - Traka za pomeranje u prozoru „Šta je novo” i u prozoru sa filterima više ne viri preko zaobljenih uglova.
 
 ### Security
 
+- Recept može imati ukupno najviše 20.000 znakova teksta (naziv, opis, jedinice, napomene i koraci), a član može dodati najviše 30 recepata u 24 sata. Ranije je jedan član mogao da ubaci dovoljno ogromnih recepata da lista recepata prestane da radi svima. Stariji duži recepti ostaju čitljivi i mogu da se menjaju, ali ne i da porastu, ni u broju znakova ni u zauzetom prostoru.
+- Lista recepata, predlozi iz ostave, „Iznenadi me”, porodični kuvar i brisanje sastojka čitaju najviše 12 MiB recepata, pa ih ni veoma dugački recepti ne mogu oboriti. Kada je zbog toga pregledan samo deo kolekcije, „Učitaj još” u pretrazi i „Još recepata” pri izboru jela za jelovnik nastavljaju tamo gde je stalo, a gde to nije moguće (sortiranje po nazivu, ostava), aplikacija to kaže, a izbor recepata za kuvar tada nudi prikaz od najnovijih, koji čita dalje i ne gubi izabrane recepte. „Omiljeni” i „Moji recepti” čitaju samo recepte tog člana, pa na njih tuđi recepti ne utiču. Kada su izabrani recepti zajedno predugački za jedan kuvar, uz poruku ostaje dugme „Promeni izbor”, a u jednostavnom prikazu „Napravi od manje recepata”.
+- Recept zakazan u jelovniku na hiljade dana ranije nije mogao da se obriše; sada se veze sa obrisanim receptom brišu u delovima.
 - Recept više ne može da prikaže sliku sa tuđeg sajta. Server odbija adresu slike koju ne postavlja sama aplikacija, a stare takve adrese se ne prikazuju (ni iz recepata sačuvanih na uređaju) i brišu se pri sledećem čuvanju recepta, pa član ne može da sazna ko je i kada otvorio njegov recept. Content-Security-Policy dozvoljava slike samo sa aplikacije, iz Convex storage-a i Clerk profilnih slika.
 - Fotografija recepta ide na server koji pre čuvanja proverava nalog, recept, tip i veličinu: fajl koji nije JPEG, PNG ili WebP do 5 MB se ne čuva uopšte. Ranije je svaki prijavljen član mogao da pošalje neograničeno fajlova bilo koje veličine, koji su ostajali bar dan.
 - Broj fotografija koje se mogu poslati je ograničen: član najviše 20 na sat i 60 na dan, cela porodica 300 na dan. Kad se granica dostigne, forma to jasno kaže, a recept ostaje sačuvan bez fotografije.

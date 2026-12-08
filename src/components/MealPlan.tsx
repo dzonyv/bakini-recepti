@@ -4,6 +4,7 @@ import { useCallback, useDeferredValue, useEffect, useRef, useState } from "reac
 import { api } from "../../convex/_generated/api"
 import type { Id } from "../../convex/_generated/dataModel"
 import { convexErrorMessage } from "../lib/errors"
+import usePages from "../lib/usePages"
 import { addDays, dayLabel, isoDay, mondayOf, weekLabel } from "../lib/week"
 import Icon from "./Icon"
 import RecipeImage from "./RecipeImage"
@@ -131,7 +132,13 @@ export default function MealPlan({ onOpen }: { onOpen: (id: string) => void }) {
   )
 }
 
-/** Chooses a recipe for a day of the menu, with a search over the whole collection. */
+const PICKER_PAGE = 20
+
+/**
+ * Chooses a recipe for a day of the menu, with a search over the whole collection. "Još
+ * recepata" continues the search where the previous page stopped, so a recipe behind many very
+ * long ones is still reachable.
+ */
 function RecipePicker({
   day,
   onClose,
@@ -144,7 +151,11 @@ function RecipePicker({
 
   const q = useDeferredValue(text.trim())
 
-  const results = useQuery(api.recipes.list, { q: q || undefined, limit: 20 })
+  // Pages shown for this search; a new search starts again from one page.
+  const [pages, setPages] = useState({ q, count: 1 })
+  const count = pages.q === q ? pages.count : 1
+
+  const results = usePages(api.recipes.list, { q: q || undefined }, PICKER_PAGE, count, (recipe) => recipe.id)
 
   const add = useMutation(api.mealPlan.add)
 
@@ -202,19 +213,31 @@ function RecipePicker({
         )}
         {results === undefined ? (
           <p role="status">Učitavanje recepata…</p>
-        ) : results.items.length === 0 ? (
+        ) : results.items.length === 0 && !results.hasMore ? (
           <p>Nema recepata za ovu pretragu.</p>
         ) : (
-          <ul className="picker-results">
-            {results.items.map((recipe) => (
-              <li key={recipe.id}>
-                <button type="button" onClick={() => void choose(recipe.id)}>
-                  <RecipeImage imageUrl={recipe.imageUrl} alt="" className="menu-thumb" decorative />
-                  <span>{recipe.title}</span>
+          <>
+            {results.items.length === 0 && (
+              <p className="muted">Pregledan je deo recepata, a ovde još nema pogodaka. „Još recepata” traži dalje.</p>
+            )}
+            <ul className="picker-results">
+              {results.items.map((recipe) => (
+                <li key={recipe.id}>
+                  <button type="button" onClick={() => void choose(recipe.id)}>
+                    <RecipeImage imageUrl={recipe.imageUrl} alt="" className="menu-thumb" decorative />
+                    <span>{recipe.title}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {results.hasMore && (
+              <div className="pagination">
+                <button type="button" onClick={() => setPages({ q, count: count + 1 })}>
+                  Još recepata
                 </button>
-              </li>
-            ))}
-          </ul>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

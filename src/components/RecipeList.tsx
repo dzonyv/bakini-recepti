@@ -8,11 +8,15 @@ import { visitBaseline } from "../lib/lastVisit"
 import usePages from "../lib/usePages"
 import FilterSheet, { activeFilterCount, NO_FILTERS, type Filters } from "./FilterSheet"
 import Icon from "./Icon"
+import IncompleteNotice from "./IncompleteNotice"
 import { RecipeGridSkeleton } from "./LoadingSkeleton"
 import RecipeCard from "./RecipeCard"
 import Tip from "./Tip"
 
 const PAGE = 24
+
+// The server ended a page early on very long recipes before finding anything yet.
+const SEARCHED_PART = "Pregledan je deo recepata, a ovde još nema pogodaka. „Učitaj još” traži dalje."
 
 /** "Dobro jutro" before noon, "Dobar dan" until six, then "Dobro veče". */
 export function greeting(hour = new Date().getHours()) {
@@ -228,9 +232,10 @@ export default function RecipeList({
           {error}
         </p>
       )}
+      {result?.incomplete && <IncompleteNotice />}
       {result === undefined ? (
         <RecipeGridSkeleton />
-      ) : result.items.length === 0 ? (
+      ) : result.items.length === 0 && !result.hasMore ? (
         <div className="panel empty">
           <Icon name="leaf" size={50} />
           <h2>{favoritesOnly ? "Još nema omiljenih" : "Nema recepata za ovaj izbor"}</h2>
@@ -242,6 +247,7 @@ export default function RecipeList({
         </div>
       ) : (
         <>
+          {result.items.length === 0 && <p className="muted">{SEARCHED_PART}</p>}
           <div className="recipe-grid">
             {result.items.map((recipe) => (
               <RecipeCard

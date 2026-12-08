@@ -249,7 +249,8 @@ export const HELP_TOPICS: HelpTopic[] = [
     steps: [
       "Novi član posle registracije čeka odobrenje. Broj članova koji čekaju vidi se kod „Nalog”.",
       "Otvorite „Nalog” → „Administracija” → „Članovi” i dodirnite „Odobri”.",
-      "„Onemogući” zatvara pristup, a „Aktiviraj” ga vraća.",
+      "„Onemogući” zatvara pristup, a „Aktiviraj” ga vraća. Recepti onemogućenog člana ostaju.",
+      "Tuđi recept uklanjate na njegovoj stranici dugmetom „Ukloni recept (administrator)”.",
       "U „Kategorije” i „Sastojci” uređujete katalog.",
     ],
     keywords: "odobri član nalog admin kategorije sastojci",

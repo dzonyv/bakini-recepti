@@ -137,6 +137,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .notice { background: #fff6e7; border-radius: 12px; padding: 16px; margin: 16px 0; }
 .notice p { margin: 0 0 10px; }
 .error { color: #842f21; background: #fff0ec; }
+.notice-actions { display: flex; gap: 12px; flex-wrap: wrap; }
 .empty { text-align: center; padding: 40px 20px; }
 /* The reset makes icons blocks; centered like the text under them. */
 .empty > svg, .empty > span > svg { margin-inline: auto; }
@@ -820,6 +821,7 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .picker-head h2 { margin: 0; }
 .picker label { margin-bottom: 10px; }
 .picker-results { list-style: none; margin: 0; padding: 0; overflow-y: auto; }
+.picker .pagination { flex: none; margin-top: 12px; }
 .day-choices { display: grid; gap: 8px; }
 .day-choices button { min-height: 52px; justify-content: flex-start; padding: 0 16px; border-radius: 14px; font-size: 17px; text-align: left; }
 
@@ -1036,6 +1038,8 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .cookbook-source button[aria-pressed=true] { background: #fff; color: #2b2622; font-weight: 800; box-shadow: 0 2px 6px rgba(43, 38, 34, .12); }
 .cookbook-source button:not(:disabled):hover { background: #fffaf5; transform: none; }
 .cookbook-bulk { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.cookbook-order { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 12px; }
+.cookbook-order p { margin: 0; }
 .cookbook-choices { display: grid; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
 .cookbook-choices label { display: flex; flex-direction: row; align-items: center; margin: 0; font-weight: 400; gap: 14px; min-height: 64px; padding: 8px 14px; border: 1.5px solid #eadfd2; border-radius: 16px; background: #fff; cursor: pointer; }
 .cookbook-choices label.is-chosen { border-color: #b4532f; background: #fff6f1; }

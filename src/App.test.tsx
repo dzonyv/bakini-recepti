@@ -29,13 +29,17 @@ vi.mock("convex/react", () => ({
     if (value instanceof Error) throw value
     return value
   },
-  // Paged lists: each page is looked up as "name@offset" first, then by name alone.
-  useQueries: (queries: Record<string, { query: unknown; args: { offset?: number } }>) =>
+  // Paged lists: each page is looked up as "name@offset" (or "name@c<creationTime>" when it
+  // continues from a cursor) first, then by name alone.
+  useQueries: (
+    queries: Record<string, { query: unknown; args: { offset?: number; cursor?: { creationTime: number } } }>,
+  ) =>
     Object.fromEntries(
       Object.entries(queries).map(([key, { query, args }]) => {
         const name = getFunctionName(query as never)
         queryArgs[name] = args
-        return [key, results[`${name}@${args.offset ?? 0}`] ?? results[name]]
+        const at = args.cursor ? `c${args.cursor.creationTime}` : `${args.offset ?? 0}`
+        return [key, results[`${name}@${at}`] ?? results[name]]
       }),
     ),
   useConvex: () => ({
@@ -395,6 +399,75 @@ describe("recipe editing", () => {
 
     expect(screen.queryByRole("button", { name: "Izmeni recept" })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Obriši recept" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Ukloni recept (administrator)" })).not.toBeInTheDocument()
+  })
+
+  it("lets an administrator remove another member's recipe after confirmation", async () => {
+    results["users:me"] = { displayName: "Ana", status: "ACTIVE", role: "ADMIN" }
+    const adminRemove = vi.fn(() => Promise.resolve(null))
+    const remove = vi.fn(() => Promise.resolve(null))
+    mutations["recipes:adminRemove"] = adminRemove
+    mutations["recipes:remove"] = remove
+    results["recipes:get:r1"] = { ...detail, canEdit: false, canAdminRemove: true }
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Prebranac iz rerne" }))
+    expect(screen.queryByRole("button", { name: "Izmeni recept" })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Ukloni recept (administrator)" }))
+    const dialog = screen.getByRole("alertdialog", { name: "Ukloniti tuđi recept „Prebranac iz rerne“?" })
+    expect(dialog).toHaveTextContent("Recept je dodao/la Mira.")
+    await user.click(within(dialog).getByRole("button", { name: "Odustani" }))
+    expect(adminRemove).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole("button", { name: "Ukloni recept (administrator)" }))
+    await user.click(screen.getByRole("button", { name: "Da, ukloni" }))
+
+    expect(adminRemove).toHaveBeenCalledWith({ id: "r1" })
+    expect(remove).not.toHaveBeenCalled()
+    expect(await screen.findByRole("button", { name: "Dodaj recept" })).toBeInTheDocument()
+  })
+
+  it("shows the server's message when an administrator cannot remove a recipe", async () => {
+    results["users:me"] = { displayName: "Ana", status: "ACTIVE", role: "ADMIN" }
+    mutations["recipes:adminRemove"] = vi.fn(() =>
+      Promise.reject(new ConvexError({ code: "NOT_FOUND", message: "Recept ne postoji." })),
+    )
+    results["recipes:get:r1"] = { ...detail, canEdit: false, canAdminRemove: true }
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Prebranac iz rerne" }))
+    await user.click(screen.getByRole("button", { name: "Ukloni recept (administrator)" }))
+    await user.click(screen.getByRole("button", { name: "Da, ukloni" }))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Recept ne postoji.")
+    expect(screen.getByRole("heading", { name: "Prebranac iz rerne" })).toBeInTheDocument()
+  })
+
+  it("shows the daily recipe limit from the server when saving a new recipe", async () => {
+    mutations["recipes:create"] = vi.fn(() =>
+      Promise.reject(
+        new ConvexError({
+          code: "RECIPE_LIMIT",
+          message: "U poslednja 24 sata ste dodali 30 recepata, koliko je najviše dozvoljeno.",
+        }),
+      ),
+    )
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Dodaj recept" }))
+    // Lazy screen: wait until its code has loaded.
+    await screen.findByRole("heading", { name: "Dodaj recept" })
+    await user.type(await screen.findByLabelText("Naziv recepta"), "Čorba")
+    await user.selectOptions(screen.getByLabelText("Kategorija"), "c1")
+    await user.click(screen.getByRole("button", { name: "+ Pasulj" }))
+    await user.type(screen.getByLabelText("Korak 1"), "Skuvati.")
+    await user.click(screen.getByRole("button", { name: "Sačuvaj recept" }))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("najviše dozvoljeno")
+    expect(screen.getByLabelText("Naziv recepta")).toHaveValue("Čorba")
   })
 })
 
@@ -536,6 +609,36 @@ describe("favorites and filters", () => {
     await userEvent.click(screen.getByRole("button", { name: "Omiljeni" }))
 
     expect(screen.getByText("Još nema omiljenih")).toBeInTheDocument()
+  })
+
+  it("says when the server read only part of the collection", () => {
+    results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }
+    results["recipes:list"] = { items: [summary], hasMore: false, incomplete: true }
+
+    render(<SignedInApp />)
+
+    expect(screen.getByText(/pregledan samo deo kolekcije/)).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Prebranac iz rerne" })).toBeInTheDocument()
+  })
+
+  it("offers to search further when a page ended early without results", () => {
+    results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }
+    results["recipes:list"] = { items: [], hasMore: true, incomplete: false, cursor: { creationTime: 5 } }
+
+    render(<SignedInApp />)
+
+    expect(screen.getByText(/Pregledan je deo recepata/)).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Učitaj još" })).toBeInTheDocument()
+    expect(screen.queryByText("Nema recepata za ovaj izbor")).not.toBeInTheDocument()
+  })
+
+  it("shows no notice when the whole collection was read", () => {
+    results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }
+    results["recipes:list"] = { items: [summary], hasMore: false, incomplete: false }
+
+    render(<SignedInApp />)
+
+    expect(screen.queryByText(/pregledan samo deo kolekcije/)).not.toBeInTheDocument()
   })
 })
 
@@ -1661,6 +1764,32 @@ describe("kitchen", () => {
     ).toBeInTheDocument()
   })
 
+  it("continues the menu's recipe search past a page that found nothing", async () => {
+    const plan = vi.fn(() => Promise.resolve("m2"))
+    mutations["mealPlan:add"] = plan
+    results["recipes:list@0"] = { items: [], hasMore: true, incomplete: false, cursor: { creationTime: 5, ids: [] } }
+    results["recipes:list@c5"] = {
+      items: [{ ...summary, id: "r9", title: "Stari gulaš" }],
+      hasMore: false,
+      cursor: null,
+    }
+    window.history.replaceState(null, "", "/#/jelovnik")
+    const user = userEvent.setup()
+    render(<SignedInApp />)
+
+    await user.click(await screen.findByRole("button", { name: /Izaberi jelo za Utorak/ }))
+    const picker = await screen.findByRole("dialog")
+    expect(within(picker).getByText(/Pregledan je deo recepata/)).toBeInTheDocument()
+    expect(within(picker).queryByText("Nema recepata za ovu pretragu.")).not.toBeInTheDocument()
+    await user.click(within(picker).getByRole("button", { name: "Još recepata" }))
+
+    expect(queryArgs["recipes:list"]).toMatchObject({ cursor: { creationTime: 5 }, limit: 20 })
+    const found = await within(picker).findByRole("button", { name: "Stari gulaš" })
+    expect(within(picker).queryByRole("button", { name: "Još recepata" })).not.toBeInTheDocument()
+    await user.click(found)
+    expect(plan).toHaveBeenCalledWith({ day: "2026-10-20", recipeId: "r9" })
+  })
+
   it("puts a recipe on the shopping list for the chosen servings and plans it on a day", async () => {
     results["recipes:get:r1"] = {
       ...summary,
@@ -1760,6 +1889,19 @@ describe("pantry", () => {
     await user.click(screen.getByRole("button", { name: "Nazad" }))
 
     expect(screen.getByRole("heading", { name: "Moja ostava" })).toBeInTheDocument()
+  })
+
+  it("says when suggestions come from only part of the collection", async () => {
+    results["pantry:suggestions"] = { ...(results["pantry:suggestions"] as object), incomplete: true }
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Kuhinja" }))
+    await user.click(await screen.findByRole("tab", { name: "Ostava" }))
+    await screen.findByRole("heading", { name: "Moja ostava" })
+
+    expect(screen.getByText(/predlozi napravljeni od dela kolekcije/)).toBeInTheDocument()
+    expect(screen.getByText("Nedostaje: Crni luk")).toBeInTheDocument()
   })
 
   it("empties the pantry only after confirmation", async () => {
@@ -2565,7 +2707,7 @@ describe("family cookbook", () => {
 
     await user.click(await screen.findByRole("button", { name: "Odštampaj omiljene kao knjižicu" }))
     expect(await screen.findByRole("heading", { name: "Kuvar od omiljenih" })).toBeInTheDocument()
-    expect(queryArgs["recipes:list"]).toEqual({ favoritesOnly: true, limit: 60 })
+    expect(queryArgs["recipes:list"]).toEqual({ favoritesOnly: true, offset: 0, limit: 60 })
     expect(queryArgs["recipes:cookbook"]).toEqual({ ids: ["r1", "r2"] })
     // No picking in simple mode.
     expect(screen.queryByRole("button", { name: "Promeni izbor" })).not.toBeInTheDocument()
@@ -2577,6 +2719,164 @@ describe("family cookbook", () => {
     await user.click(screen.getByRole("button", { name: "Nazad" }))
     expect(window.location.hash).toBe("#/omiljeni")
     delete document.documentElement.dataset.textSize
+  })
+
+  it("makes the simple cookbook from fewer favorites when they are too long together", async () => {
+    const user = userEvent.setup()
+    localStorage.setItem("bakini-recepti:simple-mode", "on")
+    const third = { ...summary, id: "r3", title: "Đuveč" }
+    const fourth = { ...summary, id: "r4", title: "Sarma" }
+    results["recipes:list"] = { items: [summary, pita, third, fourth], hasMore: false, incomplete: false }
+    results["recipes:cookbook"] = new ConvexError({
+      code: "VALIDATION_FAILED",
+      message: "Izabrani recepti su zajedno predugački za jedan kuvar. Izaberite manje recepata.",
+    })
+    window.history.replaceState(null, "", "/#/kuvar")
+    render(<SignedInApp />)
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Izabrani recepti su zajedno predugački")
+    expect(queryArgs["recipes:cookbook"]).toEqual({ ids: ["r1", "r2", "r3", "r4"] })
+    results["recipes:cookbook"] = [book("r1", "Prebranac iz rerne", "Glavno jelo", 2)]
+    await user.click(screen.getByRole("button", { name: "Napravi od manje recepata" }))
+
+    expect(queryArgs["recipes:cookbook"]).toEqual({ ids: ["r1", "r2"] })
+    expect(await screen.findByRole("button", { name: "Štampaj ili sačuvaj PDF" })).toBeEnabled()
+    expect(screen.getByText(/kuvar možda nema sve omiljene/)).toBeInTheDocument()
+    delete document.documentElement.dataset.textSize
+  })
+
+  it("keeps the way back to the picker when the selection is too long for one cookbook", async () => {
+    const user = userEvent.setup()
+    results["recipes:cookbook"] = new ConvexError({
+      code: "VALIDATION_FAILED",
+      message: "Izabrani recepti su zajedno predugački za jedan kuvar. Izaberite manje recepata.",
+    })
+    sessionStorage.setItem(
+      "bakini-recepti:cookbook",
+      JSON.stringify({ ids: ["r1", "r2"], dedication: "", photos: true }),
+    )
+    window.history.replaceState(null, "", "/#/kuvar")
+    render(<SignedInApp />)
+    await user.click(await screen.findByRole("button", { name: /Napravi knjižicu/ }))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Izabrani recepti su zajedno predugački")
+    await user.click(screen.getByRole("button", { name: "Promeni izbor" }))
+    await user.click(screen.getByRole("checkbox", { name: /Pita sa jabukama/ }))
+    expect(screen.getByText(/Izabrano: 1 recept/)).toBeInTheDocument()
+  })
+
+  it("says when the simple favorites cookbook may miss some favorites", async () => {
+    localStorage.setItem("bakini-recepti:simple-mode", "on")
+    results["recipes:list"] = { items: [summary, pita], hasMore: false, incomplete: true }
+    window.history.replaceState(null, "", "/#/kuvar")
+    render(<SignedInApp />)
+
+    expect(await screen.findByRole("heading", { name: "Kuvar od omiljenih" })).toBeInTheDocument()
+    expect(await screen.findByText(/kuvar možda nema sve omiljene/)).toBeInTheDocument()
+    delete document.documentElement.dataset.textSize
+  })
+
+  it("reads on from the cursor to fill the simple cookbook", async () => {
+    localStorage.setItem("bakini-recepti:simple-mode", "on")
+    results["recipes:list@0"] = {
+      items: [summary],
+      hasMore: true,
+      incomplete: false,
+      cursor: { creationTime: 5, ids: [] },
+    }
+    results["recipes:list@c5"] = { items: [pita], hasMore: false, incomplete: false, cursor: null }
+    window.history.replaceState(null, "", "/#/kuvar")
+    render(<SignedInApp />)
+
+    await waitFor(() => expect(queryArgs["recipes:cookbook"]).toEqual({ ids: ["r1", "r2"] }))
+    expect(screen.queryByText(/kuvar možda nema sve omiljene/)).not.toBeInTheDocument()
+    delete document.documentElement.dataset.textSize
+  })
+
+  it("does not say there are no favorites when the reading stopped before them", async () => {
+    const user = userEvent.setup()
+    localStorage.setItem("bakini-recepti:simple-mode", "on")
+    // Every page ends early past very long recipes, before any favorite.
+    results["recipes:list"] = { items: [], hasMore: true, incomplete: false, cursor: { creationTime: 5, ids: [] } }
+    window.history.replaceState(null, "", "/#/kuvar")
+    render(<SignedInApp />)
+
+    expect(await screen.findByRole("heading", { name: "Omiljeni još nisu pronađeni" })).toBeInTheDocument()
+    expect(screen.queryByRole("heading", { name: "Još nema omiljenih" })).not.toBeInTheDocument()
+    expect(queryArgs["recipes:cookbook"] ?? "skip").toBe("skip")
+    await user.click(screen.getByRole("button", { name: "Traži dalje" }))
+    expect(await screen.findByRole("heading", { name: "Omiljeni još nisu pronađeni" })).toBeInTheDocument()
+    delete document.documentElement.dataset.textSize
+  })
+
+  it("offers to read on when the simple cookbook stopped with only part of the favorites", async () => {
+    const user = userEvent.setup()
+    localStorage.setItem("bakini-recepti:simple-mode", "on")
+    // One favorite on the first page, then nine pages that end early past very long recipes.
+    results["recipes:list@0"] = {
+      items: [summary],
+      hasMore: true,
+      incomplete: false,
+      cursor: { creationTime: 5, ids: [] },
+    }
+    for (let time = 5; time < 14; time++)
+      results[`recipes:list@c${time}`] = {
+        items: [],
+        hasMore: true,
+        incomplete: false,
+        cursor: { creationTime: time + 1, ids: [] },
+      }
+    results["recipes:list@c14"] = { items: [pita], hasMore: false, incomplete: false, cursor: null }
+    window.history.replaceState(null, "", "/#/kuvar")
+    render(<SignedInApp />)
+
+    await waitFor(() => expect(queryArgs["recipes:cookbook"]).toEqual({ ids: ["r1"] }))
+    expect(screen.getByText(/kuvar možda nema sve omiljene/)).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Traži dalje" }))
+
+    await waitFor(() => expect(queryArgs["recipes:cookbook"]).toEqual({ ids: ["r1", "r2"] }))
+    expect(screen.queryByText(/kuvar možda nema sve omiljene/)).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Traži dalje" })).not.toBeInTheDocument()
+    delete document.documentElement.dataset.textSize
+  })
+
+  it("continues the picker past a page that found nothing", async () => {
+    const user = userEvent.setup()
+    results["recipes:list@0"] = { items: [], hasMore: true, incomplete: false, cursor: { creationTime: 5, ids: [] } }
+    results["recipes:list@c5"] = { items: [pita], hasMore: false, incomplete: false, cursor: null }
+    window.history.replaceState(null, "", "/#/kuvar")
+    render(<SignedInApp />)
+
+    expect(await screen.findByText(/ovde još nema pogodaka/)).toBeInTheDocument()
+    expect(screen.queryByRole("heading", { name: "Još nema omiljenih" })).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Učitaj još" }))
+
+    await user.click(await screen.findByRole("checkbox", { name: /Pita sa jabukama/ }))
+    expect(screen.getByText(/Izabrano: 1 recept/)).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Učitaj još" })).not.toBeInTheDocument()
+  })
+
+  it("lets the picker read on newest first when the title order is cut short, keeping the choice", async () => {
+    const user = userEvent.setup()
+    // By title the server read only part of the recipes: Pita sa jabukama was left unread.
+    results["recipes:list"] = { items: [summary], hasMore: false, incomplete: true, cursor: null }
+    window.history.replaceState(null, "", "/#/kuvar")
+    render(<SignedInApp />)
+
+    await user.click(await screen.findByRole("checkbox", { name: /Prebranac iz rerne/ }))
+    expect(screen.getByText(/po nazivu pregledan samo deo kolekcije/)).toBeInTheDocument()
+    results["recipes:list"] = { items: [pita, summary], hasMore: false, incomplete: false, cursor: null }
+    await user.click(screen.getByRole("button", { name: "Prikaži od najnovijih" }))
+
+    expect(queryArgs["recipes:list"]).toMatchObject({ favoritesOnly: true, sort: "newest", offset: 0 })
+    expect(await screen.findByRole("checkbox", { name: /Pita sa jabukama/ })).not.toBeChecked()
+    expect(screen.getByRole("checkbox", { name: /Prebranac iz rerne/ })).toBeChecked()
+    expect(screen.getByText(/Izabrano: 1 recept/)).toBeInTheDocument()
+    expect(screen.queryByText(/po nazivu pregledan samo deo kolekcije/)).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Poređaj po nazivu" }))
+    expect(queryArgs["recipes:list"]).toMatchObject({ sort: "title" })
+    expect(screen.queryByRole("button", { name: "Poređaj po nazivu" })).not.toBeInTheDocument()
   })
 
   it("explains an empty favorites cookbook in simple mode", async () => {

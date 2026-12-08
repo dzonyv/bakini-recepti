@@ -55,10 +55,55 @@ describe("usePages", () => {
       initialProps: { pages: 2 },
     })
 
-    expect(result.current).toEqual({ items: [recipe("a"), recipe("b"), recipe("c")], hasMore: true })
+    expect(result.current).toEqual({
+      items: [recipe("a"), recipe("b"), recipe("c")],
+      hasMore: true,
+      incomplete: false,
+      loadingMore: false,
+    })
 
     rerender({ pages: 3 })
-    expect(result.current).toEqual({ items: [recipe("a"), recipe("b"), recipe("c")], hasMore: false })
+    expect(result.current).toEqual({
+      items: [recipe("a"), recipe("b"), recipe("c")],
+      hasMore: false,
+      incomplete: false,
+      loadingMore: true,
+    })
+  })
+
+  it("continues a page from the cursor the page before it returned", () => {
+    const cursor = { creationTime: 5, ids: [] }
+    answers = { 0: { items: [recipe("a")], hasMore: true, cursor } }
+
+    const { rerender } = renderHook(({ q }) => usePages(api.recipes.list, { q }, 24, 2, key), {
+      initialProps: { q: "pita" },
+    })
+
+    const pageArgs = (index: number) =>
+      Object.values(seen[index] as Record<string, { args: unknown }>).map((page) => page.args)
+    expect(pageArgs(seen.length - 1)).toEqual([
+      { q: "pita", offset: 0, limit: 24 },
+      { q: "pita", cursor, limit: 24 },
+    ])
+
+    // A new search starts over by offset until its first page answers.
+    answers = {}
+    rerender({ q: "supa" })
+    expect(pageArgs(seen.length - 1)).toEqual([
+      { q: "supa", offset: 0, limit: 24 },
+      { q: "supa", offset: 24, limit: 24 },
+    ])
+  })
+
+  it("reports when any page was read only partly on the server", () => {
+    answers = {
+      0: { items: [recipe("a")], hasMore: true, incomplete: false },
+      1: { items: [recipe("b")], hasMore: false, incomplete: true },
+    }
+
+    const { result } = renderHook(() => usePages(api.recipes.list, {}, 1, 2, key))
+
+    expect(result.current).toMatchObject({ hasMore: false, incomplete: true })
   })
 
   it("is undefined before the first page and throws a failed page", () => {

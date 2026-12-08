@@ -37,6 +37,9 @@ type DetailProps = {
 export type RecipeActions = {
   remove: (args: { id: Id<"recipes"> }) => Promise<unknown>
 
+  /** Administrator only: removes another member's recipe. */
+  adminRemove: (args: { id: Id<"recipes"> }) => Promise<unknown>
+
   setFavorite: (args: { recipeId: Id<"recipes">; favorite: boolean }) => Promise<unknown>
 
   addToShopping: (args: { recipeId: Id<"recipes">; servings: number }) => Promise<{ added: number; skipped: string[] }>
@@ -80,6 +83,7 @@ export default function RecipeDetail(props: DetailProps) {
 
   const actions: RecipeActions = {
     remove: useMutation(api.recipes.remove),
+    adminRemove: useMutation(api.recipes.adminRemove),
     setFavorite: useMutation(api.favorites.set),
     addToShopping: useMutation(api.shopping.addRecipe),
     planDay: useMutation(api.mealPlan.add),
@@ -216,16 +220,27 @@ export function RecipeView({
     }
   }
 
-  async function askDelete() {
+  async function askDelete(asAdmin: boolean) {
     if (
       !recipe ||
       !actions ||
-      !(await confirm({
-        title: `Trajno obrisati recept „${recipe.title}“?`,
-        message: "Recept nestaje i iz omiljenih kod svih članova. Ovo se ne može poništiti.",
-        confirmLabel: "Da, obriši",
-        danger: true,
-      }))
+      !(await confirm(
+        asAdmin
+          ? {
+              title: `Ukloniti tuđi recept „${recipe.title}“?`,
+              message:
+                (recipe.ownerName ? `Recept je dodao/la ${recipe.ownerName}. ` : "") +
+                "Nestaje za sve članove, zajedno sa omiljenima, jelovnicima, beleškama i fotografijom. Ovo se ne može poništiti.",
+              confirmLabel: "Da, ukloni",
+              danger: true,
+            }
+          : {
+              title: `Trajno obrisati recept „${recipe.title}“?`,
+              message: "Recept nestaje i iz omiljenih kod svih članova. Ovo se ne može poništiti.",
+              confirmLabel: "Da, obriši",
+              danger: true,
+            },
+      ))
     )
       return
 
@@ -234,7 +249,7 @@ export function RecipeView({
     setError("")
 
     try {
-      await actions.remove({ id: id as Id<"recipes"> })
+      await (asAdmin ? actions.adminRemove : actions.remove)({ id: id as Id<"recipes"> })
 
       onBack()
     } catch (failure) {
@@ -371,8 +386,20 @@ export function RecipeView({
                 <button type="button" disabled={busy || locked} onClick={onEdit}>
                   Izmeni recept
                 </button>
-                <button type="button" className="danger" disabled={busy || locked} onClick={() => void askDelete()}>
+                <button
+                  type="button"
+                  className="danger"
+                  disabled={busy || locked}
+                  onClick={() => void askDelete(false)}
+                >
                   Obriši recept
+                </button>
+              </div>
+            )}
+            {!recipe.canEdit && recipe.canAdminRemove && !simple && (
+              <div className="actions detail-actions">
+                <button type="button" className="danger" disabled={busy || locked} onClick={() => void askDelete(true)}>
+                  Ukloni recept (administrator)
                 </button>
               </div>
             )}

@@ -11,6 +11,9 @@ type Props = {
 
   /** Shown instead of the error message when the query reports NOT_FOUND. */
   notFound?: ReactNode
+
+  /** Another way out shown beside "Pokušaj ponovo", such as going back to change the request. */
+  action?: ReactNode
 }
 
 type State = {
@@ -38,9 +41,18 @@ export default class QueryBoundary extends Component<Props, State> {
     return (
       <div role="alert" className="notice error">
         <p>{convexErrorMessage(this.state.error)}</p>
-        <button type="button" onClick={() => this.setState({ error: undefined })}>
-          Pokušaj ponovo
-        </button>
+        {this.props.action ? (
+          <div className="notice-actions">
+            {this.props.action}
+            <button type="button" onClick={() => this.setState({ error: undefined })}>
+              Pokušaj ponovo
+            </button>
+          </div>
+        ) : (
+          <button type="button" onClick={() => this.setState({ error: undefined })}>
+            Pokušaj ponovo
+          </button>
+        )}
       </div>
     )
   }
