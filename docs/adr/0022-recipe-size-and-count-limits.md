@@ -23,7 +23,9 @@ oporavak bio moguć samo kroz Convex dashboard.
   teksta po 3 bajta, adresa slike od 2.048 znakova i 200 redova sastojaka po oko 100 bajtova).
   Granice po polju ostaju iste, pa se postojeća forma i poruke ne menjaju.
 - **Postojeći recepti iznad granice ostaju čitljivi i izmenljivi**, kao recepti sa više od 99
-  porcija: izmena prolazi dok recept ne postane duži nego što je bio sačuvan.
+  porcija: izmena prolazi dok recept ne postane duži nego što je bio sačuvan, ni u znakovima ni
+  u bajtovima (`recipeReadBytes`), jer isti broj znakova sa slovima č, ć, š, ž, đ ili posebnim
+  znakovima zauzima više mesta, a skeniranja plaćaju bajtove.
 - **Najviše 30 novih recepata po članu u 24 sata** (`MAX_NEW_RECIPES_PER_DAY` u
   `convex/recipes.ts`, kod greške `RECIPE_LIMIT`). Broje se recepti člana koji i dalje postoje,
   preko indeksa `by_owner` i vremena nastanka, pa nova tabela nije potrebna. I ovo brojanje ima
@@ -51,10 +53,16 @@ oporavak bio moguć samo kroz Convex dashboard.
     su našli sa oznakom `incomplete`, kao i `pantry.suggestions`. Lista, kuvar, jednostavan
     prikaz, jednostavni kuvar i ostava tada članu kažu da je pregledan samo deo kolekcije.
     Sortiranje po nazivu u izabranoj kategoriji čita samo tu kategoriju (indeks `by_category`);
-  - „Moji recepti” (`mineOnly`) čitaju preko indeksa `by_owner` (najnoviji i najstariji se
-    nastavljaju kursorom kroz taj indeks), a „Omiljeni” (`favoritesOnly`) samo recepte iz
-    omiljenih tog člana, svaki zasebno (najviše 2.000, jer Convex dozvoljava 4.096 čitanja po
-    funkciji), pa tuđi recepti ne troše njihov budžet i omiljeni su u traženom redosledu;
+  - „Moji recepti” (`mineOnly`) čitaju preko indeksa `by_owner`, a sa kategorijom preko novog
+    indeksa `by_owner_category` (najnoviji i najstariji se nastavljaju kursorom kroz te
+    indekse), pa ni dugački recepti istog člana iz drugih kategorija ne troše budžet;
+  - „Omiljeni” (`favoritesOnly`) čitaju samo recepte iz omiljenih tog člana, svaki zasebno, i
+    sortiraju ih u memoriji, pa tuđi recepti ne troše njihov budžet. Da se redosled ne bi
+    primenio tek na deo omiljenih, za sortiranja po vremenu omiljeni se čitaju svi (najviše
+    2.000, jer Convex dozvoljava 4.096 čitanja po funkciji) u polovini budžeta. Član sa više
+    omiljenih, ili sa omiljenima dužim od te polovine, ide kroz redosled indeksa (drugom
+    polovinom budžeta i dalje kursorom): stranica tada može biti kraća, ali u ispravnom
+    redosledu. Po nazivu se čita najviše 2.000 omiljenih, uz `incomplete` kada ih ima više;
   - `recipes.random` bira među receptima pročitanim do tada;
   - `recipes.cookbook` traži da član izabere manje recepata (60 recepata u granici je najviše
     oko 5,3 MiB, pa se ovo dešava samo sa starim, prevelikim receptima). Greška ostaje na
@@ -85,9 +93,11 @@ oporavak bio moguć samo kroz Convex dashboard.
 - Pretraga u redosledu indeksa može dati stranicu sa manje recepata, pa i praznu, uz „Učitaj
   još”; lista tada kaže da je pregledan deo recepata. Pri sadašnjoj veličini porodične kolekcije
   budžet se ne troši.
-- Sortiranje po nazivu (bez kategorije), „Moji recepti” po vremenu pripreme i član sa više od
-  2.000 omiljenih (ili omiljenima dužim od budžeta) i dalje mogu dobiti nepotpun spisak, uz
+- Sortiranje po nazivu (bez kategorije, i omiljeni po nazivu kada ih je više od 2.000 ili su
+  duži od budžeta) i „Moji recepti” po vremenu pripreme i dalje mogu dati nepotpun spisak, uz
   obaveštenje.
+- Izmena starog, prevelikog recepta koja samo menja slova (na primer „c” u „č”) može biti
+  odbijena; član tada skraćuje tekst.
 - Brisanje sastojka postaje nemoguće kada recepti zajedno pređu budžet; tada bi trebalo
   prebaciti proveru u više mutacija (paginacija). Za sada je to predlog, nije implementirano.
 - Zabrana naloga i dalje ne briše recepte; administrator ih uklanja jedan po jedan.

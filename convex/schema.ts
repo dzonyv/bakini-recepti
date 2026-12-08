@@ -61,6 +61,8 @@ export default defineSchema({
   })
     .index("by_category", ["categoryId"])
     .index("by_owner", ["ownerId"])
+    // "Moji recepti" in one category (cookbook picker), without reading the member's others.
+    .index("by_owner_category", ["ownerId", "categoryId"])
     .index("by_prep_time", ["prepTimeMinutes"])
     .index("by_category_prep_time", ["categoryId", "prepTimeMinutes"])
     .index("by_image", ["imageId"]),

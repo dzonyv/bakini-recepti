@@ -171,6 +171,22 @@ describe("recipe size", () => {
     ).toBe(
       "Ovaj recept je sačuvan pre ograničenja od 20.000 znakova i ne može da postane duži od 28.004. Sada ima 28.005.",
     )
+    // Nor in bytes: the same number of characters in two-byte letters is a larger recipe.
+    expect(
+      await message(
+        as.mutation(api.recipes.update, {
+          id,
+          version: 2,
+          recipe: input(category, ingredient, { title: "Pas", steps: [...steps.slice(0, 13), "ž".repeat(2000)] }),
+        }),
+      ),
+    ).toMatch(/izmena bi ga povećala/)
+    // Swapping letters without growing in bytes still works.
+    await as.mutation(api.recipes.update, {
+      id,
+      version: 2,
+      recipe: input(category, ingredient, { title: "Pas", steps: [...steps.slice(0, 13), "ž".repeat(1000)] }),
+    })
   })
 })
 
@@ -348,7 +364,6 @@ describe("list cursor", () => {
     for (const args of [
       { sort: "title" as const, cursor },
       { favoritesOnly: true, sort: "title" as const, cursor },
-      { favoritesOnly: true, cursor },
       // "Moji recepti" by preparation time sort in memory, so they page by offset.
       { mineOnly: true, sort: "quickest" as const, cursor: { ...cursor, prepTime: 10 } },
       { cursor, offset: 24 },
@@ -442,6 +457,58 @@ describe("scans over very long recipes", () => {
     expect(page.items.map((item) => item.id)).toContain(late)
   })
 
+  it("keeps favorites in order when they are too long together to read them all", async () => {
+    const { t, ids } = await withOversized()
+    const as = t.withIdentity(other)
+    for (const recipeId of ids) await as.mutation(api.favorites.set, { recipeId, favorite: true })
+    const demo = await t.run(async (ctx) => (await ctx.db.query("recipes").first())!._id)
+    await as.mutation(api.favorites.set, { recipeId: demo, favorite: true })
+    const titles = await t.run(async (ctx) => {
+      const rows = await Promise.all([...ids, demo].map((id) => ctx.db.get(id)))
+      return rows.map((row) => row!)
+    })
+
+    for (const sort of ["newest", "oldest"] as const) {
+      const expected = [...titles]
+        .sort((a, b) => (sort === "newest" ? b._creationTime - a._creationTime : a._creationTime - b._creationTime))
+        .map((recipe) => recipe.title)
+      const first = await as.query(api.recipes.list, { favoritesOnly: true, sort, limit: 5 })
+      // Half the budget is not enough for every favorite, so the page comes from the index order.
+      expect(first.items.map((item) => item.title)).toEqual(expected.slice(0, first.items.length))
+      expect(first.items.length).toBeGreaterThan(0)
+      expect(first.cursor).not.toBeNull()
+      expect((await follow(as, { favoritesOnly: true, sort }, 5)).titles, sort).toEqual(expected)
+    }
+  })
+
+  it("keeps a member's own recipes of one category complete despite their other long ones", async () => {
+    const { t, users, ingredient } = await setup()
+    const as = t.withIdentity(other)
+    const { slug, late } = await t.run(async (ctx) => {
+      const [long, short] = await ctx.db.query("categories").take(2)
+      const base = (await ctx.db.query("recipes").first())!
+      for (let index = 0; index < 45; index++)
+        await ctx.db.insert("recipes", {
+          ...oversized(base, `Moj dugački ${index}`),
+          ownerId: users.other,
+          categoryId: long._id,
+        })
+      const late = await ctx.db.insert("recipes", {
+        ...oversized(base, "Moj kratki"),
+        steps: ["Skuvati."],
+        ownerId: users.other,
+        categoryId: short._id,
+      })
+      return { slug: short.slug, late }
+    })
+    void ingredient
+
+    for (const sort of ["title", "newest", "oldest", "quickest"] as const) {
+      const page = await as.query(api.recipes.list, { mineOnly: true, categorySlug: slug, sort })
+      expect(page, sort).toMatchObject({ items: [{ id: late }], hasMore: false, incomplete: false })
+    }
+  })
+
   it("reads at most 2,000 favorites and says when more were left out", async () => {
     const { t, users } = await setup()
     await t.run(async (ctx) => {
@@ -457,6 +524,9 @@ describe("scans over very long recipes", () => {
 
     expect(page.items).toHaveLength(100)
     expect(page.incomplete).toBe(true)
+    // Newest first, that many favorites go through the index order, so the newest come first.
+    const newest = await t.withIdentity(other).query(api.recipes.list, { favoritesOnly: true, limit: 3 })
+    expect(newest.items.map((item) => item.title)).toEqual(["Omiljeni 2000", "Omiljeni 1999", "Omiljeni 1998"])
   })
 
   it("keeps a member's own and favorite recipes complete despite others' long recipes", async () => {

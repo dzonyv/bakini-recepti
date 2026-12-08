@@ -124,7 +124,13 @@ function FavoritesCookbook({
         settings={settings}
         defaultTitle={defaultTitle}
         simple
-        incomplete={favorites?.incomplete === true || (all !== undefined && ids!.length < all.length)}
+        incomplete={
+          // The server read only part of them, ended the page early past very long favorites,
+          // or the member chose to make the booklet from fewer.
+          favorites?.incomplete === true ||
+          (favorites?.hasMore === true && favorites.items.length < MAX_COOKBOOK_RECIPES) ||
+          (all !== undefined && ids!.length < all.length)
+        }
         onChange={onChange}
         onBack={() => {}}
       />

@@ -63,7 +63,7 @@ function utf8Bytes(value: string | null) {
  * plus generous room for ids, numbers and field names. Works for recipes saved before
  * `MAX_RECIPE_TEXT` too, so scans can stop before one oversized recipe after another breaks them.
  */
-export function recipeReadBytes(recipe: Doc<"recipes">) {
+export function recipeReadBytes(recipe: RecipeText & { imageUrl: string | null }) {
   let bytes = 512 + utf8Bytes(recipe.title) + utf8Bytes(recipe.description) + utf8Bytes(recipe.imageUrl)
   for (const line of recipe.ingredients) bytes += 160 + utf8Bytes(line.unit) + utf8Bytes(line.note)
   for (const step of recipe.steps) bytes += 16 + utf8Bytes(step)
@@ -177,7 +177,9 @@ export async function cleanRecipeInput(ctx: MutationCtx, input: RecipeInput, cur
   const description = text(input.description, LIMITS.description, "Opis")
   const length = recipeTextLength({ title, description, ingredients, steps })
   if (length > MAX_RECIPE_TEXT) {
-    // A recipe saved before the limit may stay as long as it is, but must not grow.
+    // A recipe saved before the limit may stay as long as it is, but must not grow: neither in
+    // characters nor in bytes, which is what scans pay for (a letter like "č" takes two bytes
+    // and "€" three, so the same number of characters can make a larger recipe).
     const saved = current ? recipeTextLength(current) : 0
     if (length > saved)
       fail(
@@ -185,6 +187,11 @@ export async function cleanRecipeInput(ctx: MutationCtx, input: RecipeInput, cur
         saved > MAX_RECIPE_TEXT
           ? `Ovaj recept je sačuvan pre ograničenja od ${formatCount(MAX_RECIPE_TEXT)} znakova i ne može da postane duži od ${formatCount(saved)}. Sada ima ${formatCount(length)}.`
           : `Recept može imati najviše ${formatCount(MAX_RECIPE_TEXT)} znakova teksta ukupno (naziv, opis, jedinice, napomene i koraci), a ovaj ima ${formatCount(length)}. Skratite opis ili korake.`,
+      )
+    if (current && recipeReadBytes({ title, description, imageUrl, ingredients, steps }) > recipeReadBytes(current))
+      fail(
+        "VALIDATION_FAILED",
+        `Ovaj recept je sačuvan pre ograničenja od ${formatCount(MAX_RECIPE_TEXT)} znakova i izmena bi ga povećala: slova kao č, ć, š, ž i đ i posebni znakovi zauzimaju više mesta. Skratite opis ili korake.`,
       )
   }
 

@@ -2769,10 +2769,21 @@ describe("family cookbook", () => {
     localStorage.setItem("bakini-recepti:simple-mode", "on")
     results["recipes:list"] = { items: [summary, pita], hasMore: false, incomplete: true }
     window.history.replaceState(null, "", "/#/kuvar")
-    render(<SignedInApp />)
+    const { unmount } = render(<SignedInApp />)
 
     expect(await screen.findByRole("heading", { name: "Kuvar od omiljenih" })).toBeInTheDocument()
     expect(screen.getByText(/kuvar možda nema sve omiljene/)).toBeInTheDocument()
+    unmount()
+
+    // A page that ended early past very long favorites says so too.
+    results["recipes:list"] = {
+      items: [summary],
+      hasMore: true,
+      incomplete: false,
+      cursor: { creationTime: 5, ids: [] },
+    }
+    render(<SignedInApp />)
+    expect(await screen.findByText(/kuvar možda nema sve omiljene/)).toBeInTheDocument()
     delete document.documentElement.dataset.textSize
   })
 

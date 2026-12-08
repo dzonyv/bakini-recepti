@@ -29,13 +29,14 @@ fotografije, jednostavan prikaz i uputstvo. Preostale faze su na kraju dokumenta
   `convex/lib/recipeInput.ts`, sa granicama Spring verzije osim broja porcija: najviše 99, kao
   preračunavanje i spisak (recept sačuvan ranije sa više porcija zadržava svoj broj dok se ne
   promeni). Recept ima ukupno najviše 20.000 znakova teksta (stariji duži recept ne sme da
-  poraste), a član dodaje najviše 30 recepata u 24 sata; skeniranja recepata staju posle 12 MiB
+  poraste ni u znakovima ni u bajtovima), a član dodaje najviše 30 recepata u 24 sata; skeniranja recepata staju posle 12 MiB
   pročitanog, pa ni najduži recepti ne obaraju listu, predloge ni „Iznenadi me”. Lista u
   redosledu indeksa tada vraća kursor (položaj i id-jevi već prikazanih recepata na tom
   položaju) i „Učitaj još” i „Još recepata” u jelovniku nastavljaju od njega; sortiranje po
   nazivu, omiljeni, predlozi i „Moji recepti” po vremenu pripreme kažu članu kada je pregledan
-  samo deo. Omiljeni i „Moji recepti” čitaju samo recepte tog člana, a naziv u kategoriji samo
-  tu kategoriju. Veze obrisanog recepta brišu se u grupama od 4.000 (beleške po 500) (ADR 0022).
+  samo deo. Omiljeni i „Moji recepti” čitaju samo recepte tog člana (omiljeni sortirani
+  pre ograničenja, „Moji recepti” u kategoriji preko indeksa `by_owner_category`), a naziv u
+  kategoriji samo tu kategoriju. Veze obrisanog recepta brišu se u grupama od 4.000 (beleške po 500) (ADR 0022).
   Pravila za količine i porcije su na jednom mestu (`convex/lib/quantity.ts`): tri
   decimale u podacima, a preračunata količina nikad ne pada na nulu. Forma prihvata i decimalni
   zarez (`0,5`).
