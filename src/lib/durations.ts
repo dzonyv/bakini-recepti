@@ -22,27 +22,39 @@ const UNITS: Record<string, number> = {
   h: 3600,
 }
 
-// A number of units: "40", "1,5", "1/2", "1 1/2", "½", "1½". A fraction counts whole, so the
-// "2" of "1/2 sata" never becomes a timer of its own.
-const NUMBER = String.raw`\d+[^\S\n]+\d+/\d+|\d+[^\S\n]*[½¼¾]|\d+/\d+|[½¼¾]|\d+(?:[.,]\d+)?`
+// Space within one line; a number never continues on the next line.
+const GAP = String.raw`[^\S\n]`
+
+// The slash of a fraction: "/", the fraction slash "⁄" and the division slash "∕", with or without
+// spaces around it, as photographed and transcribed recipes write it.
+const SLASH = String.raw`${GAP}*[/⁄∕]${GAP}*`
+
+const FRACTION = String.raw`\d+${SLASH}\d+`
+
+// A number of units: "40", "1,5", "1/2", "1 / 2", "1⁄2", "1 1/2", "½", "1½". A fraction counts
+// whole, so the "2" of "1/2 sata" never becomes a timer of its own.
+const NUMBER = String.raw`\d+${GAP}+${FRACTION}|\d+${GAP}*[½¼¾]|${FRACTION}|[½¼¾]|\d+(?:[.,]\d+)?`
 
 // "40 minuta", "20-25 min", "1,5 sat", "1/2 sata", plus the spoken "pola sata" and "sat vremena".
 // A range counts to its upper bound: the cook checks early, the timer reminds at the latest.
-// A number never starts right after a digit or a slash.
+// A number never starts right after a digit or after a slash, even one followed by spaces: a
+// fraction the pattern does not read stays plain text instead of timing its denominator.
 const DURATION = new RegExp(
-  String.raw`(?<![\d/])(${NUMBER})(?:\s*[-–]\s*(${NUMBER}))?\s*(sekundi|sekunde|sekunda|sekund|sek\.?|minuta|minute|minuti|minut|min\.?|sata|sati|sat|h)(?![\p{L}\d])|\b(pola sata|sat vremena)(?![\p{L}])`,
+  String.raw`(?<!\d)(?<![/⁄∕]\s*)(${NUMBER})(?:\s*[-–]\s*(${NUMBER}))?\s*(sekundi|sekunde|sekunda|sekund|sek\.?|minuta|minute|minuti|minut|min\.?|sata|sati|sat|h)(?![\p{L}\d])|\b(pola sata|sat vremena)(?![\p{L}])`,
   "giu",
 )
 
 const FRACTIONS: Record<string, number> = { "½": 0.5, "¼": 0.25, "¾": 0.75 }
 
+const PIECE = new RegExp(String.raw`${FRACTION}|[½¼¾]|\d+(?:[.,]\d+)?`, "gu")
+
 /** "1 1/2" → 1.5, "½" → 0.5, "1,5" → 1.5; a zero denominator gives Infinity, which is too long. */
 function parseNumber(value: string) {
   let total = 0
-  for (const piece of value.match(/\d+\/\d+|[½¼¾]|\d+(?:[.,]\d+)?/g) ?? []) {
+  for (const [piece] of value.matchAll(PIECE)) {
     if (piece in FRACTIONS) total += FRACTIONS[piece]
-    else if (piece.includes("/")) {
-      const [top, bottom] = piece.split("/")
+    else if (/[/⁄∕]/u.test(piece)) {
+      const [top, bottom] = piece.split(/[/⁄∕]/u)
       total += Number(top) / Number(bottom)
     } else total += Number(piece.replace(",", "."))
   }
@@ -57,6 +69,8 @@ export function splitDurations(text: string): StepPart[] {
   let last = 0
   for (const match of text.matchAll(DURATION)) {
     const [whole, from, to, unit, phrase] = match
+    // A range that falls ("1-1/2 sata" meant as one and a half) is not read at all.
+    if (to && parseNumber(to) < parseNumber(from)) continue
     const seconds = phrase
       ? phrase.toLowerCase() === "pola sata"
         ? 1800

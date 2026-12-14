@@ -45,6 +45,25 @@ describe("splitDurations", () => {
     expect(timers("Krčkati 1/0 sata.")).toEqual([])
   })
 
+  it("reads fractions written with spaces or another slash", () => {
+    expect(timers("Ostaviti 1 / 2 sata.")).toEqual([["1 / 2 sata", 1800]])
+    expect(timers("Ostaviti 1/ 2 sata.")).toEqual([["1/ 2 sata", 1800]])
+    expect(timers("Ostaviti 1 /2 sata.")).toEqual([["1 /2 sata", 1800]])
+    expect(timers("Ostaviti 1⁄2 sata.")).toEqual([["1⁄2 sata", 1800]])
+    expect(timers("Ostaviti 1∕2 sata.")).toEqual([["1∕2 sata", 1800]])
+    expect(timers("Krčkati 1 1 / 2 sata.")).toEqual([["1 1 / 2 sata", 5400]])
+    expect(timers("Krčkati 1 1⁄2 sat.")).toEqual([["1 1⁄2 sat", 5400]])
+  })
+
+  it("leaves fractions it cannot read as plain text", () => {
+    // Superscript and subscript digits, a fraction split over two lines, a falling range.
+    expect(timers("Ostaviti ¹⁄₂ sata.")).toEqual([])
+    expect(timers("Ostaviti 1⁄₂ sata.")).toEqual([])
+    expect(timers("Ostaviti 1 /\n2 sata.")).toEqual([])
+    expect(timers("Ostaviti 1/2/3 sata.")).toEqual([])
+    expect(timers("Krčkati 1-1/2 sata.")).toEqual([])
+  })
+
   it("leaves other numbers and words alone", () => {
     expect(timers("Zagrejati rernu na 200 °C i dodati 3 jaja.")).toEqual([])
     expect(timers("Iseći satarom 2 komada.")).toEqual([])
