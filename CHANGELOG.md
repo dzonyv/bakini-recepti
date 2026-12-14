@@ -14,6 +14,9 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 ### Fixed
 
 - Traka za pomeranje u prozoru „Šta je novo” i u prozoru sa filterima više ne viri preko zaobljenih uglova.
+- Tajmer iz koraka „Ostaviti 1/2 sata” sada traje pola sata, a ne dva sata. Razlomci i mešoviti brojevi („1/2 sata”, „1 1/2 sat”, „½ sata”, „1½ sat”) računaju se kao jedno trajanje.
+- Dva recepta sa istim nazivom više ne dele tajmer: tajmer pokrenut u jednom receptu ne prikazuje se kao da radi u drugom. Tajmer pokrenut u receptu i dalje se vidi u režimu kuvanja istog recepta.
+- Režim kuvanja više ne puca kada neko u međuvremenu sačuva recept sa manje koraka: ostaje na poslednjem postojećem koraku i kratko javlja „Recept je izmenjen.”
 
 ### Security
 

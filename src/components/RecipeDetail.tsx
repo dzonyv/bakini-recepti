@@ -502,7 +502,12 @@ export function RecipeView({
                       {ticked.has(`s${step.position}`) ? <Icon name="check" size={20} /> : step.position}
                     </span>
                     <span className="pre-wrap">
-                      <StepText text={step.instruction} title={recipe.title} step={step.position} />
+                      <StepText
+                        text={step.instruction}
+                        recipeId={recipe.id}
+                        title={recipe.title}
+                        step={step.position}
+                      />
                     </span>
                   </label>
                 </li>
@@ -516,6 +521,7 @@ export function RecipeView({
             {cooking && (
               <Suspense fallback={null}>
                 <CookingMode
+                  recipeId={recipe.id}
                   title={recipe.title}
                   ingredients={recipe.ingredients.map((item) => ({
                     key: item.position,

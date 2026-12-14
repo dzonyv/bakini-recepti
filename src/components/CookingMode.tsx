@@ -16,11 +16,14 @@ export type CookingIngredient = {
  * text. The screen stays on the whole time.
  */
 export default function CookingMode({
+  recipeId,
   title,
   ingredients,
   steps,
   onClose,
 }: {
+  recipeId: string
+
   title: string
 
   ingredients: CookingIngredient[]
@@ -35,6 +38,28 @@ export default function CookingMode({
   const dialog = useRef<HTMLDivElement>(null)
 
   const last = steps.length
+
+  const first = ingredients.length > 0 ? 0 : 1
+
+  // Someone may save the recipe with fewer steps while it is being cooked: the view stays on the
+  // last step that still exists and says that the recipe changed.
+  const [stepCount, setStepCount] = useState(last)
+
+  const [changed, setChanged] = useState(false)
+
+  if (stepCount !== last) {
+    setStepCount(last)
+    setChanged(true)
+    if (page > last) setPage(Math.max(last, first))
+  }
+
+  const current = Math.max(Math.min(page, last), first)
+
+  useEffect(() => {
+    if (!changed) return
+    const clear = window.setTimeout(() => setChanged(false), 5000)
+    return () => window.clearTimeout(clear)
+  }, [changed, last])
 
   useWakeLock(true)
 
@@ -60,14 +85,12 @@ export default function CookingMode({
   useEffect(() => {
     const keys = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose()
-      if (event.key === "ArrowRight") setPage((current) => Math.min(current + 1, last))
-      if (event.key === "ArrowLeft") setPage((current) => Math.max(current - 1, ingredients.length > 0 ? 0 : 1))
+      if (event.key === "ArrowRight") setPage((old) => Math.min(old + 1, last))
+      if (event.key === "ArrowLeft") setPage((old) => Math.max(Math.min(old, last) - 1, first))
     }
     document.addEventListener("keydown", keys)
     return () => document.removeEventListener("keydown", keys)
-  }, [onClose, last, ingredients.length])
-
-  const first = ingredients.length > 0 ? 0 : 1
+  }, [onClose, last, first])
 
   return (
     <div className="cooking" role="dialog" aria-modal="true" aria-label={`Kuvanje: ${title}`} ref={dialog}>
@@ -79,11 +102,17 @@ export default function CookingMode({
       </header>
 
       <div className="cooking-progress" aria-hidden="true">
-        <span style={{ width: `${(page / Math.max(last, 1)) * 100}%` }} />
+        <span style={{ width: `${(current / Math.max(last, 1)) * 100}%` }} />
       </div>
 
+      {changed && (
+        <p role="status" className="timer-notice">
+          Recept je izmenjen.
+        </p>
+      )}
+
       <section className="cooking-page" tabIndex={-1} aria-live="polite">
-        {page === 0 ? (
+        {current === 0 ? (
           <>
             <h2>Pripremite sastojke</h2>
             <ul className="cooking-ingredients">
@@ -101,10 +130,10 @@ export default function CookingMode({
         ) : (
           <>
             <h2>
-              Korak {page} od {last}
+              Korak {current} od {last}
             </h2>
             <p className="cooking-step pre-wrap">
-              <StepText text={steps[page - 1]} title={title} step={page} />
+              <StepText text={steps[current - 1] ?? ""} recipeId={recipeId} title={title} step={current} />
             </p>
           </>
         )}
@@ -113,13 +142,13 @@ export default function CookingMode({
       <TimerList className="cooking-timers" />
 
       <footer className="cooking-actions">
-        <button type="button" disabled={page === first} onClick={() => setPage(page - 1)}>
+        <button type="button" disabled={current === first} onClick={() => setPage(current - 1)}>
           <Icon name="arrowLeft" size={22} />
           Prethodni
         </button>
-        {page < last ? (
-          <button type="button" className="primary" onClick={() => setPage(page + 1)}>
-            {page === 0 ? "Počni" : "Sledeći"}
+        {current < last ? (
+          <button type="button" className="primary" onClick={() => setPage(current + 1)}>
+            {current === 0 ? "Počni" : "Sledeći"}
             <Icon name="arrowRight" size={22} />
           </button>
         ) : (

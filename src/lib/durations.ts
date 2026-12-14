@@ -22,10 +22,32 @@ const UNITS: Record<string, number> = {
   h: 3600,
 }
 
-// "40 minuta", "20-25 min", "1,5 sat", plus the spoken "pola sata" and "sat vremena". A range
-// counts to its upper bound: the cook checks early, the timer reminds at the latest.
-const DURATION =
-  /(\d+(?:[.,]\d+)?)(?:\s*[-–]\s*(\d+(?:[.,]\d+)?))?\s*(sekundi|sekunde|sekunda|sekund|sek\.?|minuta|minute|minuti|minut|min\.?|sata|sati|sat|h)(?![\p{L}\d])|\b(pola sata|sat vremena)(?![\p{L}])/giu
+// A number of units: "40", "1,5", "1/2", "1 1/2", "½", "1½". A fraction counts whole, so the
+// "2" of "1/2 sata" never becomes a timer of its own.
+const NUMBER = String.raw`\d+[^\S\n]+\d+/\d+|\d+[^\S\n]*[½¼¾]|\d+/\d+|[½¼¾]|\d+(?:[.,]\d+)?`
+
+// "40 minuta", "20-25 min", "1,5 sat", "1/2 sata", plus the spoken "pola sata" and "sat vremena".
+// A range counts to its upper bound: the cook checks early, the timer reminds at the latest.
+// A number never starts right after a digit or a slash.
+const DURATION = new RegExp(
+  String.raw`(?<![\d/])(${NUMBER})(?:\s*[-–]\s*(${NUMBER}))?\s*(sekundi|sekunde|sekunda|sekund|sek\.?|minuta|minute|minuti|minut|min\.?|sata|sati|sat|h)(?![\p{L}\d])|\b(pola sata|sat vremena)(?![\p{L}])`,
+  "giu",
+)
+
+const FRACTIONS: Record<string, number> = { "½": 0.5, "¼": 0.25, "¾": 0.75 }
+
+/** "1 1/2" → 1.5, "½" → 0.5, "1,5" → 1.5; a zero denominator gives Infinity, which is too long. */
+function parseNumber(value: string) {
+  let total = 0
+  for (const piece of value.match(/\d+\/\d+|[½¼¾]|\d+(?:[.,]\d+)?/g) ?? []) {
+    if (piece in FRACTIONS) total += FRACTIONS[piece]
+    else if (piece.includes("/")) {
+      const [top, bottom] = piece.split("/")
+      total += Number(top) / Number(bottom)
+    } else total += Number(piece.replace(",", "."))
+  }
+  return total
+}
 
 const MAX_SECONDS = 24 * 3600
 
@@ -39,7 +61,7 @@ export function splitDurations(text: string): StepPart[] {
       ? phrase.toLowerCase() === "pola sata"
         ? 1800
         : 3600
-      : Math.round(Number((to ?? from).replace(",", ".")) * UNITS[unit.toLowerCase().replace(".", "")])
+      : Math.round(parseNumber(to ?? from) * UNITS[unit.toLowerCase().replace(".", "")])
     if (!seconds || seconds > MAX_SECONDS) continue
     if (match.index > last) parts.push({ text: text.slice(last, match.index) })
     parts.push({ text: whole, seconds })
