@@ -12,25 +12,44 @@ const MAX_UNIT = 32
 
 const MAX_NOTE = 255
 
+// Fraction signs a phone keyboard or a pasted recipe may contain, written out as "n/d".
+const FRACTION_SIGNS: Record<string, string> = {
+  "½": "1/2",
+  "⅓": "1/3",
+  "⅔": "2/3",
+  "¼": "1/4",
+  "¾": "3/4",
+  "⅛": "1/8",
+}
+
 /**
- * Reads an amount typed or spoken as one line: "500 g", "0,5 l", "1/2 kašike", "2". Text without
+ * Reads an amount typed or spoken as one line: "500 g", "0,5 l", "1/2 kašike", "1 1/2 kašike",
+ * "½ šolje", "2". Text without
  * a leading number ("po ukusu") becomes a note. Returns an error message for an amount the
  * server would reject.
  */
 export function parseAmount(text: string): Amount | string {
-  const value = text.trim().replace(/\s+/g, " ")
+  const value = text
+    .replace(/[½⅓⅔¼¾⅛]/g, (sign) => ` ${FRACTION_SIGNS[sign]} `)
+    .trim()
+    .replace(/\s+/g, " ")
   if (!value) return { quantity: null, unit: null, note: null }
 
+  // A whole number and a fraction ("1 1/2 kašike") is checked first, so the fraction does not
+  // end up in the unit.
+  const mixed = /^(\d+) (\d+)\s*\/\s*(\d+)\s*(.*)$/.exec(value)
   const fraction = /^(\d+)\s*\/\s*(\d+)\s*(.*)$/.exec(value)
   const decimal = /^(\d+(?:[.,]\d+)?)\s*(.*)$/.exec(value)
 
   let quantity: number
   let rest: string
-  if (fraction) {
-    const below = Number(fraction[2])
+  if (mixed || fraction) {
+    const [whole, above, below, unit] = mixed
+      ? [Number(mixed[1]), Number(mixed[2]), Number(mixed[3]), mixed[4]]
+      : [0, Number(fraction![1]), Number(fraction![2]), fraction![3]]
     if (below === 0) return "Količina nije ispravna. Upišite na primer „1/2 kašike”."
-    quantity = roundQuantity(Number(fraction[1]) / below)
-    rest = fraction[3]
+    quantity = roundQuantity(whole + above / below)
+    rest = unit
   } else if (decimal) {
     quantity = Number(decimal[1].replace(",", "."))
     rest = decimal[2]

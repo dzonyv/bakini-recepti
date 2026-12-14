@@ -20,6 +20,8 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 - Kada se adresa promeni sa izmene jednog recepta na izmenu drugog, forma sada prikazuje i čuva drugi recept. Ranije je ostajala forma prethodnog recepta, koja je čuvala izmene u njega, a zatim otvarala drugi recept.
 - Prelazak sa jednog recepta na drugi preko adrese (i bez interneta) počinje novi recept od početka: broj porcija, štiklirani sastojci i koraci, kuvanje korak po korak i otvoreni prozori ne prelaze sa prethodnog recepta.
 - Adresa recepta ili kategorije sa neispravnim znakom `%` (npr. `#/recept/abc%`) sada prikazuje stranicu „nije pronađeno” umesto da aplikacija prestane da radi.
+- Dvostruki dodir na „Na spisak za kupovinu” u receptu ili na „Sve na spisak za kupovinu” u jelovniku više ne dodaje sastojke dva puta: dugme je onemogućeno dok se zahtev ne završi.
+- Količina „1 1/2 kašike” se sada čita kao 1,5 kašike; ranije je sačuvana kao 1 sa jedinicom „1/2 kašike”. Prepoznaju se i znaci ½, ⅓, ⅔, ¼, ¾ i ⅛, sami ili posle celog broja („1½ šolje”).
 
 ### Security
 

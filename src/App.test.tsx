@@ -1902,6 +1902,49 @@ describe("kitchen", () => {
     expect(plan).toHaveBeenCalledWith({ day: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), recipeId: "r1" })
     expect(await screen.findByText(/Dodato u jelovnik:/)).toBeInTheDocument()
   })
+
+  it("sends a recipe to the shopping list once when the button is tapped twice", async () => {
+    results["recipes:get:r1"] = {
+      ...summary,
+      description: null,
+      ownerName: "Bakina kuhinja",
+      canEdit: false,
+      version: 0,
+      ingredients: [{ ingredientId: "i1", name: "Pasulj", quantity: 500, unit: "g", note: null, position: 1 }],
+      steps: [],
+    }
+    let finish = (_result: { added: number; skipped: string[] }) => {}
+    const shop = vi.fn(() => new Promise((resolve) => (finish = resolve)))
+    mutations["shopping:addRecipe"] = shop
+    window.history.replaceState(null, "", "/#/recept/r1")
+    render(<SignedInApp />)
+
+    const button = screen.getByRole("button", { name: "Na spisak za kupovinu" })
+    fireEvent.click(button)
+    fireEvent.click(button)
+    expect(shop).toHaveBeenCalledTimes(1)
+    expect(button).toBeDisabled()
+
+    await act(async () => finish({ added: 1, skipped: [] }))
+    expect(button).toBeEnabled()
+  })
+
+  it("puts the week on the shopping list once when the button is tapped twice", async () => {
+    let finish = (_result: { added: number; recipes: number; skipped: string[] }) => {}
+    const toShopping = vi.fn(() => new Promise((resolve) => (finish = resolve)))
+    mutations["mealPlan:addWeekToShopping"] = toShopping
+    window.history.replaceState(null, "", "/#/jelovnik")
+    render(<SignedInApp />)
+
+    const button = await screen.findByRole("button", { name: "Sve na spisak za kupovinu" })
+    fireEvent.click(button)
+    fireEvent.click(button)
+    expect(toShopping).toHaveBeenCalledTimes(1)
+    expect(button).toBeDisabled()
+
+    await act(async () => finish({ added: 7, recipes: 1, skipped: [] }))
+    expect(button).toBeEnabled()
+  })
 })
 
 describe("pantry", () => {
