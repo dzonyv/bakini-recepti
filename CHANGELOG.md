@@ -25,6 +25,9 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 - Tajmer iz koraka „Ostaviti 1/2 sata” sada traje pola sata, a ne dva sata. Razlomci i mešoviti brojevi („1/2 sata”, „1 1/2 sat”, „½ sata”, „1½ sat”, i sa razmacima oko crte ili posebnim znakom za razlomak, kao „1 / 2 sata” i „1⁄2 sata”) računaju se kao jedno trajanje, a zapis koji aplikacija ne razume ostaje običan tekst umesto da pokrene pogrešan tajmer.
 - Dva recepta sa istim nazivom više ne dele tajmer: tajmer pokrenut u jednom receptu ne prikazuje se kao da radi u drugom. Tajmer pokrenut u receptu i dalje se vidi u režimu kuvanja istog recepta.
 - Režim kuvanja više ne puca kada neko u međuvremenu sačuva recept sa manje koraka: ostaje na poslednjem postojećem koraku i kratko javlja „Recept je izmenjen.”
+- Kada se veza prekine dok pišete belešku u „Moj dnevnik”, beleška ostaje na ekranu: dugmad za čuvanje i beleženje kuvanja čekaju vezu, a poruka kaže da se napisano ne gubi dok je stranica otvorena. Ranije je dnevnik nestajao zajedno sa nesačuvanim tekstom.
+- U jednostavnom prikazu bez interneta zaglavlje otvorenog recepta ima dugme „Sačuvani recepti”, pa se iz recepta može vratiti na listu.
+- Recept sačuvan na uređaju pre više od 30 dana više se ne otvara bez interneta ni preko linka, isto kao što ga ni lista „Sačuvani recepti” ne prikazuje. Recept koji obrišete ili uklonite kao administrator odmah nestaje i iz sačuvanih recepata na tom uređaju, zajedno sa fotografijom.
 
 ### Security
 

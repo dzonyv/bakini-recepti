@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { OfflineRecipe } from "../lib/offlineStore"
+import { saveSimpleMode } from "../lib/simpleMode"
 import OfflineApp from "./OfflineApp"
 
 const saved = vi.hoisted(() => ({ recipes: [] as unknown[] }))
@@ -63,8 +64,26 @@ describe("app without the internet", () => {
     expect(screen.getByRole("button", { name: "Na spisak za kupovinu" })).toBeDisabled()
     expect(screen.getByText(/rade kada se veza vrati/, { selector: ".offline-note" })).toBeInTheDocument()
 
+    // The recipe has its own "Nazad", so the header does not repeat it.
+    expect(screen.queryByRole("button", { name: "Sačuvani recepti" })).not.toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Nazad" }))
     expect(screen.getByRole("heading", { name: "Sačuvani recepti" })).toBeInTheDocument()
+  })
+
+  it("leads back to the saved recipes from the header in simple mode", async () => {
+    saveSimpleMode(true)
+    saved.recipes = [recipe]
+    const user = userEvent.setup()
+
+    render(<OfflineApp />)
+    await user.click(await screen.findByRole("button", { name: "Prebranac iz rerne" }))
+    expect(screen.getByRole("heading", { name: "Prebranac iz rerne" })).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Nazad" })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Sačuvani recepti" }))
+
+    expect(screen.getByRole("heading", { name: "Sačuvani recepti" })).toBeInTheDocument()
+    expect(window.location.hash).toBe("")
   })
 
   it("opens a saved recipe from its link and says when a linked recipe is not saved", async () => {

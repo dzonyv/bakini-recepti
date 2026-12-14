@@ -16,7 +16,7 @@ import { formatMinutes, splitDurations } from "../lib/durations"
 import { useConfirm } from "./ConfirmDialog"
 import DayPicker from "./DayPicker"
 import { dayLabel } from "../lib/week"
-import { readOfflineRecipe, saveOfflineRecipe, type OfflineRecipe } from "../lib/offlineStore"
+import { readOfflineRecipe, removeOfflineRecipe, saveOfflineRecipe, type OfflineRecipe } from "../lib/offlineStore"
 import useOnline from "../lib/useOnline"
 
 // Opened only while cooking, so it loads on demand.
@@ -95,7 +95,7 @@ export default function RecipeDetail(props: DetailProps) {
       recipe={live ?? saved}
       offline={!online}
       actions={actions}
-      journal={(recipeId) => <RecipeJournal recipeId={recipeId} />}
+      journal={(recipeId, offline) => <RecipeJournal recipeId={recipeId} offline={offline} />}
     />
   )
 }
@@ -120,7 +120,8 @@ export function RecipeView({
 
   actions?: RecipeActions
 
-  journal?: (recipeId: Id<"recipes">) => ReactNode
+  /** Stays on the page while the connection drops, so an unsaved note is not lost. */
+  journal?: (recipeId: Id<"recipes">, offline: boolean) => ReactNode
 }) {
   const locked = offline || !actions
 
@@ -262,6 +263,7 @@ export function RecipeView({
 
     try {
       await (asAdmin ? actions.adminRemove : actions.remove)({ id: id as Id<"recipes"> })
+      void removeOfflineRecipe(id)
 
       onBack()
     } catch (failure) {
@@ -526,7 +528,7 @@ export function RecipeView({
               ))}
             </ol>
 
-            {!simple && !locked && journal?.(recipe.id)}
+            {!simple && actions && journal?.(recipe.id, offline)}
 
             {planning && <DayPicker title="U jelovnik za…" onPick={(day) => void plan(day)} onClose={closePlanning} />}
 
