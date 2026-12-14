@@ -14,6 +14,9 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 ### Fixed
 
 - Traka za pomeranje u prozoru „Šta je novo” i u prozoru sa filterima više ne viri preko zaobljenih uglova.
+- Kada se adresa promeni sa izmene jednog recepta na izmenu drugog, forma sada prikazuje i čuva drugi recept. Ranije je ostajala forma prethodnog recepta, koja je čuvala izmene u njega, a zatim otvarala drugi recept.
+- Prelazak sa jednog recepta na drugi preko adrese (i bez interneta) počinje novi recept od početka: broj porcija, štiklirani sastojci i koraci, kuvanje korak po korak i otvoreni prozori ne prelaze sa prethodnog recepta.
+- Adresa recepta ili kategorije sa neispravnim znakom `%` (npr. `#/recept/abc%`) sada prikazuje stranicu „nije pronađeno” umesto da aplikacija prestane da radi.
 
 ### Security
 

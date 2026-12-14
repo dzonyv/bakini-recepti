@@ -74,12 +74,16 @@ function move<T>(items: T[], index: number, offset: number): T[] {
 
 export default function RecipeForm({
   initial,
+  routeId,
   onSaved,
   onCancel,
   onReloadLatest,
   onDirtyChange,
 }: {
   initial?: RecipeDetailData
+
+  /** The recipe id in the address; an edit form refuses to save another recipe's data. */
+  routeId?: string
 
   onSaved: (id: string) => void
 
@@ -282,6 +286,12 @@ export default function RecipeForm({
     if (busy || conflict || preparingImage) return
 
     setMessage("")
+
+    if (initial && routeId !== undefined && initial.id !== routeId) {
+      setMessage("Ovaj obrazac pripada drugom receptu. Otvorite recept ponovo pa ga izmenite.")
+
+      return
+    }
 
     const quantities = rows.map((row) => parseQuantity(row.quantity))
 

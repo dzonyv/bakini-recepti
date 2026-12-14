@@ -30,6 +30,16 @@ export type Screen =
 // rewrite rules. An empty hash opens the recipe list; any other unknown hash is "not found".
 // Clerk's own sign-in steps (#/factor-one) are left over only right after sign-in, and
 // initialScreen replaces them with the screen remembered before the sign-in form.
+// A hand-typed or truncated address can hold a broken escape such as "abc%", which
+// decodeURIComponent rejects; such an address is "not found" rather than a crash.
+function decodeSegment(segment: string): string | undefined {
+  try {
+    return decodeURIComponent(segment)
+  } catch {
+    return undefined
+  }
+}
+
 export function parseHash(hash: string): Screen {
   const path = hash.replace(/^#\/?/, "")
   if (path === "") return { kind: "list" }
@@ -44,15 +54,18 @@ export function parseHash(hash: string): Screen {
   if (path === "kuvar") return { kind: "cookbook" }
   if (path === "kategorije") return { kind: "categories" }
   if (path === "pretraga") return { kind: "search" }
+  const notFound: Screen = { kind: "notFound", hash: "#/" + path }
   const category = /^kategorija\/([^/]+)$/.exec(path)
-  if (category) return { kind: "category", slug: decodeURIComponent(category[1]) }
+  if (category) {
+    const slug = decodeSegment(category[1])
+    return slug === undefined ? notFound : { kind: "category", slug }
+  }
   const recipe = /^recept\/([^/]+)(\/izmena)?$/.exec(path)
-  if (recipe)
-    return {
-      kind: recipe[2] ? "edit" : "detail",
-      id: decodeURIComponent(recipe[1]),
-    }
-  return { kind: "notFound", hash: "#/" + path }
+  if (recipe) {
+    const id = decodeSegment(recipe[1])
+    return id === undefined ? notFound : { kind: recipe[2] ? "edit" : "detail", id }
+  }
+  return notFound
 }
 
 export function screenHash(screen: Screen): string {

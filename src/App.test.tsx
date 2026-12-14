@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import App, { RequestAccessScreen, SignedInApp } from "./App"
 import { formatQuantity } from "./components/RecipeDetail"
+import RecipeForm, { type RecipeDetailData } from "./components/RecipeForm"
 import { greeting } from "./components/RecipeList"
 import { HELP_TOPICS } from "./help/topics"
 import { WHATS_NEW } from "./help/whatsNew"
@@ -366,6 +367,44 @@ describe("recipe editing", () => {
     expect(screen.getByLabelText("Naziv recepta")).toHaveValue("Tuđa izmena")
   })
 
+  it("edits the recipe named in the address after the address changes to another recipe's form", async () => {
+    const update = vi.fn((args: { id: string }) => Promise.resolve(args.id))
+    mutations["recipes:update"] = update
+    results["recipes:get:r1"] = detail
+    results["recipes:get:r2"] = { ...detail, id: "r2", title: "Sarma", version: 7 }
+    window.history.replaceState(null, "", "/#/recept/r1/izmena")
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    expect(await screen.findByLabelText("Naziv recepta")).toHaveValue("Prebranac iz rerne")
+
+    window.history.replaceState(null, "", "/#/recept/r2/izmena")
+    act(() => {
+      window.dispatchEvent(new HashChangeEvent("hashchange"))
+    })
+
+    await waitFor(() => expect(screen.getByLabelText("Naziv recepta")).toHaveValue("Sarma"))
+    await user.click(screen.getByRole("button", { name: "Sačuvaj recept" }))
+
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "r2", version: 7, recipe: expect.objectContaining({ title: "Sarma" }) }),
+    )
+    expect(await screen.findByRole("heading", { name: "Sarma" })).toBeInTheDocument()
+  })
+
+  it("refuses to save an edit form whose recipe is not the one in the address", async () => {
+    const update = vi.fn(() => Promise.resolve("r1"))
+    mutations["recipes:update"] = update
+    const user = userEvent.setup()
+
+    render(<RecipeForm initial={detail as RecipeDetailData} routeId="r2" onSaved={vi.fn()} onCancel={vi.fn()} />)
+    await user.click(screen.getByRole("button", { name: "Sačuvaj recept" }))
+
+    expect(screen.getByRole("alert")).toHaveTextContent("pripada drugom receptu")
+    expect(update).not.toHaveBeenCalled()
+  })
+
   it("deletes only after confirmation and returns to the list", async () => {
     const remove = vi.fn(() => Promise.resolve(null))
     mutations["recipes:remove"] = remove
@@ -670,6 +709,31 @@ describe("screen in the URL", () => {
     render(<SignedInApp />)
 
     expect(screen.getByRole("heading", { name: "Prebranac iz rerne" })).toBeInTheDocument()
+  })
+
+  it("starts another recipe's page fresh when the address changes from one recipe to another", async () => {
+    results["recipes:get:r2"] = {
+      ...(results["recipes:get:r1"] as object),
+      id: "r2",
+      title: "Sarma",
+      servings: 4,
+      ingredients: [{ ingredientId: "i1", name: "Kupus", quantity: 1, unit: "kom", note: null, position: 1 }],
+    }
+    window.history.replaceState(null, "", "/#/recept/r1")
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Više porcija" }))
+    expect(screen.getByText("7 porcija")).toBeInTheDocument()
+
+    window.history.replaceState(null, "", "/#/recept/r2")
+    act(() => {
+      window.dispatchEvent(new HashChangeEvent("hashchange"))
+    })
+
+    expect(await screen.findByRole("heading", { name: "Sarma" })).toBeInTheDocument()
+    expect(screen.getByText("4 porcije")).toBeInTheDocument()
+    expect(screen.getByText("Kupus").closest("li")).toHaveTextContent("1 kom")
   })
 
   it("writes navigation to the URL and follows the browser back button", async () => {
