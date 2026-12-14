@@ -4,6 +4,8 @@ import { cleanup } from "@testing-library/react"
 
 import { afterEach } from "vitest"
 
+import { forgetScreens } from "../lib/screenMemory"
+
 afterEach(() => {
   cleanup()
 
@@ -13,4 +15,6 @@ afterEach(() => {
   // Tips, "Šta je novo" and the last visit are remembered per device; every test starts fresh.
   localStorage.clear()
   window.history.replaceState(null, "", "/")
+  // Lists remembered for "Nazad" live in memory for the whole tab.
+  forgetScreens()
 })

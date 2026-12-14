@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
+import { arrive, cancelScrollRestore, leaveScreen, restoreScroll } from "./screenMemory"
+
 type RecipeScreen = {
   kind: "detail" | "edit"
 
@@ -141,6 +143,12 @@ type NavigateOptions = {
 
   /** Skips the leave guard, e.g. right after the form was saved. */
   force?: boolean
+
+  /**
+   * Returns to a screen ("Nazad"): it opens as it was left, at the same scroll position, like
+   * the browser's back button. Other navigation opens a screen at the top.
+   */
+  back?: boolean
 }
 
 /**
@@ -158,14 +166,29 @@ export function useScreen(guard?: LeaveGuard) {
 
   guardRef.current = guard
 
+  // Set when the next screen is reached by going back, so it scrolls to where it was left.
+  const restore = useRef(false)
+
   const show = useCallback((next: Screen, options?: NavigateOptions) => {
     const hash = screenHash(next)
     if (options?.replace) window.history.replaceState(null, "", hash)
     else if (window.location.hash !== hash) window.history.pushState(null, "", hash)
+    leaveScreen(screenHash(current.current))
+    arrive(options?.back === true)
+    restore.current = options?.back === true
     // pushState and replaceState do not fire hashchange, so update the screen directly.
     setScreen(parseHash(hash))
+    cancelScrollRestore()
     document.documentElement.scrollTop = 0
   }, [])
+
+  // A screen reached by going back scrolls to where it was left, once it has rendered.
+  const shownHash = screenHash(screen)
+  useEffect(() => {
+    if (!restore.current) return
+    restore.current = false
+    restoreScroll(shownHash)
+  }, [shownHash])
 
   useEffect(() => {
     const sync = () => {
@@ -173,6 +196,13 @@ export function useScreen(guard?: LeaveGuard) {
       if (screenHash(next) === screenHash(current.current)) return
       const leave = guardRef.current
       if (!leave?.blocks()) {
+        leaveScreen(screenHash(current.current))
+        // The browser's back and forward buttons return to a screen as it was left. (Browsers
+        // differ in whether popstate or hashchange comes first, so both count as going back.)
+        arrive(true)
+        restore.current = true
+        // Both events may arrive before React renders; the second must see the new screen.
+        current.current = next
         setScreen(next)
         return
       }
@@ -180,6 +210,8 @@ export function useScreen(guard?: LeaveGuard) {
       window.history.pushState(null, "", screenHash(current.current))
       void leave.confirmLeave().then((confirmed) => confirmed && show(next))
     }
+    // The app puts the scroll position back itself, once the screen's content has arrived.
+    window.history.scrollRestoration = "manual"
     // Back/forward between our own history entries fires popstate; typed URLs fire hashchange.
     window.addEventListener("hashchange", sync)
     window.addEventListener("popstate", sync)

@@ -11,6 +11,7 @@ import { greeting } from "./components/RecipeList"
 import { HELP_TOPICS } from "./help/topics"
 import { WHATS_NEW } from "./help/whatsNew"
 import { srLatin, toLatin } from "./lib/latin"
+import signOut from "./lib/signOut"
 import { isoDay } from "./lib/week"
 
 // Convex and Clerk are replaced by in-memory fakes keyed by function name.
@@ -376,6 +377,8 @@ describe("recipe editing", () => {
     await user.click(screen.getByRole("button", { name: "Prebranac iz rerne" }))
     await user.click(screen.getByRole("button", { name: "Obriši recept" }))
     const dialog = screen.getByRole("alertdialog", { name: "Trajno obrisati recept „Prebranac iz rerne“?" })
+    // Deleting takes every member's favorites, menus, notes and cooking history with it; the warning says so.
+    expect(dialog).toHaveTextContent(/omiljeni, jelovnici, beleške i istorija kuvanja/)
     // The safe choice is focused, so Enter never deletes by accident.
     expect(within(dialog).getByRole("button", { name: "Odustani" })).toHaveFocus()
     await user.keyboard("{Enter}")
@@ -1595,6 +1598,23 @@ describe("recipe journal", () => {
     expect(mark).not.toHaveBeenCalled()
   })
 
+  it("says 100+ when the history goes further back than the dates shown", async () => {
+    results["journal:forRecipe"] = {
+      cooked: Array.from({ length: 100 }, (_, index) => ({
+        id: `c${index}`,
+        at: new Date(2026, 0, 1 + index, 18).getTime(),
+        day: isoDay(new Date(2026, 0, 1 + index)),
+      })).reverse(),
+      hasMore: true,
+      note: "",
+    }
+    render(<SignedInApp />)
+
+    const journal = screen.getByRole("region", { name: "Moj dnevnik" })
+    expect(journal).toHaveTextContent("Skuvano 100+ puta")
+    expect(within(journal).getByRole("button", { name: "Prikaži sve (100+)" })).toBeInTheDocument()
+  })
+
   it("saves a private note only after it changes", async () => {
     results["journal:forRecipe"] = { cooked: [], note: "Manje soli." }
     const save = vi.fn(() => Promise.resolve())
@@ -2481,6 +2501,120 @@ describe("simple mode", () => {
 
     expect(await screen.findByRole("heading", { name: "Ovo je u običnom prikazu" })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Pređi na običan prikaz" })).toBeInTheDocument()
+  })
+})
+
+describe("returning from a recipe", () => {
+  const detail = {
+    ...summary,
+    description: "",
+    ownerName: "Mira",
+    canEdit: false,
+    version: 0,
+    ingredients: [],
+    steps: [],
+  }
+
+  beforeEach(() => {
+    results["users:me"] = { id: "u1", displayName: "Mira", email: "mira@example.test", status: "ACTIVE", role: "USER" }
+    results["recipes:get:r1"] = detail
+  })
+
+  it("keeps the search, category and loaded pages of the list, but not on a new visit", async () => {
+    results["recipes:list@0"] = { items: [summary], hasMore: true }
+    results["recipes:list@24"] = { items: [{ ...summary, id: "r2", title: "Sarma" }], hasMore: false }
+    const user = userEvent.setup()
+    render(<SignedInApp />)
+
+    await user.type(screen.getByRole("searchbox"), "pasulj")
+    await user.click(screen.getByRole("button", { name: "Glavno jelo" }))
+    await user.click(screen.getByRole("button", { name: "Učitaj još" }))
+    await user.click(screen.getByRole("button", { name: "Prebranac iz rerne" }))
+    await user.click(await screen.findByRole("button", { name: "Nazad" }))
+
+    expect(await screen.findByRole("searchbox")).toHaveValue("pasulj")
+    expect(screen.getByRole("button", { name: "Glavno jelo" })).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByRole("button", { name: "Sarma" })).toBeInTheDocument()
+
+    // The browser's back button returns the same way.
+    await user.click(screen.getByRole("button", { name: "Prebranac iz rerne" }))
+    await act(async () => {
+      window.history.back()
+      await new Promise((resolve) => window.addEventListener("popstate", resolve, { once: true }))
+    })
+    expect(await screen.findByRole("searchbox")).toHaveValue("pasulj")
+
+    // Choosing "Recepti" in the navigation starts the list afresh.
+    await user.click(screen.getByRole("button", { name: "Kuhinja" }))
+    await screen.findByRole("tab", { name: "Spisak" })
+    await user.click(screen.getByRole("button", { name: "Recepti" }))
+    expect(await screen.findByRole("searchbox")).toHaveValue("")
+    expect(screen.getByRole("button", { name: "Sve" })).toHaveAttribute("aria-pressed", "true")
+  })
+
+  it("keeps the week of the menu", async () => {
+    results["mealPlan:week"] = Array.from({ length: 7 }, (_, index) => ({
+      day: `2026-10-${String(19 + index).padStart(2, "0")}`,
+      entries:
+        index === 0
+          ? [{ id: "m1", day: "2026-10-19", recipeId: "r1", title: "Prebranac iz rerne", imageUrl: null }]
+          : [],
+    }))
+    window.history.replaceState(null, "", "/#/jelovnik")
+    const user = userEvent.setup()
+    render(<SignedInApp />)
+
+    await user.click(await screen.findByRole("button", { name: "Sledeća nedelja" }))
+    const shown = queryArgs["mealPlan:week"]
+    expect(screen.queryByText("Ova nedelja")).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Prebranac iz rerne" }))
+    await user.click(await screen.findByRole("button", { name: "Nazad" }))
+
+    expect(await screen.findByRole("button", { name: "Sledeća nedelja" })).toBeInTheDocument()
+    expect(queryArgs["mealPlan:week"]).toEqual(shown)
+    expect(screen.queryByText("Ova nedelja")).not.toBeInTheDocument()
+  })
+
+  it("keeps the search in simple mode", async () => {
+    localStorage.setItem("bakini-recepti:simple-mode", "on")
+    window.history.replaceState(null, "", "/#/pretraga")
+    const user = userEvent.setup()
+    render(<SignedInApp />)
+
+    await user.type(await screen.findByLabelText("Naziv jela ili sastojak"), "pasulj")
+    await user.click(await screen.findByRole("button", { name: /Prebranac iz rerne/ }))
+    await user.click(await screen.findByRole("button", { name: "Nazad" }))
+
+    expect(await screen.findByLabelText("Naziv jela ili sastojak")).toHaveValue("pasulj")
+  })
+
+  it("forgets the remembered lists on sign-out", async () => {
+    const user = userEvent.setup()
+    const { unmount } = render(<SignedInApp />)
+    await user.type(screen.getByRole("searchbox"), "pasulj")
+    await user.click(screen.getByRole("button", { name: "Prebranac iz rerne" }))
+    await screen.findByRole("heading", { name: "Prebranac iz rerne" })
+    unmount()
+    await signOut(clerk)
+    expect(clerk.signOut).toHaveBeenCalled()
+
+    // Whoever signs in next and goes back finds the list as new.
+    render(<SignedInApp />)
+    await user.click(await screen.findByRole("button", { name: "Nazad" }))
+    expect(await screen.findByRole("searchbox")).toHaveValue("")
+  })
+
+  it("forgets the remembered lists when another account signs in", async () => {
+    const user = userEvent.setup()
+    const { unmount } = render(<SignedInApp />)
+    await user.type(screen.getByRole("searchbox"), "pasulj")
+    await user.click(screen.getByRole("button", { name: "Prebranac iz rerne" }))
+    unmount()
+
+    results["users:me"] = { id: "u2", displayName: "Pera", email: "pera@example.test", status: "ACTIVE", role: "USER" }
+    render(<SignedInApp />)
+    await user.click(await screen.findByRole("button", { name: "Nazad" }))
+    expect(await screen.findByRole("searchbox")).toHaveValue("")
   })
 })
 

@@ -4,6 +4,7 @@ import { useCallback, useDeferredValue, useEffect, useRef, useState } from "reac
 import { api } from "../../convex/_generated/api"
 import type { Id } from "../../convex/_generated/dataModel"
 import { convexErrorMessage } from "../lib/errors"
+import { useRemembered } from "../lib/screenMemory"
 import usePages from "../lib/usePages"
 import { addDays, dayLabel, isoDay, mondayOf, weekLabel } from "../lib/week"
 import Icon from "./Icon"
@@ -11,7 +12,8 @@ import RecipeImage from "./RecipeImage"
 
 /** The member's own menu for one week, Monday to Sunday. */
 export default function MealPlan({ onOpen }: { onOpen: (id: string) => void }) {
-  const [start, setStart] = useState(() => mondayOf())
+  // Coming back from a recipe keeps the week that was shown.
+  const [start, setStart] = useRemembered("menu:start", () => mondayOf())
 
   const week = useQuery(api.mealPlan.week, { start })
 

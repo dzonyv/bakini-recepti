@@ -26,6 +26,7 @@ import { visitBaseline } from "./lib/lastVisit"
 import { claimOfflineData, clearOfflineData } from "./lib/offlineStore"
 import { rememberRequestedScreen, screenHash, useScreen, type Screen } from "./lib/route"
 import { readSimpleMode, saveSimpleMode } from "./lib/simpleMode"
+import { rememberScreensFor } from "./lib/screenMemory"
 import signOut from "./lib/signOut"
 import useNewVersion from "./lib/useNewVersion"
 import useOnline from "./lib/useOnline"
@@ -367,6 +368,9 @@ function FamilyApp() {
   // The account record arrives right after the session; keep showing the same skeleton.
   if (!me) return <AppSkeleton />
 
+  // Lists and the menu remembered for "Nazad" belong to this account only.
+  rememberScreensFor(me.id)
+
   if (me.status !== "ACTIVE")
     return (
       <Shell>
@@ -550,7 +554,7 @@ function FamilyApp() {
               {screen.kind === "detail" && (
                 <RecipeDetail
                   id={screen.id}
-                  onBack={() => setScreen({ kind: back })}
+                  onBack={() => setScreen({ kind: back }, { back: true })}
                   onEdit={() => setScreen({ kind: "edit", id: screen.id })}
                 />
               )}

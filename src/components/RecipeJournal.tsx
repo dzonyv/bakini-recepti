@@ -79,7 +79,9 @@ export default function RecipeJournal({ recipeId }: { recipeId: string }) {
           ) : (
             // The dates are listed right below, newest first, so the summary gives only the count.
             <>
-              Skuvano <strong>{times(journal.cooked.length)}</strong>
+              {/* Only the newest dates arrive; with more behind them the count says "100+ puta". */}
+              Skuvano{" "}
+              <strong>{journal.hasMore ? `${journal.cooked.length}+ puta` : times(journal.cooked.length)}</strong>
             </>
           )}
         </p>
@@ -122,7 +124,7 @@ export default function RecipeJournal({ recipeId }: { recipeId: string }) {
           {journal.cooked.length > 3 && (
             <li>
               <button type="button" className="link-button" onClick={() => setShowAll(!showAll)}>
-                {showAll ? "Prikaži manje" : `Prikaži sve (${journal.cooked.length})`}
+                {showAll ? "Prikaži manje" : `Prikaži sve (${journal.cooked.length}${journal.hasMore ? "+" : ""})`}
               </button>
             </li>
           )}

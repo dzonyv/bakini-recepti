@@ -19,7 +19,7 @@ const Help = lazy(() => import("../Help"))
 
 const Cookbook = lazy(() => import("../Cookbook"))
 
-type Navigate = (screen: Screen, options?: { replace?: boolean; force?: boolean }) => void
+type Navigate = (screen: Screen, options?: { replace?: boolean; force?: boolean; back?: boolean }) => void
 
 /** Where "Nazad" leads; undefined on the start screen. */
 function parentOf(screen: Screen, recipeFrom: Screen): Screen | undefined {
@@ -108,7 +108,7 @@ export default function SimpleApp({
           </span>
         ) : (
           parent.kind !== "list" && (
-            <button type="button" className="simple-nav-button" onClick={() => navigate(parent)}>
+            <button type="button" className="simple-nav-button" onClick={() => navigate(parent, { back: true })}>
               <Icon name="arrowLeft" size={26} />
               Nazad
             </button>
@@ -145,7 +145,7 @@ export default function SimpleApp({
                 <RecipeDetail
                   simple
                   id={screen.id}
-                  onBack={() => navigate(recipeFrom)}
+                  onBack={() => navigate(recipeFrom, { back: true })}
                   onEdit={() => navigate({ kind: "edit", id: screen.id })}
                 />
               )}
