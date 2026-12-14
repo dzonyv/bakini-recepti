@@ -13,6 +13,11 @@ export type OfflineEntry<T> = {
   recipe: T
 }
 
+/** Whether a saved recipe is still young enough to show; older copies may be out of date. */
+export function isFreshOffline(entry: { savedAt: number }, now: number) {
+  return now - entry.savedAt <= MAX_OFFLINE_AGE_MS
+}
+
 /**
  * Splits saved recipes into those to keep (newest first, at most `MAX_OFFLINE_RECIPES`, none older
  * than `MAX_OFFLINE_AGE_MS`) and the ids to delete.
@@ -22,7 +27,7 @@ export function pruneOffline<T>(entries: readonly OfflineEntry<T>[], now: number
   const keep: OfflineEntry<T>[] = []
   const drop: string[] = []
   for (const entry of sorted) {
-    if (keep.length < MAX_OFFLINE_RECIPES && now - entry.savedAt <= MAX_OFFLINE_AGE_MS) keep.push(entry)
+    if (keep.length < MAX_OFFLINE_RECIPES && isFreshOffline(entry, now)) keep.push(entry)
     else drop.push(entry.id)
   }
   return { keep, drop }

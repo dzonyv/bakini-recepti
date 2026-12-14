@@ -47,15 +47,25 @@ export default function OfflineApp() {
 
   const recipe = recipes?.find((item) => item.id === openId)
 
+  const simple = readSimpleMode()
+
   return (
     <ConfirmProvider>
       <TimerProvider>
         <div className="app-shell offline-app">
-          <header className="app-header">
-            <button type="button" className="brand" onClick={() => open(undefined)}>
-              <Icon name="leaf" size={25} />
-              <span>BakiniRecepti</span>
-            </button>
+          {/* Simple mode has no "Nazad" on the recipe itself, so its header leads back to the list. */}
+          <header className={simple ? "simple-header" : "app-header"}>
+            {simple && recipe ? (
+              <button type="button" className="simple-nav-button" onClick={() => open(undefined)}>
+                <Icon name="arrowLeft" size={26} />
+                Sačuvani recepti
+              </button>
+            ) : (
+              <button type="button" className="brand" onClick={() => open(undefined)}>
+                <Icon name="leaf" size={25} />
+                <span>BakiniRecepti</span>
+              </button>
+            )}
           </header>
           <main className="app-content">
             <div className="app-screen">
@@ -67,7 +77,7 @@ export default function OfflineApp() {
                   id={recipe.id}
                   recipe={recipe}
                   offline
-                  simple={readSimpleMode()}
+                  simple={simple}
                   onBack={() => open(undefined)}
                   onEdit={() => undefined}
                 />

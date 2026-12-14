@@ -2,7 +2,7 @@ import type { FunctionReturnType } from "convex/server"
 
 import type { api } from "../../convex/_generated/api"
 import { PHOTO_CACHE } from "../serviceWorker/rules"
-import { ownerChanged, pruneOffline, withOwnImages, type OfflineEntry } from "./offlineRecipes"
+import { isFreshOffline, ownerChanged, pruneOffline, withOwnImages, type OfflineEntry } from "./offlineRecipes"
 
 /** A recipe exactly as `recipes.get` returns it, saved for reading without the internet. */
 export type OfflineRecipe = FunctionReturnType<typeof api.recipes.get>
@@ -92,15 +92,33 @@ export async function saveOfflineRecipe(recipe: OfflineRecipe, now = Date.now())
   }
 }
 
-export async function readOfflineRecipe(id: string): Promise<OfflineRecipe | undefined> {
+/** One saved recipe; like the list, none past the age limit. */
+export async function readOfflineRecipe(id: string, now = Date.now()): Promise<OfflineRecipe | undefined> {
   if (!available()) return undefined
   try {
     const entry = (await withStores("readonly", (tx) => done(tx.objectStore(RECIPES).get(id)))) as
       | OfflineEntry<OfflineRecipe>
       | undefined
-    return entry && withOwnImages(entry.recipe, import.meta.env.VITE_CONVEX_URL)
+    if (!entry || !isFreshOffline(entry, now)) return undefined
+    return withOwnImages(entry.recipe, import.meta.env.VITE_CONVEX_URL)
   } catch {
     return undefined
+  }
+}
+
+/** A recipe deleted on the server: its copy and photo leave the device, so "Sačuvani recepti" no longer offers it. */
+export async function removeOfflineRecipe(id: string) {
+  if (!available()) return
+  try {
+    const photo = await withStores("readwrite", async (tx) => {
+      const store = tx.objectStore(RECIPES)
+      const entry = (await done(store.get(id))) as OfflineEntry<OfflineRecipe> | undefined
+      store.delete(id)
+      return entry?.recipe.imageUrl
+    })
+    if (photo && typeof caches !== "undefined") await (await caches.open(PHOTO_CACHE)).delete(photo)
+  } catch {
+    // See claimOfflineData.
   }
 }
 

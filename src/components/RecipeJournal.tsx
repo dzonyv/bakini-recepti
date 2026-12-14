@@ -22,8 +22,11 @@ function times(count: number) {
   return count % 10 === 1 && count % 100 !== 11 ? `${count} put` : `${count} puta`
 }
 
-/** The member's own cooking history and note on a recipe; only they see it. */
-export default function RecipeJournal({ recipeId }: { recipeId: string }) {
+/**
+ * The member's own cooking history and note on a recipe; only they see it. Without a connection
+ * (`offline`) it stays on the page with saving switched off, so a note being written is kept.
+ */
+export default function RecipeJournal({ recipeId, offline = false }: { recipeId: string; offline?: boolean }) {
   const id = recipeId as Id<"recipes">
 
   const journal = useQuery(api.journal.forRecipe, { recipeId: id })
@@ -93,7 +96,7 @@ export default function RecipeJournal({ recipeId }: { recipeId: string }) {
           <button
             type="button"
             className="journal-mark"
-            disabled={marking}
+            disabled={marking || offline}
             onClick={() => {
               setMarking(true)
               void run(() => markCooked({ recipeId: id, day: today })).finally(() => setMarking(false))
@@ -112,6 +115,7 @@ export default function RecipeJournal({ recipeId }: { recipeId: string }) {
               <button
                 type="button"
                 className="icon-button"
+                disabled={offline}
                 aria-label={`Ukloni zapis od ${cookedOn(entry.at)}`}
                 onClick={() => void run(() => removeCooked({ id: entry.id as Id<"cooked"> }))}
               >
@@ -143,7 +147,7 @@ export default function RecipeJournal({ recipeId }: { recipeId: string }) {
         <button
           type="button"
           className="primary"
-          disabled={savingNote}
+          disabled={savingNote || offline}
           onClick={() => {
             const sent = draft
             setSavingNote(true)
@@ -158,6 +162,12 @@ export default function RecipeJournal({ recipeId }: { recipeId: string }) {
         </button>
       )}
 
+      {offline && (
+        <p className="notice">
+          Nema interneta, pa se beleška i kuvanje sada ne mogu sačuvati. Ono što ste napisali ostaje ovde dok je
+          stranica otvorena; sačuvajte kada se veza vrati.
+        </p>
+      )}
       {status && (
         <p role="status" className="muted">
           {status}

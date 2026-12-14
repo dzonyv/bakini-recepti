@@ -14,6 +14,9 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 ### Fixed
 
 - Traka za pomeranje u prozoru „Šta je novo” i u prozoru sa filterima više ne viri preko zaobljenih uglova.
+- Kada se veza prekine dok pišete belešku u „Moj dnevnik”, beleška ostaje na ekranu: dugmad za čuvanje i beleženje kuvanja čekaju vezu, a poruka kaže da se napisano ne gubi dok je stranica otvorena. Ranije je dnevnik nestajao zajedno sa nesačuvanim tekstom.
+- U jednostavnom prikazu bez interneta zaglavlje otvorenog recepta ima dugme „Sačuvani recepti”, pa se iz recepta može vratiti na listu.
+- Recept sačuvan na uređaju pre više od 30 dana više se ne otvara bez interneta ni preko linka, isto kao što ga ni lista „Sačuvani recepti” ne prikazuje. Recept koji obrišete ili uklonite kao administrator odmah nestaje i iz sačuvanih recepata na tom uređaju, zajedno sa fotografijom.
 
 ### Security
 

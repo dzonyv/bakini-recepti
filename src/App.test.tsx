@@ -84,6 +84,7 @@ const offlineStore = vi.hoisted(() => ({
   clearOfflineData: vi.fn(() => Promise.resolve()),
   saveOfflineRecipe: vi.fn(() => Promise.resolve()),
   readOfflineRecipe: vi.fn((): Promise<unknown> => Promise.resolve(undefined)),
+  removeOfflineRecipe: vi.fn(() => Promise.resolve()),
   listOfflineRecipes: vi.fn((): Promise<unknown[]> => Promise.resolve([])),
 }))
 
@@ -387,6 +388,8 @@ describe("recipe editing", () => {
     await user.click(screen.getByRole("button", { name: "Da, obriši" }))
 
     expect(remove).toHaveBeenCalledWith({ id: "r1" })
+    // A deleted recipe no longer waits in "Sačuvani recepti" on this device.
+    expect(offlineStore.removeOfflineRecipe).toHaveBeenCalledWith("r1")
     expect(await screen.findByRole("button", { name: "Dodaj recept" })).toBeInTheDocument()
     expect(screen.queryByRole("heading", { name: "Prebranac iz rerne" })).not.toBeInTheDocument()
   })
@@ -425,6 +428,7 @@ describe("recipe editing", () => {
 
     expect(adminRemove).toHaveBeenCalledWith({ id: "r1" })
     expect(remove).not.toHaveBeenCalled()
+    expect(offlineStore.removeOfflineRecipe).toHaveBeenCalledWith("r1")
     expect(await screen.findByRole("button", { name: "Dodaj recept" })).toBeInTheDocument()
   })
 
@@ -443,6 +447,7 @@ describe("recipe editing", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Recept ne postoji.")
     expect(screen.getByRole("heading", { name: "Prebranac iz rerne" })).toBeInTheDocument()
+    expect(offlineStore.removeOfflineRecipe).not.toHaveBeenCalled()
   })
 
   it("shows the daily recipe limit from the server when saving a new recipe", async () => {
@@ -1636,6 +1641,44 @@ describe("recipe journal", () => {
     expect(field).toHaveValue("Manje soli. Duže peći.")
     expect(save).toHaveBeenCalledTimes(1)
     expect(within(journal).getByRole("button", { name: "Sačuvaj belešku" })).toBeEnabled()
+  })
+
+  it("keeps an unsaved note while the connection drops and saves it once it is back", async () => {
+    results["journal:forRecipe"] = { cooked: [], note: "" }
+    const save = vi.fn(() => Promise.resolve())
+    const mark = vi.fn(() => Promise.resolve("c1"))
+    mutations["journal:saveNote"] = save
+    mutations["journal:markCooked"] = mark
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(true)
+    const user = userEvent.setup()
+    render(<SignedInApp />)
+
+    await user.type(
+      within(screen.getByRole("region", { name: "Moj dnevnik" })).getByLabelText("Moja beleška"),
+      "Manje soli.",
+    )
+
+    online.mockReturnValue(false)
+    act(() => {
+      window.dispatchEvent(new Event("offline"))
+    })
+
+    const journal = screen.getByRole("region", { name: "Moj dnevnik" })
+    expect(within(journal).getByLabelText("Moja beleška")).toHaveValue("Manje soli.")
+    expect(journal).toHaveTextContent("ostaje ovde dok je stranica otvorena")
+    expect(within(journal).getByRole("button", { name: "Sačuvaj belešku" })).toBeDisabled()
+    expect(within(journal).getByRole("button", { name: "Zabeleži današnje kuvanje" })).toBeDisabled()
+
+    online.mockReturnValue(true)
+    act(() => {
+      window.dispatchEvent(new Event("online"))
+    })
+
+    expect(within(journal).getByLabelText("Moja beleška")).toHaveValue("Manje soli.")
+    expect(journal).not.toHaveTextContent("ostaje ovde dok je stranica otvorena")
+    await user.click(within(journal).getByRole("button", { name: "Sačuvaj belešku" }))
+    expect(save).toHaveBeenCalledWith({ recipeId: "r1", text: "Manje soli." })
+    expect(mark).not.toHaveBeenCalled()
   })
 })
 
