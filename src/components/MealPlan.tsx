@@ -4,6 +4,7 @@ import { useCallback, useDeferredValue, useEffect, useRef, useState } from "reac
 import { api } from "../../convex/_generated/api"
 import type { Id } from "../../convex/_generated/dataModel"
 import { convexErrorMessage } from "../lib/errors"
+import { useRemembered } from "../lib/screenMemory"
 import usePages from "../lib/usePages"
 import { addDays, dayLabel, isoDay, mondayOf, weekLabel } from "../lib/week"
 import Icon from "./Icon"
@@ -11,7 +12,8 @@ import RecipeImage from "./RecipeImage"
 
 /** The member's own menu for one week, Monday to Sunday. */
 export default function MealPlan({ onOpen }: { onOpen: (id: string) => void }) {
-  const [start, setStart] = useState(() => mondayOf())
+  // Coming back from a recipe keeps the week that was shown.
+  const [start, setStart] = useRemembered("menu:start", () => mondayOf())
 
   const week = useQuery(api.mealPlan.week, { start })
 
@@ -28,6 +30,29 @@ export default function MealPlan({ onOpen }: { onOpen: (id: string) => void }) {
   const [error, setError] = useState("")
 
   const today = isoDay(new Date())
+
+  // True while the week is going on the shopping list: a second tap would add every amount again.
+  const shopping = useRef(false)
+
+  const [shoppingBusy, setShoppingBusy] = useState(false)
+
+  async function weekToShopping() {
+    if (shopping.current) return
+    shopping.current = true
+    setShoppingBusy(true)
+    try {
+      await run(async () => {
+        const result = await toShopping({ start })
+        setStatus(
+          `Na spisak je dodato ${result.added} sastojaka iz ${result.recipes} recepata.` +
+            (result.skipped.length ? ` Preskočeno jer je u ostavi: ${result.skipped.join(", ")}.` : ""),
+        )
+      })
+    } finally {
+      shopping.current = false
+      setShoppingBusy(false)
+    }
+  }
 
   async function run(action: () => Promise<unknown>) {
     setError("")
@@ -111,15 +136,8 @@ export default function MealPlan({ onOpen }: { onOpen: (id: string) => void }) {
             <button
               type="button"
               className="primary menu-to-shopping"
-              onClick={() =>
-                void run(async () => {
-                  const result = await toShopping({ start })
-                  setStatus(
-                    `Na spisak je dodato ${result.added} sastojaka iz ${result.recipes} recepata.` +
-                      (result.skipped.length ? ` Preskočeno jer je u ostavi: ${result.skipped.join(", ")}.` : ""),
-                  )
-                })
-              }
+              disabled={shoppingBusy}
+              onClick={() => void weekToShopping()}
             >
               <Icon name="check" size={22} />
               Sve na spisak za kupovinu

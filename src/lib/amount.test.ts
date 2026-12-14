@@ -15,6 +15,23 @@ describe("amount", () => {
     expect(parseAmount("1/3")).toEqual({ quantity: 0.333, unit: null, note: null })
   })
 
+  it("reads a whole number with a fraction", () => {
+    expect(parseAmount("1 1/2 kašike")).toEqual({ quantity: 1.5, unit: "kašike", note: null })
+    expect(parseAmount("2 3/4")).toEqual({ quantity: 2.75, unit: null, note: null })
+    expect(parseAmount("1 1/0 kašike")).toEqual(expect.stringContaining("nije ispravna"))
+  })
+
+  it("reads the ½ sign alone and after a whole number", () => {
+    expect(parseAmount("½ kašike")).toEqual({ quantity: 0.5, unit: "kašike", note: null })
+    expect(parseAmount("1½ šolje")).toEqual({ quantity: 1.5, unit: "šolje", note: null })
+    expect(parseAmount("1 ¼ kg")).toEqual({ quantity: 1.25, unit: "kg", note: null })
+  })
+
+  it("keeps a number followed by a plain unit apart from a fraction", () => {
+    expect(parseAmount("2 kašike")).toEqual({ quantity: 2, unit: "kašike", note: null })
+    expect(parseAmount("1 / 2")).toEqual({ quantity: 0.5, unit: null, note: null })
+  })
+
   it("keeps text without a number as a note and allows an empty amount", () => {
     expect(parseAmount("po ukusu")).toEqual({ quantity: null, unit: null, note: "po ukusu" })
     expect(parseAmount("   ")).toEqual({ quantity: null, unit: null, note: null })

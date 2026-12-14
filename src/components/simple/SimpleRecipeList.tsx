@@ -1,8 +1,9 @@
 import { useQuery } from "convex/react"
-import { useDeferredValue, useState } from "react"
+import { useDeferredValue } from "react"
 
 import { api } from "../../../convex/_generated/api"
 import { formatMinutes } from "../../lib/durations"
+import { useRemembered } from "../../lib/screenMemory"
 import usePages from "../../lib/usePages"
 import Icon from "../Icon"
 import IncompleteNotice from "../IncompleteNotice"
@@ -29,9 +30,12 @@ export default function SimpleRecipeList({
   /** Favorites only: opens the printable booklet of the favorites. */
   onCookbook?: () => void
 }) {
-  const [text, setText] = useState("")
+  // Coming back from a recipe keeps the search and the pages shown, for each list on its own.
+  const screen = mode.kind === "category" ? `simple:category:${mode.slug}` : `simple:${mode.kind}`
 
-  const [pages, setPages] = useState(1)
+  const [text, setText] = useRemembered(`${screen}:text`, "")
+
+  const [pages, setPages] = useRemembered(`${screen}:pages`, 1)
 
   const q = useDeferredValue(text.trim())
 

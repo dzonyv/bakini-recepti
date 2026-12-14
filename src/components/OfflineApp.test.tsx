@@ -99,6 +99,25 @@ describe("app without the internet", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("nije sačuvan na uređaju")
   })
 
+  it("starts another saved recipe fresh when the address changes from one recipe to another", async () => {
+    const other = { ...recipe, id: "r2", title: "Sarma", servings: 4 } as OfflineRecipe
+    saved.recipes = [recipe, other]
+    window.location.hash = "#/recept/r1"
+    const user = userEvent.setup()
+
+    render(<OfflineApp />)
+    await user.click(await screen.findByRole("button", { name: "Više porcija" }))
+    expect(screen.getByText("7 porcija")).toBeInTheDocument()
+
+    act(() => {
+      window.location.hash = "#/recept/r2"
+      window.dispatchEvent(new HashChangeEvent("hashchange"))
+    })
+
+    expect(await screen.findByRole("heading", { name: "Sarma" })).toBeInTheDocument()
+    expect(screen.getByText("4 porcije")).toBeInTheDocument()
+  })
+
   it("offers to reload once the connection is back", async () => {
     const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false)
     render(<OfflineApp />)

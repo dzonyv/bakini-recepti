@@ -5,6 +5,7 @@ import { api } from "../../convex/_generated/api"
 import type { Id } from "../../convex/_generated/dataModel"
 import { convexErrorMessage } from "../lib/errors"
 import { visitBaseline } from "../lib/lastVisit"
+import { useRemembered } from "../lib/screenMemory"
 import usePages from "../lib/usePages"
 import FilterSheet, { activeFilterCount, NO_FILTERS, type Filters } from "./FilterSheet"
 import Icon from "./Icon"
@@ -40,15 +41,18 @@ export default function RecipeList({
   /** The member's name for the greeting on the main list. */
   name?: string
 }) {
-  const [text, setText] = useState("")
+  // Coming back from a recipe keeps the search, category, filters and loaded pages.
+  const screen = favoritesOnly ? "favorites" : "list"
 
-  const [category, setCategory] = useState("")
+  const [text, setText] = useRemembered(`${screen}:text`, "")
 
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS)
+  const [category, setCategory] = useRemembered(`${screen}:category`, "")
+
+  const [filters, setFilters] = useRemembered<Filters>(`${screen}:filters`, NO_FILTERS)
 
   const [filtersOpen, setFiltersOpen] = useState(false)
 
-  const [pages, setPages] = useState(1)
+  const [pages, setPages] = useRemembered(`${screen}:pages`, 1)
 
   const [busy, setBusy] = useState<string[]>([])
 

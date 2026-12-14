@@ -13,7 +13,18 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ### Fixed
 
+- Dugme „Nazad” u receptu vraća prvobitnu pretragu, kategoriju, filtere, učitane stranice i mesto na listi, čak i kada se na recept vratite iz druge pretrage preko istorije pregledača. Isto važi za izabranu nedelju u jelovniku i za liste u jednostavnom prikazu. Novi odlazak na „Recepti” počinje od početka, a odjava ili prijava drugog naloga briše zapamćeno.
+- Upozorenje pre brisanja sopstvenog recepta sada kaže sve što nestaje: omiljeni, jelovnici, beleške i istorija kuvanja svih članova za taj recept, kao i fotografija. Administratorsko upozorenje pominje i istoriju kuvanja.
+- „Moj dnevnik” prikazuje „Skuvano 100+ puta” kada je recept skuvan više od 100 puta, umesto da broj stane na 100.
 - Traka za pomeranje u prozoru „Šta je novo” i u prozoru sa filterima više ne viri preko zaobljenih uglova.
+- Kada se adresa promeni sa izmene jednog recepta na izmenu drugog, forma sada prikazuje i čuva drugi recept. Ranije je ostajala forma prethodnog recepta, koja je čuvala izmene u njega, a zatim otvarala drugi recept.
+- Prelazak sa jednog recepta na drugi preko adrese (i bez interneta) počinje novi recept od početka: broj porcija, štiklirani sastojci i koraci, kuvanje korak po korak i otvoreni prozori ne prelaze sa prethodnog recepta.
+- Adresa recepta ili kategorije sa neispravnim znakom `%` (npr. `#/recept/abc%`) sada prikazuje stranicu „nije pronađeno” umesto da aplikacija prestane da radi.
+- Dvostruki dodir na „Na spisak za kupovinu” u receptu ili na „Sve na spisak za kupovinu” u jelovniku više ne dodaje sastojke dva puta: dugme je onemogućeno dok se zahtev ne završi.
+- Količina „1 1/2 kašike” se sada čita kao 1,5 kašike; ranije je sačuvana kao 1 sa jedinicom „1/2 kašike”. Prepoznaju se i znaci ½, ⅓, ⅔, ¼, ¾ i ⅛, sami ili posle celog broja („1½ šolje”).
+- Tajmer iz koraka „Ostaviti 1/2 sata” sada traje pola sata, a ne dva sata. Razlomci i mešoviti brojevi („1/2 sata”, „1 1/2 sat”, „½ sata”, „1½ sat”, i sa razmacima oko crte ili posebnim znakom za razlomak, kao „1 / 2 sata” i „1⁄2 sata”) računaju se kao jedno trajanje, a zapis koji aplikacija ne razume ostaje običan tekst umesto da pokrene pogrešan tajmer.
+- Dva recepta sa istim nazivom više ne dele tajmer: tajmer pokrenut u jednom receptu ne prikazuje se kao da radi u drugom. Tajmer pokrenut u receptu i dalje se vidi u režimu kuvanja istog recepta.
+- Režim kuvanja više ne puca kada neko u međuvremenu sačuva recept sa manje koraka: ostaje na poslednjem postojećem koraku i kratko javlja „Recept je izmenjen.”
 - Kada se veza prekine dok pišete belešku u „Moj dnevnik”, beleška ostaje na ekranu: dugmad za čuvanje i beleženje kuvanja čekaju vezu, a poruka kaže da se napisano ne gubi dok je stranica otvorena. Ranije je dnevnik nestajao zajedno sa nesačuvanim tekstom.
 - U jednostavnom prikazu bez interneta zaglavlje otvorenog recepta ima dugme „Sačuvani recepti”, pa se iz recepta može vratiti na listu.
 - Recept sačuvan na uređaju pre više od 30 dana više se ne otvara bez interneta ni preko linka, isto kao što ga ni lista „Sačuvani recepti” ne prikazuje. Recept koji obrišete ili uklonite kao administrator odmah nestaje i iz sačuvanih recepata na tom uređaju, zajedno sa fotografijom.

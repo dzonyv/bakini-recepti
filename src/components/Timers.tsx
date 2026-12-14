@@ -240,10 +240,14 @@ export function TimerList({
  */
 export function StepText({
   text,
+  recipeId,
   title,
   step,
 }: {
   text: string
+
+  /** Keeps apart recipes that share a title; the same timer shows in the recipe and while cooking. */
+  recipeId: string
 
   /** The recipe's title. */
   title: string
@@ -257,7 +261,7 @@ export function StepText({
     <>
       {splitDurations(text).map((part, index) => {
         if (!part.seconds) return <span key={index}>{part.text}</span>
-        const key = `${title}|${step}|${index}`
+        const key = `${recipeId}|${step}|${index}|${part.seconds}`
         const label = `Korak ${step} · ${part.text}`
         const running = timers.find((timer) => timer.key === key)
         const left = running ? (running.endsAt - now) / 1000 : 0

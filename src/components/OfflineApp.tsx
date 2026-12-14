@@ -74,6 +74,7 @@ export default function OfflineApp() {
                 <p role="status">Učitavanje sačuvanih recepata…</p>
               ) : recipe ? (
                 <RecipeView
+                  key={recipe.id}
                   id={recipe.id}
                   recipe={recipe}
                   offline
