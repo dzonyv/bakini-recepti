@@ -200,6 +200,7 @@ function SignOutButton() {
 /**
  * Edits a snapshot of the recipe: the live query keeps updating, but the form must not change
  * under the user's hands. After a version conflict the snapshot is replaced by the latest data.
+ * The caller keys it by id, so another recipe's address starts a fresh snapshot.
  */
 function EditRecipe({
   id,
@@ -229,6 +230,7 @@ function EditRecipe({
     <RecipeForm
       key={recipe.version}
       initial={recipe}
+      routeId={id}
       onSaved={onSaved}
       onCancel={onCancel}
       onDirtyChange={onDirtyChange}
@@ -549,6 +551,7 @@ function FamilyApp() {
               )}
               {screen.kind === "detail" && (
                 <RecipeDetail
+                  key={screen.id}
                   id={screen.id}
                   onBack={() => setScreen({ kind: back })}
                   onEdit={() => setScreen({ kind: "edit", id: screen.id })}
@@ -600,6 +603,7 @@ function FamilyApp() {
               )}
               {screen.kind === "edit" && (
                 <EditRecipe
+                  key={screen.id}
                   id={screen.id}
                   onSaved={() => setScreen({ kind: "detail", id: screen.id }, { replace: true, force: true })}
                   onCancel={() => setScreen({ kind: "detail", id: screen.id }, { replace: true })}

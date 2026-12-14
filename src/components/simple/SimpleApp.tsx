@@ -143,6 +143,7 @@ export default function SimpleApp({
               )}
               {screen.kind === "detail" && (
                 <RecipeDetail
+                  key={screen.id}
                   simple
                   id={screen.id}
                   onBack={() => navigate(recipeFrom)}
