@@ -8,6 +8,7 @@ import {
   lastEntryFor,
   leaveScreen,
   newEntry,
+  recipeSource,
   restoreScroll,
 } from "./screenMemory"
 
@@ -202,8 +203,18 @@ export function useScreen(guard?: LeaveGuard) {
       const entry = newEntry()
       if (options?.replace) window.history.replaceState({ entry }, "", hash)
       else window.history.pushState({ entry }, "", hash)
-      // "Nazad" opens the screen as its previous entry left it.
-      arrive(entry, options?.back ? lastEntryFor(hash) : undefined)
+
+      // A recipe and its edit form share the visit that opened them. A later search at
+      // the same address must not change where this recipe's "Nazad" leads.
+      const previous = current.current
+      const fromRecipe = previous.kind === "detail" || previous.kind === "edit"
+      if (options?.back) {
+        arrive(entry, { copyFrom: fromRecipe ? recipeSource()?.entry : lastEntryFor(hash) })
+      } else if ((next.kind === "detail" || next.kind === "edit") && previous.kind !== "new") {
+        arrive(entry, { recipeFrom: fromRecipe ? recipeSource() : { entry: currentEntry(), screen: previous } })
+      } else {
+        arrive(entry)
+      }
       restore.current = options?.back === true
     }
     // pushState and replaceState do not fire hashchange, so update the screen directly.

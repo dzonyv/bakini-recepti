@@ -84,6 +84,24 @@ describe("returning to a screen", () => {
     expect(top).toBe(900)
   })
 
+  it("keeps the original scroll position through editing and a later visit to the list", async () => {
+    const { result } = renderHook(() => useScreen())
+    const go = (...args: Parameters<(typeof result.current)[1]>) => act(() => result.current[1](...args))
+    top = 1200
+    go({ kind: "detail", id: "r1" })
+    go({ kind: "edit", id: "r1" })
+    go({ kind: "detail", id: "r1" }, { replace: true })
+    go({ kind: "list" })
+    top = 400
+    await act(async () => {
+      const moved = new Promise((resolve) => window.addEventListener("popstate", resolve, { once: true }))
+      window.history.back()
+      await moved
+    })
+    go({ kind: "list" }, { back: true })
+    expect(top).toBe(1200)
+  })
+
   it("keeps a screen's values only for going back, and only for the same account", () => {
     rememberScreensFor("u1")
     const { result } = renderHook(() => useScreen())

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, type ReactNode, type RefObject } from "react"
+import { lazy, Suspense, type ReactNode, type RefObject } from "react"
 
 import { screenHash, type Screen } from "../../lib/route"
 import Footer from "../Footer"
@@ -46,6 +46,7 @@ function parentOf(screen: Screen, recipeFrom: Screen): Screen | undefined {
  */
 export default function SimpleApp({
   screen,
+  recipeFrom,
   navigate,
   content,
   name,
@@ -59,6 +60,8 @@ export default function SimpleApp({
   children,
 }: {
   screen: Screen
+
+  recipeFrom: Screen
 
   navigate: Navigate
 
@@ -83,13 +86,9 @@ export default function SimpleApp({
   /** Dialogs and banners shown over every screen. */
   children?: ReactNode
 }) {
-  // The list a recipe was opened from, so "Nazad" returns there.
-  const [recipeFrom, setRecipeFrom] = useState<Screen>({ kind: "list" })
-
   const parent = parentOf(screen, recipeFrom)
 
   const open = (id: string) => {
-    setRecipeFrom(screen)
     navigate({ kind: "detail", id })
   }
 
@@ -152,7 +151,6 @@ export default function SimpleApp({
               {screen.kind === "new" && (
                 <SimpleRecipeForm
                   onSaved={(id) => {
-                    setRecipeFrom({ kind: "list" })
                     navigate({ kind: "detail", id }, { replace: true, force: true })
                   }}
                   onDirtyChange={onFormDirty}

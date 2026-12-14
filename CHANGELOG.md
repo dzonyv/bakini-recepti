@@ -13,10 +13,10 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ### Fixed
 
-- Traka za pomeranje u prozoru „Šta je novo” i u prozoru sa filterima više ne viri preko zaobljenih uglova.
-- Povratak sa recepta („Nazad” ili dugme za nazad u pregledaču) vraća listu recepata kakva je bila: pretragu, kategoriju, filtere, učitane stranice i mesto na stranici. Isto važi za izabranu nedelju u jelovniku i za liste u jednostavnom prikazu. Novi odlazak na „Recepti” počinje od početka, a odjava ili prijava drugog naloga briše zapamćeno.
+- Dugme „Nazad” u receptu vraća prvobitnu pretragu, kategoriju, filtere, učitane stranice i mesto na listi, čak i kada se na recept vratite iz druge pretrage preko istorije pregledača. Isto važi za izabranu nedelju u jelovniku i za liste u jednostavnom prikazu. Novi odlazak na „Recepti” počinje od početka, a odjava ili prijava drugog naloga briše zapamćeno.
 - Upozorenje pre brisanja sopstvenog recepta sada kaže sve što nestaje: omiljeni, jelovnici, beleške i istorija kuvanja svih članova za taj recept, kao i fotografija. Administratorsko upozorenje pominje i istoriju kuvanja.
 - „Moj dnevnik” prikazuje „Skuvano 100+ puta” kada je recept skuvan više od 100 puta, umesto da broj stane na 100.
+- Traka za pomeranje u prozoru „Šta je novo” i u prozoru sa filterima više ne viri preko zaobljenih uglova.
 
 ### Security
 

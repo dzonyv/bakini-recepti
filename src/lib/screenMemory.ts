@@ -1,5 +1,15 @@
 import { useEffect, useState } from "react"
 
+import type { Screen } from "./route"
+
+type RecipeSource = { entry: string; screen: Screen }
+
+type Visit = {
+  values: Map<string, unknown>
+  top?: number
+  recipeFrom?: RecipeSource
+}
+
 /**
  * What a screen looked like when the member left it (search, category, filters, loaded pages,
  * the menu's week, the scroll position), so coming back from a recipe shows the same place
@@ -7,9 +17,7 @@ import { useEffect, useState } from "react"
  * same screen still finds the older search. Kept in memory for this tab only: a reload starts
  * afresh, and signing out or another account forgets it all.
  */
-const states = new Map<string, Map<string, unknown>>()
-
-const scrolls = new Map<string, number>()
+const visits = new Map<string, Visit>()
 
 /** For each screen address, the history entry that showed it last, for "Nazad". */
 const latest = new Map<string, string>()
@@ -50,33 +58,39 @@ export function lastEntryFor(hash: string) {
   return latest.get(hash)
 }
 
+/** Which visit opened this recipe, including after browser back/forward navigation. */
+export function recipeSource() {
+  return visits.get(current)?.recipeFrom
+}
+
 /**
  * Called by the router whenever another history entry is shown. A new entry reached with
  * "Nazad" starts from what `copyFrom` (the screen's previous entry) remembered.
  */
-export function arrive(entry: string, copyFrom?: string) {
+export function arrive(entry: string, options: { copyFrom?: string; recipeFrom?: RecipeSource } = {}) {
   current = entry
-  if (!copyFrom || copyFrom === entry) return
-  const saved = states.get(copyFrom)
-  if (saved) remember(entry, new Map(saved))
-  const top = scrolls.get(copyFrom)
-  if (top !== undefined) scrolls.set(entry, top)
+  if (visits.has(entry)) return
+  const saved = options.copyFrom ? visits.get(options.copyFrom) : undefined
+  remember(entry, { values: new Map(saved?.values), top: saved?.top, recipeFrom: options.recipeFrom })
 }
 
-function remember(entry: string, values: Map<string, unknown>) {
-  states.delete(entry)
-  states.set(entry, values)
-  if (states.size > MAX_ENTRIES) {
-    const oldest = states.keys().next().value!
-    states.delete(oldest)
-    scrolls.delete(oldest)
+function remember(entry: string, visit: Visit) {
+  visits.set(entry, visit)
+  if (visits.size > MAX_ENTRIES) {
+    const oldest = visits.keys().next().value!
+    visits.delete(oldest)
+    for (const [hash, id] of latest) if (id === oldest) latest.delete(hash)
   }
+  return visit
+}
+
+function visitFor(entry: string) {
+  return visits.get(entry) ?? remember(entry, { values: new Map() })
 }
 
 /** Forgets everything remembered, e.g. on sign-out. */
 export function forgetScreens() {
-  states.clear()
-  scrolls.clear()
+  visits.clear()
   latest.clear()
   owner = undefined
   cancelScrollRestore()
@@ -96,15 +110,13 @@ export function useRemembered<T>(key: string, initial: T | (() => T)) {
   const [entry] = useState(() => current)
 
   const [value, setValue] = useState<T>(() => {
-    const saved = states.get(entry)
+    const saved = visits.get(entry)?.values
     if (saved?.has(key)) return saved.get(key) as T
     return typeof initial === "function" ? (initial as () => T)() : initial
   })
 
   useEffect(() => {
-    const saved = states.get(entry) ?? new Map<string, unknown>()
-    saved.set(key, value)
-    if (!states.has(entry)) remember(entry, saved)
+    visitFor(entry).values.set(key, value)
   }, [entry, key, value])
 
   return [value, setValue] as const
@@ -112,7 +124,7 @@ export function useRemembered<T>(key: string, initial: T | (() => T)) {
 
 /** Notes how far the current entry, showing the screen `hash`, was scrolled, just before leaving it. */
 export function leaveScreen(hash: string) {
-  scrolls.set(current, document.documentElement.scrollTop)
+  visitFor(current).top = document.documentElement.scrollTop
   latest.set(hash, current)
 }
 
@@ -128,7 +140,7 @@ const RESTORE_MS = 4000
  */
 export function restoreScroll(entry: string) {
   stopRestoring()
-  const top = scrolls.get(entry) ?? 0
+  const top = visits.get(entry)?.top ?? 0
   const root = document.documentElement
   root.scrollTop = top
   if (top === 0 || Math.abs(root.scrollTop - top) <= 1) return

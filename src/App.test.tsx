@@ -2584,6 +2584,34 @@ describe("returning from a recipe", () => {
     expect(await screen.findByRole("searchbox")).toHaveValue("sarma")
   })
 
+  it.each(["Recepti", "Omiljeni"])(
+    "returns to the original search after visiting %s and using browser Back",
+    async (tab) => {
+      const user = userEvent.setup()
+      render(<SignedInApp />)
+      await user.type(screen.getByRole("searchbox"), "pasulj")
+      await user.click(screen.getByRole("button", { name: summary.title }))
+      await user.click(screen.getByRole("button", { name: tab }))
+      await user.type(screen.getByRole("searchbox"), tab === "Omiljeni" ? "prebranac" : "sarma")
+
+      const back = () =>
+        act(async () => {
+          const moved = new Promise((resolve) => window.addEventListener("popstate", resolve, { once: true }))
+          window.history.back()
+          await moved
+        })
+      // Open the same recipe from another section before revisiting the original detail.
+      if (tab === "Omiljeni") {
+        await user.click(screen.getByRole("button", { name: summary.title }))
+        await back()
+      }
+      await back()
+      expect(screen.getByRole("button", { name: "Recepti" })).toHaveAttribute("aria-current", "true")
+      await user.click(screen.getByRole("button", { name: "Nazad" }))
+      expect(screen.getByRole("searchbox")).toHaveValue("pasulj")
+    },
+  )
+
   it("keeps the week of the menu", async () => {
     results["mealPlan:week"] = Array.from({ length: 7 }, (_, index) => ({
       day: `2026-10-${String(19 + index).padStart(2, "0")}`,
