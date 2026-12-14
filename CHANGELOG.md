@@ -22,6 +22,9 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 - Adresa recepta ili kategorije sa neispravnim znakom `%` (npr. `#/recept/abc%`) sada prikazuje stranicu „nije pronađeno” umesto da aplikacija prestane da radi.
 - Dvostruki dodir na „Na spisak za kupovinu” u receptu ili na „Sve na spisak za kupovinu” u jelovniku više ne dodaje sastojke dva puta: dugme je onemogućeno dok se zahtev ne završi.
 - Količina „1 1/2 kašike” se sada čita kao 1,5 kašike; ranije je sačuvana kao 1 sa jedinicom „1/2 kašike”. Prepoznaju se i znaci ½, ⅓, ⅔, ¼, ¾ i ⅛, sami ili posle celog broja („1½ šolje”).
+- Tajmer iz koraka „Ostaviti 1/2 sata” sada traje pola sata, a ne dva sata. Razlomci i mešoviti brojevi („1/2 sata”, „1 1/2 sat”, „½ sata”, „1½ sat”, i sa razmacima oko crte ili posebnim znakom za razlomak, kao „1 / 2 sata” i „1⁄2 sata”) računaju se kao jedno trajanje, a zapis koji aplikacija ne razume ostaje običan tekst umesto da pokrene pogrešan tajmer.
+- Dva recepta sa istim nazivom više ne dele tajmer: tajmer pokrenut u jednom receptu ne prikazuje se kao da radi u drugom. Tajmer pokrenut u receptu i dalje se vidi u režimu kuvanja istog recepta.
+- Režim kuvanja više ne puca kada neko u međuvremenu sačuva recept sa manje koraka: ostaje na poslednjem postojećem koraku i kratko javlja „Recept je izmenjen.”
 
 ### Security
 
