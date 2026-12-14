@@ -10,6 +10,7 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 ### Added
 
 - Administrator može da ukloni tuđi recept: na stranici recepta je dugme „Ukloni recept (administrator)”, uz potvrdu. Uklanjaju se i omiljeni, jelovnici, beleške, dnevnik kuvanja i fotografija tog recepta.
+- Jelovnik pamti broj porcija za svaki dan. „U jelovnik” na receptu dodaje jelo za broj porcija koji je prikazan (u izboru dana piše za koliko), a u jelovniku ga dugmad − i + menjaju. „Sve na spisak za kupovinu” preračunava sastojke za te porcije: recept sa 400 g brašna za 4 osobe, zakazan za 6, stavlja na spisak 600 g. Jela zakazana ranije ostaju na broju porcija iz recepta.
 
 ### Fixed
 

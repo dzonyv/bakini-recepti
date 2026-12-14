@@ -119,12 +119,13 @@ export const HELP_TOPICS: HelpTopic[] = [
     icon: "calendar",
     title: "Nedeljni jelovnik",
     steps: [
-      "Na receptu dodirnite „U jelovnik” i izaberite dan.",
-      "Ili otvorite „Kuhinja” → „Jelovnik” i kod dana dodirnite „Izaberi jelo”.",
+      "Na receptu podesite broj porcija, dodirnite „U jelovnik” i izaberite dan. Recept se dodaje za taj broj porcija.",
+      "Ili otvorite „Kuhinja” → „Jelovnik” i kod dana dodirnite „Izaberi jelo”. Jelo se dodaje za onoliko porcija koliko piše u receptu.",
+      "Ispod svakog jela dugmad − i + menjaju broj porcija za taj dan.",
       "Strelice menjaju nedelju.",
-      "„Sve na spisak za kupovinu” stavlja sastojke cele nedelje na spisak.",
+      "„Sve na spisak za kupovinu” stavlja sastojke cele nedelje na spisak, preračunate za porcije iz jelovnika.",
     ],
-    keywords: "plan nedelja dan ručak večera meni",
+    keywords: "plan nedelja dan ručak večera meni porcije osobe",
     screen: { kind: "menu" },
   },
   {

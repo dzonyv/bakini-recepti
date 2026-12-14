@@ -278,13 +278,139 @@ describe("weekly menu", () => {
     expect((await t.withIdentity(pera).query(api.mealPlan.week, { start: monday }))[0].entries).toEqual([])
   })
 
+  it("plans a recipe for chosen servings, or for its own when none are given", async () => {
+    const { t, recipe } = await setup()
+    const as = t.withIdentity(mira)
+    const prebranac = recipe("Prebranac")
+    const pita = recipe("Pita")
+
+    const planned = await as.mutation(api.mealPlan.add, { day: monday, recipeId: prebranac._id, servings: 10 })
+    await as.mutation(api.mealPlan.add, { day: monday, recipeId: pita._id })
+
+    expect((await t.run(async (ctx) => ctx.db.get(planned)))!.servings).toBe(10)
+    const entries = (await as.query(api.mealPlan.week, { start: monday }))[0].entries
+    expect(entries.find((entry) => entry.recipeId === prebranac._id)!.servings).toBe(10)
+    expect(entries.find((entry) => entry.recipeId === pita._id)!.servings).toBe(pita.servings)
+
+    // Planning it again on the same day keeps one entry with the new servings; leaving them out keeps them.
+    expect(await as.mutation(api.mealPlan.add, { day: monday, recipeId: prebranac._id, servings: 3 })).toBe(planned)
+    expect(await as.mutation(api.mealPlan.add, { day: monday, recipeId: prebranac._id })).toBe(planned)
+    expect((await t.run(async (ctx) => ctx.db.get(planned)))!.servings).toBe(3)
+  })
+
+  it("accepts whole servings from 1 to 99 only", async () => {
+    const { t, recipe } = await setup()
+    const as = t.withIdentity(mira)
+    const prebranac = recipe("Prebranac")._id
+
+    for (const servings of [0, 100, 2.5, -1])
+      expect(await code(as.mutation(api.mealPlan.add, { day: monday, recipeId: prebranac, servings }))).toBe(
+        "VALIDATION_FAILED",
+      )
+    expect((await as.query(api.mealPlan.week, { start: monday }))[0].entries).toEqual([])
+
+    const entry = await as.mutation(api.mealPlan.add, { day: monday, recipeId: prebranac, servings: 1 })
+    for (const servings of [0, 100, 2.5])
+      expect(await code(as.mutation(api.mealPlan.setServings, { id: entry, servings }))).toBe("VALIDATION_FAILED")
+    await as.mutation(api.mealPlan.setServings, { id: entry, servings: 99 })
+    expect((await as.query(api.mealPlan.week, { start: monday }))[0].entries[0].servings).toBe(99)
+  })
+
+  it("changes the servings of the caller's own entry only", async () => {
+    const { t, recipe } = await setup()
+    const prebranac = recipe("Prebranac")._id
+    const entry = await t.withIdentity(mira).mutation(api.mealPlan.add, { day: monday, recipeId: prebranac })
+
+    await t.withIdentity(mira).mutation(api.mealPlan.setServings, { id: entry, servings: 8 })
+    expect((await t.withIdentity(mira).query(api.mealPlan.week, { start: monday }))[0].entries[0].servings).toBe(8)
+
+    expect(await code(t.withIdentity(pera).mutation(api.mealPlan.setServings, { id: entry, servings: 2 }))).toBe(
+      "NOT_FOUND",
+    )
+    expect(await code(t.mutation(api.mealPlan.setServings, { id: entry, servings: 2 }))).toBe("UNAUTHENTICATED")
+    expect(
+      await code(
+        t.withIdentity({ tokenIdentifier: "clerk|x" }).mutation(api.mealPlan.setServings, { id: entry, servings: 2 }),
+      ),
+    ).toBe("NOT_REGISTERED")
+    await t.run(async (ctx) => {
+      const pending = await ctx.db
+        .query("users")
+        .withIndex("by_token", (q) => q.eq("tokenIdentifier", pera.tokenIdentifier))
+        .unique()
+      await ctx.db.patch(pending!._id, { status: "PENDING" })
+    })
+    expect(await code(t.withIdentity(pera).mutation(api.mealPlan.setServings, { id: entry, servings: 2 }))).toBe(
+      "ACCOUNT_PENDING",
+    )
+    expect((await t.run(async (ctx) => ctx.db.get(entry)))!.servings).toBe(8)
+
+    await t.withIdentity(mira).mutation(api.mealPlan.remove, { id: entry })
+    expect(await code(t.withIdentity(mira).mutation(api.mealPlan.setServings, { id: entry, servings: 2 }))).toBe(
+      "NOT_FOUND",
+    )
+  })
+
+  it("puts the week on the shopping list for the servings planned on each day", async () => {
+    const { t, recipe, ingredient } = await setup()
+    const as = t.withIdentity(mira)
+    // 400 g of flour for 4 servings.
+    const testo = await t.run(async (ctx) => {
+      const { _id, _creationTime, ...copy } = recipe("Prebranac")
+      void _id
+      void _creationTime
+      return ctx.db.insert("recipes", {
+        ...copy,
+        title: "Testo",
+        servings: 4,
+        ingredients: [{ ingredientId: ingredient("brasno"), quantity: 400, unit: "g", note: null }],
+      })
+    })
+    await as.mutation(api.mealPlan.add, { day: monday, recipeId: testo, servings: 6 })
+
+    await as.mutation(api.mealPlan.addWeekToShopping, { start: monday })
+
+    expect((await as.query(api.shopping.list, {})).find((item) => item.name === "Brašno")).toMatchObject({
+      quantity: 600,
+      unit: "g",
+    })
+  })
+
+  it("uses the recipe's own servings for an entry planned before servings were kept", async () => {
+    const { t, recipe, ingredient } = await setup()
+    const as = t.withIdentity(mira)
+    const prebranac = recipe("Prebranac")
+    await t.run(async (ctx) => {
+      const me = await ctx.db
+        .query("users")
+        .withIndex("by_token", (q) => q.eq("tokenIdentifier", mira.tokenIdentifier))
+        .unique()
+      await ctx.db.insert("mealPlan", { userId: me!._id, day: monday, recipeId: prebranac._id })
+    })
+
+    expect((await as.query(api.mealPlan.week, { start: monday }))[0].entries[0].servings).toBe(prebranac.servings)
+    await as.mutation(api.mealPlan.addWeekToShopping, { start: monday })
+
+    const pasulj = prebranac.ingredients.find((line) => line.ingredientId === ingredient("pasulj"))!
+    expect((await as.query(api.shopping.list, {})).find((item) => item.name === "Pasulj")!.quantity).toBe(
+      pasulj.quantity,
+    )
+  })
+
   it("is closed to anonymous, unknown and pending accounts", async () => {
-    const { t } = await setup("PENDING")
+    const { t, recipe } = await setup("PENDING")
+    const plan = { day: monday, recipeId: recipe("Prebranac")._id, servings: 6 }
 
     expect(await code(t.query(api.mealPlan.week, { start: monday }))).toBe("UNAUTHENTICATED")
     expect(await code(t.withIdentity({ tokenIdentifier: "clerk|x" }).query(api.mealPlan.week, { start: monday }))).toBe(
       "NOT_REGISTERED",
     )
     expect(await code(t.withIdentity(mira).query(api.mealPlan.week, { start: monday }))).toBe("ACCOUNT_PENDING")
+    expect(await code(t.mutation(api.mealPlan.add, plan))).toBe("UNAUTHENTICATED")
+    expect(await code(t.withIdentity({ tokenIdentifier: "clerk|x" }).mutation(api.mealPlan.add, plan))).toBe(
+      "NOT_REGISTERED",
+    )
+    expect(await code(t.withIdentity(mira).mutation(api.mealPlan.add, plan))).toBe("ACCOUNT_PENDING")
+    expect(await t.run(async (ctx) => ctx.db.query("mealPlan").collect())).toEqual([])
   })
 })

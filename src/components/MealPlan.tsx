@@ -5,6 +5,7 @@ import { api } from "../../convex/_generated/api"
 import type { Id } from "../../convex/_generated/dataModel"
 import { convexErrorMessage } from "../lib/errors"
 import { useRemembered } from "../lib/screenMemory"
+import { MAX_SERVINGS, MIN_SERVINGS, servingsLabel } from "../lib/servings"
 import usePages from "../lib/usePages"
 import { addDays, dayLabel, isoDay, mondayOf, weekLabel } from "../lib/week"
 import Icon from "./Icon"
@@ -18,6 +19,11 @@ export default function MealPlan({ onOpen }: { onOpen: (id: string) => void }) {
   const week = useQuery(api.mealPlan.week, { start })
 
   const remove = useMutation(api.mealPlan.remove)
+
+  const saveServings = useMutation(api.mealPlan.setServings)
+
+  // Servings tapped but not yet saved, by entry: quick taps count from the number on screen.
+  const [unsaved, setUnsaved] = useState<Readonly<Record<string, number>>>({})
 
   const toShopping = useMutation(api.mealPlan.addWeekToShopping)
 
@@ -52,6 +58,18 @@ export default function MealPlan({ onOpen }: { onOpen: (id: string) => void }) {
       shopping.current = false
       setShoppingBusy(false)
     }
+  }
+
+  async function changeServings(id: string, servings: number) {
+    setUnsaved((current) => ({ ...current, [id]: servings }))
+    await run(() => saveServings({ id: id as Id<"mealPlan">, servings }))
+    // The saved week now shows it; a later tap still waiting keeps its own number.
+    setUnsaved((current) => {
+      if (current[id] !== servings) return current
+      const { [id]: _saved, ...rest } = current
+      void _saved
+      return rest
+    })
   }
 
   async function run(action: () => Promise<unknown>) {
@@ -104,22 +122,51 @@ export default function MealPlan({ onOpen }: { onOpen: (id: string) => void }) {
                   {dayLabel(day.day)}
                   {day.day === today && <span className="today-pill">danas</span>}
                 </h3>
-                {day.entries.map((entry) => (
-                  <div className="menu-entry" key={entry.id}>
-                    <button type="button" className="menu-recipe" onClick={() => onOpen(entry.recipeId)}>
-                      <RecipeImage imageUrl={entry.imageUrl} alt="" className="menu-thumb" decorative />
-                      <span>{entry.title}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-button"
-                      aria-label={`Ukloni ${entry.title} iz jelovnika za ${dayLabel(day.day)}`}
-                      onClick={() => void run(() => remove({ id: entry.id as Id<"mealPlan"> }))}
-                    >
-                      <Icon name="x" size={20} />
-                    </button>
-                  </div>
-                ))}
+                {day.entries.map((entry) => {
+                  const servings = unsaved[entry.id] ?? entry.servings
+                  const which = `${entry.title}, ${dayLabel(day.day)}`
+                  return (
+                    <div className="menu-entry" key={entry.id}>
+                      <button type="button" className="menu-recipe" onClick={() => onOpen(entry.recipeId)}>
+                        <RecipeImage imageUrl={entry.imageUrl} alt="" className="menu-thumb" decorative />
+                        <span>{entry.title}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="icon-button"
+                        aria-label={`Ukloni ${entry.title} iz jelovnika za ${dayLabel(day.day)}`}
+                        onClick={() => void run(() => remove({ id: entry.id as Id<"mealPlan"> }))}
+                      >
+                        <Icon name="x" size={20} />
+                      </button>
+                      <div
+                        className="servings-stepper menu-servings"
+                        role="group"
+                        aria-label={`Broj porcija: ${which}`}
+                      >
+                        <button
+                          type="button"
+                          aria-label={`Manje porcija: ${which}`}
+                          disabled={servings <= MIN_SERVINGS}
+                          onClick={() => void changeServings(entry.id, servings - 1)}
+                        >
+                          <Icon name="minus" size={20} />
+                        </button>
+                        <output aria-live="polite">
+                          {servings} {servingsLabel(servings)}
+                        </output>
+                        <button
+                          type="button"
+                          aria-label={`Više porcija: ${which}`}
+                          disabled={servings >= MAX_SERVINGS}
+                          onClick={() => void changeServings(entry.id, servings + 1)}
+                        >
+                          <Icon name="plus" size={20} />
+                        </button>
+                      </div>
+                    </div>
+                  )
+                })}
                 <button
                   type="button"
                   className="menu-add"
@@ -153,7 +200,8 @@ export default function MealPlan({ onOpen }: { onOpen: (id: string) => void }) {
 const PICKER_PAGE = 20
 
 /**
- * Chooses a recipe for a day of the menu, with a search over the whole collection. "Još
+ * Chooses a recipe for a day of the menu, at the recipe's own servings, with a search over the
+ * whole collection. "Još
  * recepata" continues the search where the previous page stopped, so a recipe behind many very
  * long ones is still reachable.
  */
