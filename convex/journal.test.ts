@@ -95,6 +95,38 @@ describe("recipe journal", () => {
     }
   })
 
+  it("returns the newest 100 dates and says when there are more", async () => {
+    const { t, miraId, recipeId } = await setup()
+    const add = (count: number, from: number) =>
+      t.run(async (ctx) => {
+        for (let index = 0; index < count; index++) {
+          const at = Date.parse("2020-01-01T12:00:00Z") + (from + index) * 86_400_000
+          await ctx.db.insert("cooked", {
+            userId: miraId,
+            recipeId,
+            at,
+            day: new Date(at).toISOString().slice(0, 10),
+          })
+        }
+      })
+    const as = t.withIdentity(mira)
+
+    await add(100, 0)
+    const exactly = await as.query(api.journal.forRecipe, { recipeId })
+    expect(exactly.cooked).toHaveLength(100)
+    expect(exactly.hasMore).toBe(false)
+
+    await add(1, 100)
+    const more = await as.query(api.journal.forRecipe, { recipeId })
+    expect(more.cooked).toHaveLength(100)
+    expect(more.hasMore).toBe(true)
+    // Newest first: the oldest date is the one left out.
+    expect(more.cooked[0].day).toBe(
+      new Date(Date.parse("2020-01-01T12:00:00Z") + 100 * 86_400_000).toISOString().slice(0, 10),
+    )
+    expect(more.cooked.some((entry) => entry.day === "2020-01-01")).toBe(false)
+  })
+
   it("accepts only today's day in a valid form", async () => {
     vi.useFakeTimers()
     try {
@@ -136,7 +168,11 @@ describe("recipe journal", () => {
     const entry = await t.withIdentity(mira).mutation(api.journal.markCooked, { recipeId, day: today() })
     await t.withIdentity(mira).mutation(api.journal.saveNote, { recipeId, text: "Samo za mene." })
 
-    expect(await t.withIdentity(pera).query(api.journal.forRecipe, { recipeId })).toEqual({ cooked: [], note: "" })
+    expect(await t.withIdentity(pera).query(api.journal.forRecipe, { recipeId })).toEqual({
+      cooked: [],
+      hasMore: false,
+      note: "",
+    })
     expect(await code(t.withIdentity(pera).mutation(api.journal.removeCooked, { id: entry }))).toBe("NOT_FOUND")
   })
 

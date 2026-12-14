@@ -6,10 +6,13 @@ import { DAY_MS, dayIn, parseDay } from "./lib/day"
 
 const MAX_NOTE = 2000
 
-/** Cooking dates shown per recipe; the count stops here too. */
+/** Cooking dates shown per recipe; past this the count reads "100+". */
 const MAX_HISTORY = 100
 
-/** The caller's own history and note for a recipe; nobody else ever sees them. */
+/**
+ * The caller's own history and note for a recipe; nobody else ever sees them. At most
+ * MAX_HISTORY dates come back; `hasMore` says there are older ones too.
+ */
 export const forRecipe = query({
   args: { recipeId: v.id("recipes") },
   handler: async (ctx, args) => {
@@ -18,13 +21,14 @@ export const forRecipe = query({
       .query("cooked")
       .withIndex("by_user_recipe_at", (q) => q.eq("userId", user._id).eq("recipeId", args.recipeId))
       .order("desc")
-      .take(MAX_HISTORY)
+      .take(MAX_HISTORY + 1)
     const note = await ctx.db
       .query("recipeNotes")
       .withIndex("by_user_recipe", (q) => q.eq("userId", user._id).eq("recipeId", args.recipeId))
       .unique()
     return {
-      cooked: cooked.map((entry) => ({ id: entry._id, at: entry.at, day: entry.day })),
+      cooked: cooked.slice(0, MAX_HISTORY).map((entry) => ({ id: entry._id, at: entry.at, day: entry.day })),
+      hasMore: cooked.length > MAX_HISTORY,
       note: note?.text ?? "",
     }
   },

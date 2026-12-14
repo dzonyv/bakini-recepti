@@ -26,6 +26,7 @@ import { visitBaseline } from "./lib/lastVisit"
 import { claimOfflineData, clearOfflineData } from "./lib/offlineStore"
 import { rememberRequestedScreen, screenHash, useScreen, type Screen } from "./lib/route"
 import { readSimpleMode, saveSimpleMode } from "./lib/simpleMode"
+import { recipeSource, rememberScreensFor } from "./lib/screenMemory"
 import signOut from "./lib/signOut"
 import useNewVersion from "./lib/useNewVersion"
 import useOnline from "./lib/useOnline"
@@ -200,6 +201,7 @@ function SignOutButton() {
 /**
  * Edits a snapshot of the recipe: the live query keeps updating, but the form must not change
  * under the user's hands. After a version conflict the snapshot is replaced by the latest data.
+ * The caller keys it by id, so another recipe's address starts a fresh snapshot.
  */
 function EditRecipe({
   id,
@@ -229,6 +231,7 @@ function EditRecipe({
     <RecipeForm
       key={recipe.version}
       initial={recipe}
+      routeId={id}
       onSaved={onSaved}
       onCancel={onCancel}
       onDirtyChange={onDirtyChange}
@@ -334,9 +337,6 @@ function FamilyApp() {
 
   if (showTextSize && screen.kind !== "account") setShowTextSize(false)
 
-  // The list a recipe was opened from, so "Nazad" returns there.
-  const [back, setBack] = useState<"list" | "favorites" | "shopping" | "menu" | "pantry">("list")
-
   useEffect(() => {
     // Links the Clerk account to an application user; the first sign-in creates a pending account.
     ensure().catch(setLinkError)
@@ -366,6 +366,9 @@ function FamilyApp() {
 
   // The account record arrives right after the session; keep showing the same skeleton.
   if (!me) return <AppSkeleton />
+
+  // Lists and the menu remembered for "Nazad" belong to this account only.
+  rememberScreensFor(me.id)
 
   if (me.status !== "ACTIVE")
     return (
@@ -413,12 +416,14 @@ function FamilyApp() {
     </>
   )
 
+  const back: Screen = recipeSource()?.screen ?? { kind: "list" }
+
   // The navigation item for the current screen; a recipe (and its form) belongs to the list it
   // was opened from, marked as the current section rather than the current page.
   const navCurrent = (...kinds: Screen["kind"][]) =>
     kinds.includes(screen.kind)
       ? ("page" as const)
-      : (screen.kind === "detail" || screen.kind === "edit") && kinds.includes(back)
+      : (screen.kind === "detail" || screen.kind === "edit") && kinds.includes(back.kind)
         ? ("true" as const)
         : undefined
 
@@ -427,6 +432,7 @@ function FamilyApp() {
       <Suspense fallback={<AppSkeleton />}>
         <SimpleApp
           screen={screen}
+          recipeFrom={back}
           navigate={setScreen}
           content={content}
           name={me.displayName}
@@ -527,13 +533,7 @@ function FamilyApp() {
             <Suspense fallback={<ScreenLoading />}>
               {/* The simple-mode lists open the full recipe list in the full app. */}
               {(screen.kind === "categories" || screen.kind === "category" || screen.kind === "search") && (
-                <RecipeList
-                  name={me.displayName}
-                  onOpen={(id) => {
-                    setBack("list")
-                    setScreen({ kind: "detail", id })
-                  }}
-                />
+                <RecipeList name={me.displayName} onOpen={(id) => setScreen({ kind: "detail", id })} />
               )}
               {(screen.kind === "list" || screen.kind === "favorites") && (
                 <RecipeList
@@ -541,16 +541,14 @@ function FamilyApp() {
                   favoritesOnly={screen.kind === "favorites"}
                   name={me.displayName}
                   onCookbook={() => setScreen({ kind: "cookbook" })}
-                  onOpen={(id) => {
-                    setBack(screen.kind as "list" | "favorites")
-                    setScreen({ kind: "detail", id })
-                  }}
+                  onOpen={(id) => setScreen({ kind: "detail", id })}
                 />
               )}
               {screen.kind === "detail" && (
                 <RecipeDetail
+                  key={screen.id}
                   id={screen.id}
-                  onBack={() => setScreen({ kind: back })}
+                  onBack={() => setScreen(back, { back: true })}
                   onEdit={() => setScreen({ kind: "edit", id: screen.id })}
                 />
               )}
@@ -558,10 +556,7 @@ function FamilyApp() {
                 <Kitchen
                   tab={screen.kind}
                   onTab={(tab) => setScreen({ kind: tab }, { replace: true })}
-                  onOpen={(id) => {
-                    setBack(screen.kind as "shopping" | "menu" | "pantry")
-                    setScreen({ kind: "detail", id })
-                  }}
+                  onOpen={(id) => setScreen({ kind: "detail", id })}
                 />
               )}
               {screen.kind === "account" && (
@@ -600,6 +595,7 @@ function FamilyApp() {
               )}
               {screen.kind === "edit" && (
                 <EditRecipe
+                  key={screen.id}
                   id={screen.id}
                   onSaved={() => setScreen({ kind: "detail", id: screen.id }, { replace: true, force: true })}
                   onCancel={() => setScreen({ kind: "detail", id: screen.id }, { replace: true })}
