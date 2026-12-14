@@ -13,7 +13,13 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ### Fixed
 
+- Dugme „Nazad” u receptu vraća prvobitnu pretragu, kategoriju, filtere, učitane stranice i mesto na listi, čak i kada se na recept vratite iz druge pretrage preko istorije pregledača. Isto važi za izabranu nedelju u jelovniku i za liste u jednostavnom prikazu. Novi odlazak na „Recepti” počinje od početka, a odjava ili prijava drugog naloga briše zapamćeno.
+- Upozorenje pre brisanja sopstvenog recepta sada kaže sve što nestaje: omiljeni, jelovnici, beleške i istorija kuvanja svih članova za taj recept, kao i fotografija. Administratorsko upozorenje pominje i istoriju kuvanja.
+- „Moj dnevnik” prikazuje „Skuvano 100+ puta” kada je recept skuvan više od 100 puta, umesto da broj stane na 100.
 - Traka za pomeranje u prozoru „Šta je novo” i u prozoru sa filterima više ne viri preko zaobljenih uglova.
+- Kada se adresa promeni sa izmene jednog recepta na izmenu drugog, forma sada prikazuje i čuva drugi recept. Ranije je ostajala forma prethodnog recepta, koja je čuvala izmene u njega, a zatim otvarala drugi recept.
+- Prelazak sa jednog recepta na drugi preko adrese (i bez interneta) počinje novi recept od početka: broj porcija, štiklirani sastojci i koraci, kuvanje korak po korak i otvoreni prozori ne prelaze sa prethodnog recepta.
+- Adresa recepta ili kategorije sa neispravnim znakom `%` (npr. `#/recept/abc%`) sada prikazuje stranicu „nije pronađeno” umesto da aplikacija prestane da radi.
 - Dvostruki dodir na „Na spisak za kupovinu” u receptu ili na „Sve na spisak za kupovinu” u jelovniku više ne dodaje sastojke dva puta: dugme je onemogućeno dok se zahtev ne završi.
 - Količina „1 1/2 kašike” se sada čita kao 1,5 kašike; ranije je sačuvana kao 1 sa jedinicom „1/2 kašike”. Prepoznaju se i znaci ½, ⅓, ⅔, ¼, ¾ i ⅛, sami ili posle celog broja („1½ šolje”).
 

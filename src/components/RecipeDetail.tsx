@@ -241,13 +241,14 @@ export function RecipeView({
               title: `Ukloniti tuđi recept „${recipe.title}“?`,
               message:
                 (recipe.ownerName ? `Recept je dodao/la ${recipe.ownerName}. ` : "") +
-                "Nestaje za sve članove, zajedno sa omiljenima, jelovnicima, beleškama i fotografijom. Ovo se ne može poništiti.",
+                "Nestaje za sve članove, zajedno sa omiljenima, jelovnicima, beleškama, istorijom kuvanja i fotografijom. Ovo se ne može poništiti.",
               confirmLabel: "Da, ukloni",
               danger: true,
             }
           : {
               title: `Trajno obrisati recept „${recipe.title}“?`,
-              message: "Recept nestaje i iz omiljenih kod svih članova. Ovo se ne može poništiti.",
+              message:
+                "Recept nestaje za sve članove. Sa njim se brišu i njihovi omiljeni, jelovnici, beleške i istorija kuvanja za ovaj recept, kao i fotografija. Ovo se ne može poništiti.",
               confirmLabel: "Da, obriši",
               danger: true,
             },

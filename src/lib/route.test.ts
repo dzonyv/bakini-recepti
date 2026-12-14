@@ -36,6 +36,19 @@ describe("route", () => {
       expect(parseHash(hash).kind).toBe("notFound")
   })
 
+  it("reports a badly encoded recipe or category address as not found instead of failing", () => {
+    expect(parseHash("#/recept/abc%")).toEqual({ kind: "notFound", hash: "#/recept/abc%" })
+    expect(parseHash("#/recept/abc%/izmena")).toEqual({ kind: "notFound", hash: "#/recept/abc%/izmena" })
+    expect(parseHash("#/kategorija/abc%")).toEqual({ kind: "notFound", hash: "#/kategorija/abc%" })
+  })
+
+  it("opens a badly encoded address on first load as not found", () => {
+    window.history.replaceState(null, "", "/#/recept/abc%")
+    const { result } = renderHook(() => useScreen())
+
+    expect(result.current[0]).toEqual({ kind: "notFound", hash: "#/recept/abc%" })
+  })
+
   it("opens the list, not 'not found', for a Clerk step left in the hash after sign-in", () => {
     window.history.replaceState(null, "", "/")
     rememberRequestedScreen()

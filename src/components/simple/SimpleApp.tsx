@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, type ReactNode, type RefObject } from "react"
+import { lazy, Suspense, type ReactNode, type RefObject } from "react"
 
 import { screenHash, type Screen } from "../../lib/route"
 import Footer from "../Footer"
@@ -19,7 +19,7 @@ const Help = lazy(() => import("../Help"))
 
 const Cookbook = lazy(() => import("../Cookbook"))
 
-type Navigate = (screen: Screen, options?: { replace?: boolean; force?: boolean }) => void
+type Navigate = (screen: Screen, options?: { replace?: boolean; force?: boolean; back?: boolean }) => void
 
 /** Where "Nazad" leads; undefined on the start screen. */
 function parentOf(screen: Screen, recipeFrom: Screen): Screen | undefined {
@@ -46,6 +46,7 @@ function parentOf(screen: Screen, recipeFrom: Screen): Screen | undefined {
  */
 export default function SimpleApp({
   screen,
+  recipeFrom,
   navigate,
   content,
   name,
@@ -59,6 +60,8 @@ export default function SimpleApp({
   children,
 }: {
   screen: Screen
+
+  recipeFrom: Screen
 
   navigate: Navigate
 
@@ -83,13 +86,9 @@ export default function SimpleApp({
   /** Dialogs and banners shown over every screen. */
   children?: ReactNode
 }) {
-  // The list a recipe was opened from, so "Nazad" returns there.
-  const [recipeFrom, setRecipeFrom] = useState<Screen>({ kind: "list" })
-
   const parent = parentOf(screen, recipeFrom)
 
   const open = (id: string) => {
-    setRecipeFrom(screen)
     navigate({ kind: "detail", id })
   }
 
@@ -108,7 +107,7 @@ export default function SimpleApp({
           </span>
         ) : (
           parent.kind !== "list" && (
-            <button type="button" className="simple-nav-button" onClick={() => navigate(parent)}>
+            <button type="button" className="simple-nav-button" onClick={() => navigate(parent, { back: true })}>
               <Icon name="arrowLeft" size={26} />
               Nazad
             </button>
@@ -143,16 +142,16 @@ export default function SimpleApp({
               )}
               {screen.kind === "detail" && (
                 <RecipeDetail
+                  key={screen.id}
                   simple
                   id={screen.id}
-                  onBack={() => navigate(recipeFrom)}
+                  onBack={() => navigate(recipeFrom, { back: true })}
                   onEdit={() => navigate({ kind: "edit", id: screen.id })}
                 />
               )}
               {screen.kind === "new" && (
                 <SimpleRecipeForm
                   onSaved={(id) => {
-                    setRecipeFrom({ kind: "list" })
                     navigate({ kind: "detail", id }, { replace: true, force: true })
                   }}
                   onDirtyChange={onFormDirty}
