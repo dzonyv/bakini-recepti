@@ -97,6 +97,9 @@ vi.mock("./lib/prepareImage", () => ({
   prepareImage: vi.fn((file: File) => Promise.resolve(file)),
 }))
 
+// The label of the optional origin field in both recipe forms.
+const ORIGIN = "Od koga je recept (nije obavezno)"
+
 const summary = {
   id: "r1",
   title: "Prebranac iz rerne",
@@ -274,6 +277,63 @@ describe("recipe editing", () => {
       }),
     })
     expect(await screen.findByRole("heading", { name: "Čorba" })).toBeInTheDocument()
+  })
+
+  it("saves whom a new recipe comes from and shows it under the title", async () => {
+    const create = vi.fn(() => Promise.resolve("r9"))
+    mutations["recipes:create"] = create
+    results["recipes:get:r9"] = { ...detail, id: "r9", title: "Gibanica", origin: "Tetka Vesna, Valjevo" }
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Dodaj recept" }))
+    await screen.findByRole("heading", { name: "Dodaj recept" })
+    const origin = screen.getByLabelText(ORIGIN)
+    expect(origin).toHaveValue("")
+    expect(origin).toHaveAttribute("placeholder", expect.stringContaining("Baka Mila"))
+    await user.type(screen.getByLabelText("Naziv recepta"), "Gibanica")
+    await user.type(origin, "Tetka Vesna, Valjevo")
+    await user.selectOptions(screen.getByLabelText("Kategorija"), "c1")
+    await user.type(screen.getByLabelText("Pretraga sastojaka"), "pasu")
+    await user.click(screen.getByRole("button", { name: "+ Pasulj" }))
+    await user.type(screen.getByLabelText("Korak 1"), "Ispeći.")
+    await user.click(screen.getByRole("button", { name: "Sačuvaj recept" }))
+
+    expect(create).toHaveBeenCalledWith({
+      recipe: expect.objectContaining({ title: "Gibanica", origin: "Tetka Vesna, Valjevo" }),
+    })
+    expect(await screen.findByRole("heading", { name: "Gibanica" })).toBeInTheDocument()
+    expect(screen.getByText("Od: Tetka Vesna, Valjevo")).toBeInTheDocument()
+    expect(screen.getByText("Recept: Mira")).toBeInTheDocument()
+  })
+
+  it("shows the saved origin in the edit form and clears it when emptied", async () => {
+    const update = vi.fn(() => Promise.resolve("r1"))
+    mutations["recipes:update"] = update
+    results["recipes:get:r1"] = { ...detail, origin: "Baka Mila" }
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Prebranac iz rerne" }))
+    expect(screen.getByText("Od: Baka Mila")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Izmeni recept" }))
+    await screen.findByRole("heading", { name: "Izmeni recept" })
+    expect(screen.getByLabelText(ORIGIN)).toHaveValue("Baka Mila")
+    await user.clear(screen.getByLabelText(ORIGIN))
+    await user.click(screen.getByRole("button", { name: "Sačuvaj recept" }))
+
+    expect(update).toHaveBeenCalledWith({ id: "r1", version: 3, recipe: expect.objectContaining({ origin: "" }) })
+  })
+
+  it("shows no origin line on a recipe without one", async () => {
+    results["recipes:get:r1"] = { ...detail, origin: null }
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(screen.getByRole("button", { name: "Prebranac iz rerne" }))
+
+    expect(screen.getByText("Recept: Mira")).toBeInTheDocument()
+    expect(screen.queryByText(/^Od:/)).not.toBeInTheDocument()
   })
 
   it("asks before leaving a form with unsaved changes", async () => {
@@ -533,6 +593,22 @@ describe("favorites and filters", () => {
     expect(setFavorite).toHaveBeenCalledWith({ recipeId: "r1", favorite: true })
     // The heart only toggles; it does not open the recipe like the rest of the card.
     expect(screen.queryByRole("heading", { name: "Prebranac iz rerne" })).not.toBeInTheDocument()
+  })
+
+  it("shows whom the recipe comes from on its card", () => {
+    results["recipes:list"] = {
+      items: [
+        { ...summary, origin: "Baka Mila" },
+        { ...summary, id: "r2", title: "Sarma", origin: null },
+      ],
+      hasMore: false,
+    }
+
+    render(<SignedInApp />)
+
+    const cards = screen.getAllByRole("article")
+    expect(within(cards[0]).getByText("Od: Baka Mila")).toBeInTheDocument()
+    expect(within(cards[1]).queryByText(/^Od:/)).not.toBeInTheDocument()
   })
 
   it("opens the recipe from anywhere on the card, the photo included", async () => {
@@ -2144,6 +2220,8 @@ describe("AI draft and dictation", () => {
 
     expect(createDraft).toHaveBeenCalledWith({ transcript: "Posni pasulj za četiri osobe, pola kile pasulja." })
     expect(await screen.findByLabelText("Naziv recepta")).toHaveValue("Posni pasulj")
+    // The AI never guesses whom the recipe comes from.
+    expect(screen.getByLabelText(ORIGIN)).toHaveValue("")
     expect(screen.getByLabelText("Količina za Pasulj")).toHaveValue("0,5")
     expect(screen.getByLabelText("Korak 1")).toHaveValue("Kuvati pasulj dva sata.")
     expect(screen.getByText("Sastojak „Lovor” nije pronađen u katalogu.")).toBeInTheDocument()
@@ -2153,6 +2231,7 @@ describe("AI draft and dictation", () => {
     mutations["aiDrafts:createDraft"] = vi
       .fn()
       .mockResolvedValueOnce(draft)
+      .mockResolvedValueOnce(draft)
       .mockRejectedValueOnce(new ConvexError({ code: "AI_NOT_A_RECIPE", message: "Tekst ne opisuje recept." }))
     const user = userEvent.setup()
 
@@ -2161,11 +2240,22 @@ describe("AI draft and dictation", () => {
     // Lazy screen: wait until its code has loaded.
     await screen.findByRole("heading", { name: "Dodaj recept" })
     await user.type(screen.getByLabelText("Naziv recepta"), "Moj pasulj")
+    await user.type(screen.getByLabelText(ORIGIN), "Baka Mila")
     await user.type(screen.getByLabelText("Tekst recepta"), "Posni pasulj za četiri osobe.")
     await user.click(screen.getByRole("button", { name: "Napravi predlog" }))
     const replace = await screen.findByRole("alertdialog", { name: "Zameniti uneto AI predlogom?" })
     await user.click(within(replace).getByRole("button", { name: "Odustani" }))
     expect(screen.getByLabelText("Naziv recepta")).toHaveValue("Moj pasulj")
+
+    // Accepting the draft replaces the recipe but keeps whom it comes from.
+    await user.click(screen.getByRole("button", { name: "Napravi predlog" }))
+    await user.click(
+      within(await screen.findByRole("alertdialog", { name: "Zameniti uneto AI predlogom?" })).getByRole("button", {
+        name: "Da, zameni",
+      }),
+    )
+    expect(await screen.findByLabelText("Naziv recepta")).toHaveValue("Posni pasulj")
+    expect(screen.getByLabelText(ORIGIN)).toHaveValue("Baka Mila")
 
     await user.click(screen.getByRole("button", { name: "Napravi predlog" }))
     expect(await screen.findByText("Tekst ne opisuje recept.")).toBeInTheDocument()
@@ -2460,6 +2550,19 @@ describe("simple mode", () => {
     expect(queryArgs["recipes:list"]).toMatchObject({ q: "pasulj" })
   })
 
+  it("shows whom a found recipe comes from", async () => {
+    turnOn()
+    results["recipes:list"] = { items: [{ ...summary, origin: "Baka Mila" }], hasMore: false }
+    const user = userEvent.setup()
+
+    render(<SignedInApp />)
+    await user.click(await screen.findByRole("button", { name: "Nađi recept" }))
+    await user.type(await screen.findByLabelText("Naziv jela ili sastojak"), "baka")
+
+    expect(await screen.findByRole("button", { name: /Prebranac iz rerne.*Od: Baka Mila/ })).toBeInTheDocument()
+    expect(queryArgs["recipes:list"]).toMatchObject({ q: "baka" })
+  })
+
   it("adds a recipe one question at a time and reads typed amounts", async () => {
     turnOn()
     const create = vi.fn(() => Promise.resolve("r9"))
@@ -2474,6 +2577,7 @@ describe("simple mode", () => {
     await user.click(screen.getByRole("button", { name: "Dalje" }))
     expect(screen.getByRole("alert")).toHaveTextContent("Upišite kako se jelo zove.")
     await user.type(screen.getByLabelText("Naziv recepta"), "Čorba")
+    await user.type(screen.getByLabelText(ORIGIN), "Baka Mila")
     await user.click(screen.getByRole("button", { name: "Dalje" }))
 
     await user.click(screen.getByRole("button", { name: "Dalje" }))
@@ -2505,6 +2609,7 @@ describe("simple mode", () => {
     expect(create).toHaveBeenCalledWith({
       recipe: {
         title: "Čorba",
+        origin: "Baka Mila",
         description: null,
         categoryId: "c1",
         prepTimeMinutes: 60,
@@ -2565,6 +2670,8 @@ describe("simple mode", () => {
     })
 
     expect(await screen.findByLabelText("Naziv recepta")).toHaveValue("Posni pasulj")
+    // The AI never guesses whom the recipe comes from.
+    expect(screen.getByLabelText(ORIGIN)).toHaveValue("")
     expect(screen.getByText("Sastojak „Lovor” nije pronađen u katalogu.")).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Dalje" }))
     expect(screen.getByRole("button", { name: /Glavno jelo/ })).toHaveAttribute("aria-pressed", "true")
@@ -2899,7 +3006,7 @@ describe("family cookbook", () => {
     results["recipes:list"] = { items: [summary, pita], hasMore: false }
     results["recipes:cookbook"] = [
       book("r2", "Pita sa jabukama", "Deserti", 5),
-      book("r1", "Prebranac iz rerne", "Glavno jelo", 2, { description: "Zapečeni pasulj." }),
+      book("r1", "Prebranac iz rerne", "Glavno jelo", 2, { description: "Zapečeni pasulj.", origin: "Baka Mila" }),
       book("r3", "Đuveč", "Glavno jelo", 2, { ownerName: null }),
     ]
   })
@@ -2997,6 +3104,9 @@ describe("family cookbook", () => {
       "3. Pita sa jabukama",
     ])
     expect(within(pages[1]).getByText("Recept: Baka")).toBeInTheDocument()
+    expect(within(pages[1]).getByText("Od: Baka Mila")).toBeInTheDocument()
+    // Recipes without an origin, and those from before the field, print without the line.
+    expect(within(pages[0]).queryByText(/^Od:/)).not.toBeInTheDocument()
     expect(within(pages[1]).getByText("Zapečeni pasulj.")).toBeInTheDocument()
     expect(within(pages[1]).getByText("0,5 kg")).toBeInTheDocument()
     expect(within(pages[1]).getByText(/Pasulj — beli/)).toBeInTheDocument()

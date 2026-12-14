@@ -125,6 +125,7 @@ export default function SimpleRecipeList({
                   <RecipeImage imageUrl={recipe.imageUrl} alt="" className="simple-thumb" decorative />
                   <span>
                     <strong>{recipe.title}</strong>
+                    {recipe.origin && <span className="simple-origin">Od: {recipe.origin}</span>}
                     <span className="muted">
                       <Icon name="clock" size={18} /> {formatMinutes(recipe.prepTimeMinutes)}
                     </span>

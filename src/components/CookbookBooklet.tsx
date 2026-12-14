@@ -74,6 +74,7 @@ const CookbookBooklet = forwardRef<
               <span className="booklet-no">{number}</span>
             </div>
             <h2>{recipe.title}</h2>
+            {recipe.origin && <p className="booklet-origin">Od: {recipe.origin}</p>}
             {recipe.ownerName && <p className="booklet-owner">Recept: {recipe.ownerName}</p>}
             {photos && recipe.imageUrl && !failed.has(recipe.id) && (
               <img

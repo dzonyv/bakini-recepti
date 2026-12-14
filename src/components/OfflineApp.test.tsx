@@ -70,6 +70,26 @@ describe("app without the internet", () => {
     expect(screen.getByRole("heading", { name: "Sačuvani recepti" })).toBeInTheDocument()
   })
 
+  it("reads copies saved before the origin existed next to copies that carry it", async () => {
+    window.location.hash = ""
+    // `recipe` is a copy from an older app version: it has no `origin` field at all.
+    expect(recipe).not.toHaveProperty("origin")
+    saved.recipes = [recipe, { ...recipe, id: "r2", title: "Gibanica", origin: "Baka Mila" }]
+    const user = userEvent.setup()
+
+    render(<OfflineApp />)
+    const [old, copy] = await screen.findAllByRole("article")
+    expect(old).not.toHaveTextContent("Od:")
+    expect(copy).toHaveTextContent("Od: Baka Mila")
+
+    await user.click(screen.getByRole("button", { name: "Prebranac iz rerne" }))
+    expect(screen.getByRole("heading", { name: "Prebranac iz rerne" })).toBeInTheDocument()
+    expect(screen.queryByText(/^Od:/)).not.toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Nazad" }))
+    await user.click(screen.getByRole("button", { name: "Gibanica" }))
+    expect(screen.getByText("Od: Baka Mila")).toBeInTheDocument()
+  })
+
   it("leads back to the saved recipes from the header in simple mode", async () => {
     saveSimpleMode(true)
     saved.recipes = [recipe]

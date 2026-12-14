@@ -331,6 +331,8 @@ export function RecipeView({
           <div className="detail-body">
             {recipe.category && <span className="category-pill">{recipe.category.name}</span>}
             <h1>{recipe.title}</h1>
+            {/* Offline copies saved before the origin existed have no such field. */}
+            {recipe.origin && <p className="detail-origin">Od: {recipe.origin}</p>}
             {recipe.ownerName && <p className="muted detail-owner">Recept: {recipe.ownerName}</p>}
 
             <dl className="stat-tiles">

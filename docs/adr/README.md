@@ -15,6 +15,7 @@ prepisuje; kada se odluka promeni, novi ADR je zamenjuje i navodi koju.
 | [0020](0020-offline-reading.md) | Rad bez interneta |
 | [0021](0021-photo-upload-limits.md) | Otpremanje fotografija preko HTTP akcije |
 | [0022](0022-recipe-size-and-count-limits.md) | Granice veličine i broja recepata |
+| [0023](0023-recipe-origin.md) | Od koga je recept |
 
 ## Istorijske (Spring Boot verzija)
 

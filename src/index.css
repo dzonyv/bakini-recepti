@@ -352,6 +352,8 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 /* Recipe cards: larger title and colored difficulty. */
 .recipe-title { font-size: 19px; font-weight: 800; }
 .recipe-meta { gap: 8px 14px; margin-top: 8px; font-size: 15px; font-weight: 600; color: #5f5750; }
+/* One line on the card; the recipe page shows the whole origin. */
+.recipe-origin { margin: 4px 0 0; overflow: hidden; font-size: 15px; font-style: italic; color: #7a3419; text-overflow: ellipsis; white-space: nowrap; }
 .difficulty { padding: 2px 10px; border-radius: 12px; font-weight: 800; }
 .difficulty-easy { background: #e3f1dc; color: #35602a; }
 .difficulty-medium { background: #fbeedb; color: #7a4a0b; }
@@ -412,6 +414,8 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .detail-body { position: relative; padding: 20px 4px 0; background: transparent; }
 .detail-body > h1 { margin: 10px 0 6px; font-size: clamp(26px, 5vw, 34px); line-height: 1.2; }
 .detail-owner { margin: 0 0 16px; font-size: 16px; }
+/* "Od: Baka Mila": whom the recipe comes from, above who added it. */
+.detail-origin { margin: 0 0 4px; font-size: 18px; font-weight: 700; font-style: italic; color: #7a3419; overflow-wrap: anywhere; }
 .category-pill { display: inline-block; padding: 4px 12px; border-radius: 14px; background: #e2efec; color: #2f5952; font-size: 15px; font-weight: 800; }
 .stat-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 18px; }
 .stat-tiles div { padding: 4px 6px; text-align: center; display: flex; flex-direction: column-reverse; }
@@ -964,6 +968,7 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .simple-recipe { width: 100%; justify-content: flex-start; gap: 14px; padding: 10px; text-align: left; border: 2px solid #e0d4c8; border-radius: 16px; }
 .simple-recipe > span { display: grid; gap: 4px; min-width: 0; }
 .simple-recipe strong { font-size: 20px; color: #2b2622; overflow-wrap: anywhere; }
+.simple-recipe .simple-origin { font-size: 17px; font-style: italic; color: #7a3419; overflow-wrap: anywhere; }
 .simple-recipe .muted { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 600; }
 .simple-thumb { flex: 0 0 auto; width: 76px; height: 76px; border-radius: 12px; object-fit: cover; }
 .simple-more { width: 100%; }
@@ -1087,6 +1092,7 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .booklet-head { display: flex; justify-content: space-between; align-items: baseline; color: #5b8c85; font-weight: 800; font-size: 10pt; letter-spacing: 1.5pt; text-transform: uppercase; }
 .booklet-recipe h2 { margin: 2mm 0 1mm; font-size: 26pt; line-height: 1.15; overflow-wrap: anywhere; }
 .booklet-owner { margin: 0 0 4mm; color: #6b6b6b; font-size: 10.5pt; }
+.booklet-origin { margin: 0 0 1mm; font-size: 12pt; font-style: italic; color: #995133; overflow-wrap: anywhere; }
 .booklet-photo { display: block; width: 100%; height: 80mm; margin-bottom: 4mm; object-fit: cover; border-radius: 3mm; }
 @media (max-width: 600px) { .booklet-photo { height: 52vw; } }
 .booklet-stats { display: flex; gap: 3mm; margin: 0 0 4mm; padding: 0; }

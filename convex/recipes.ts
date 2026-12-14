@@ -45,6 +45,8 @@ function summary(
   return {
     id: recipe._id,
     title: recipe.title,
+    // "Od: Baka Mila" under the title; at most 80 characters, so lists carry it cheaply.
+    origin: recipe.origin ?? null,
     category: category ? { id: category._id, name: category.name, slug: category.slug } : null,
     prepTimeMinutes: recipe.prepTimeMinutes,
     servings: recipe.servings,
@@ -217,8 +219,8 @@ function compareRecipes(sort: Infer<typeof sortOrder>) {
 }
 
 /**
- * Recipes for the shared family collection, filtered by text (title, category or ingredient,
- * ignoring case and diacritics), category, difficulty, preparation time and the caller's
+ * Recipes for the shared family collection, filtered by text (title, origin, category or
+ * ingredient, ignoring case and diacritics), category, difficulty, preparation time and the caller's
  * favorites. Time-based sorts read through indexes and stop as soon as one more match than
  * requested is found, so `hasMore` is cheap; the title sort works in memory over a bounded scan.
  * A scan also stops once it has read RECIPE_SCAN_BYTES of recipes. Through an index the page
@@ -312,6 +314,7 @@ export const list = query({
       (!args.mineOnly || recipe.ownerId === user._id) &&
       (!text ||
         normalize(recipe.title).includes(text) ||
+        normalize(recipe.origin ?? "").includes(text) ||
         normalize(categories.get(recipe.categoryId)?.name ?? "").includes(text) ||
         recipe.ingredients.some((line) => (ingredientNames.get(line.ingredientId) ?? "").includes(text)))
 
@@ -560,6 +563,7 @@ export const cookbook = query({
       recipes.push({
         id: recipe._id,
         title: recipe.title,
+        origin: recipe.origin ?? null,
         category: category ? { name: category.name, displayOrder: category.displayOrder } : null,
         ownerName: owners.get(recipe.ownerId) ?? null,
         description: recipe.description,

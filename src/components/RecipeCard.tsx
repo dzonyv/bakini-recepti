@@ -28,6 +28,9 @@ export default function RecipeCard({
   recipe: {
     title: string
 
+    /** Who the recipe comes from; offline copies saved before the field lack it. */
+    origin?: string | null
+
     imageUrl: string | null
 
     prepTimeMinutes: number
@@ -78,6 +81,7 @@ export default function RecipeCard({
         <button type="button" className="recipe-title">
           {recipe.title}
         </button>
+        {recipe.origin && <p className="recipe-origin">Od: {recipe.origin}</p>}
         <div className="recipe-meta">
           <span>
             <Icon name="clock" size={18} /> {formatMinutes(recipe.prepTimeMinutes)}

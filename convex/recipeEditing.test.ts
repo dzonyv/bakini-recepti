@@ -220,3 +220,150 @@ describe("recipe editing", () => {
     expect(await code(t.query(api.ingredients.list, {}))).toBe("UNAUTHENTICATED")
   })
 })
+
+describe("recipe origin", () => {
+  const pending = { tokenIdentifier: "clerk|pending" }
+
+  async function stored(t: Awaited<ReturnType<typeof setup>>["t"], id: Id<"recipes">) {
+    return await t.run(async (ctx) => (await ctx.db.get(id))!)
+  }
+
+  it("saves whom the recipe comes from on one line and returns it with the recipe, list and cookbook", async () => {
+    const { t, category, ingredient } = await setup()
+
+    const id = await t.withIdentity(author).mutation(api.recipes.create, {
+      recipe: { ...input(category, ingredient), origin: "  Tetka Vesna,\n  Čačak  " },
+    })
+
+    expect(await t.withIdentity(other).query(api.recipes.get, { id })).toMatchObject({
+      origin: "Tetka Vesna, Čačak",
+      ownerName: "Autor",
+    })
+    const [listed] = (await t.withIdentity(other).query(api.recipes.list, { q: "pileca" })).items
+    expect(listed).toMatchObject({ id, origin: "Tetka Vesna, Čačak" })
+    const [printed] = await t.withIdentity(other).query(api.recipes.cookbook, { ids: [id] })
+    expect(printed).toMatchObject({ origin: "Tetka Vesna, Čačak", ownerName: "Autor" })
+  })
+
+  it("stores no origin when it is left out, empty or only spaces", async () => {
+    const { t, category, ingredient } = await setup()
+
+    for (const origin of [undefined, "", "   \n "]) {
+      const id = await t.withIdentity(author).mutation(api.recipes.create, {
+        recipe: { ...input(category, ingredient), origin },
+      })
+      expect((await t.withIdentity(author).query(api.recipes.get, { id })).origin).toBeNull()
+      expect(await stored(t, id)).not.toHaveProperty("origin")
+    }
+    // Seeded recipes from before the field read the same way.
+    const [demo] = (await t.withIdentity(author).query(api.recipes.list, { q: "prebranac" })).items
+    expect(demo.origin).toBeNull()
+  })
+
+  it("changes and clears the origin on edit, and keeps it when an older app version leaves it out", async () => {
+    const { t, category, ingredient } = await setup()
+    const id = await t.withIdentity(author).mutation(api.recipes.create, {
+      recipe: { ...input(category, ingredient), origin: "Baka Mila" },
+    })
+
+    await t.withIdentity(author).mutation(api.recipes.update, {
+      id,
+      version: 0,
+      recipe: { ...input(category, ingredient), origin: " Baka Mila, Valjevo " },
+    })
+    expect(await t.withIdentity(author).query(api.recipes.get, { id })).toMatchObject({
+      origin: "Baka Mila, Valjevo",
+      version: 1,
+    })
+
+    // No origin in the request: an app version from before the field must not erase it.
+    await t.withIdentity(author).mutation(api.recipes.update, { id, version: 1, recipe: input(category, ingredient) })
+    expect((await t.withIdentity(author).query(api.recipes.get, { id })).origin).toBe("Baka Mila, Valjevo")
+
+    await t.withIdentity(author).mutation(api.recipes.update, {
+      id,
+      version: 2,
+      recipe: { ...input(category, ingredient), origin: "  " },
+    })
+    expect((await t.withIdentity(author).query(api.recipes.get, { id })).origin).toBeNull()
+    expect(await stored(t, id)).not.toHaveProperty("origin")
+  })
+
+  it("accepts 80 characters and rejects a longer origin without saving it", async () => {
+    const { t, category, ingredient } = await setup()
+    const id = await t.withIdentity(author).mutation(api.recipes.create, {
+      recipe: { ...input(category, ingredient), origin: "č".repeat(80) },
+    })
+    expect((await t.withIdentity(author).query(api.recipes.get, { id })).origin).toHaveLength(80)
+
+    const tooLong = { ...input(category, ingredient), origin: "x".repeat(81) }
+    await expect(t.withIdentity(author).mutation(api.recipes.create, { recipe: tooLong })).rejects.toMatchObject({
+      data: {
+        code: "VALIDATION_FAILED",
+        message: "Polje „Od koga je recept” može imati najviše 80 znakova.",
+      },
+    })
+    expect(await code(t.withIdentity(author).mutation(api.recipes.update, { id, version: 0, recipe: tooLong }))).toBe(
+      "VALIDATION_FAILED",
+    )
+    expect(await t.withIdentity(author).query(api.recipes.get, { id })).toMatchObject({ version: 0 })
+    expect((await t.withIdentity(author).query(api.recipes.list, { q: "pileca" })).items).toHaveLength(1)
+  })
+
+  it("counts the origin toward the total text of a recipe", async () => {
+    const { t, category, ingredient } = await setup()
+    // "Pileća čorba" (12) and the unit "kom" (3) leave 19,985 characters for steps and origin.
+    const steps = [...Array.from({ length: 9 }, () => "x".repeat(2000)), "x".repeat(1982)]
+    const recipe = { ...input(category, ingredient), steps }
+
+    await t.withIdentity(author).mutation(api.recipes.create, { recipe: { ...recipe, origin: "Bak" } })
+    expect(
+      await code(t.withIdentity(author).mutation(api.recipes.create, { recipe: { ...recipe, origin: "Baka" } })),
+    ).toBe("VALIDATION_FAILED")
+  })
+
+  it("finds recipes by origin, ignoring case and diacritics", async () => {
+    const { t, category, ingredient } = await setup()
+    const id = await t.withIdentity(author).mutation(api.recipes.create, {
+      recipe: { ...input(category, ingredient), title: "Gibanica", origin: "Tetka Vesna, Čačak" },
+    })
+
+    for (const q of ["cacak", "TETKA vesna", "Čačak"]) {
+      const { items } = await t.withIdentity(other).query(api.recipes.list, { q })
+      expect(items.map((item) => item.id)).toEqual([id])
+    }
+  })
+
+  it("lets only an active author set the origin", async () => {
+    const { t, category, ingredient } = await setup()
+    await t.run(async (ctx) => {
+      await ctx.db.insert("users", {
+        tokenIdentifier: pending.tokenIdentifier,
+        email: "pending@example.test",
+        displayName: "Na čekanju",
+        role: "USER",
+        status: "PENDING",
+      })
+    })
+    const id = await t.withIdentity(author).mutation(api.recipes.create, {
+      recipe: { ...input(category, ingredient), origin: "Baka Mila" },
+    })
+    const recipe = { ...input(category, ingredient), origin: "Neko drugi" }
+
+    expect(await code(t.withIdentity(other).mutation(api.recipes.update, { id, version: 0, recipe }))).toBe("NOT_FOUND")
+    expect(await code(t.withIdentity(pending).mutation(api.recipes.update, { id, version: 0, recipe }))).toBe(
+      "ACCOUNT_PENDING",
+    )
+    expect(await code(t.mutation(api.recipes.update, { id, version: 0, recipe }))).toBe("UNAUTHENTICATED")
+    expect(await code(t.mutation(api.recipes.create, { recipe }))).toBe("UNAUTHENTICATED")
+    expect(
+      await code(t.withIdentity({ tokenIdentifier: "clerk|stranger" }).mutation(api.recipes.create, { recipe })),
+    ).toBe("NOT_REGISTERED")
+    expect(await code(t.withIdentity(pending).mutation(api.recipes.create, { recipe }))).toBe("ACCOUNT_PENDING")
+
+    expect(await t.withIdentity(author).query(api.recipes.get, { id })).toMatchObject({
+      origin: "Baka Mila",
+      version: 0,
+    })
+  })
+})
