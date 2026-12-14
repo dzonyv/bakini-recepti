@@ -2552,6 +2552,38 @@ describe("returning from a recipe", () => {
     expect(screen.getByRole("button", { name: "Sve" })).toHaveAttribute("aria-pressed", "true")
   })
 
+  it("keeps each visit's search apart when going back past a newer visit", async () => {
+    const user = userEvent.setup()
+    render(<SignedInApp />)
+    const back = () =>
+      act(async () => {
+        window.history.back()
+        await new Promise((resolve) => window.addEventListener("popstate", resolve, { once: true }))
+      })
+
+    await user.type(screen.getByRole("searchbox"), "pasulj")
+    await user.click(screen.getByRole("button", { name: "Prebranac iz rerne" }))
+    await user.click(await screen.findByRole("button", { name: "Recepti" }))
+    expect(await screen.findByRole("searchbox")).toHaveValue("")
+    await user.type(screen.getByRole("searchbox"), "sarma")
+
+    await back()
+    expect(await screen.findByRole("heading", { name: "Prebranac iz rerne" })).toBeInTheDocument()
+    await back()
+    expect(await screen.findByRole("searchbox")).toHaveValue("pasulj")
+
+    // Forward again finds the newer search.
+    await act(async () => {
+      window.history.forward()
+      await new Promise((resolve) => window.addEventListener("popstate", resolve, { once: true }))
+    })
+    await act(async () => {
+      window.history.forward()
+      await new Promise((resolve) => window.addEventListener("popstate", resolve, { once: true }))
+    })
+    expect(await screen.findByRole("searchbox")).toHaveValue("sarma")
+  })
+
   it("keeps the week of the menu", async () => {
     results["mealPlan:week"] = Array.from({ length: 7 }, (_, index) => ({
       day: `2026-10-${String(19 + index).padStart(2, "0")}`,

@@ -87,24 +87,36 @@ describe("returning to a screen", () => {
   it("keeps a screen's values only for going back, and only for the same account", () => {
     rememberScreensFor("u1")
     const { result } = renderHook(() => useScreen())
-    const list = renderHook(() => useRemembered("list:text", ""))
-    act(() => list.result.current[1]("pasulj"))
-    list.unmount()
+    const go = (...args: Parameters<(typeof result.current)[1]>) => act(() => result.current[1](...args))
+    const text = () => renderHook(() => useRemembered("list:text", "")).result.current[0]
+    const type = (value: string) => {
+      const list = renderHook(() => useRemembered("list:text", ""))
+      act(() => list.result.current[1](value))
+      list.unmount()
+    }
 
-    act(() => result.current[1]({ kind: "list" }, { back: true }))
-    expect(renderHook(() => useRemembered("list:text", "")).result.current[0]).toBe("pasulj")
+    type("pasulj")
+    go({ kind: "detail", id: "r1" })
+    go({ kind: "list" }, { back: true })
+    expect(text()).toBe("pasulj")
 
-    act(() => result.current[1]({ kind: "list" }))
-    expect(renderHook(() => useRemembered("list:text", "")).result.current[0]).toBe("")
+    // A new visit starts afresh, and "Nazad" then returns to the newest visit.
+    go({ kind: "detail", id: "r1" })
+    go({ kind: "list" })
+    expect(text()).toBe("")
+    type("sarma")
+    go({ kind: "detail", id: "r1" })
+    go({ kind: "list" }, { back: true })
+    expect(text()).toBe("sarma")
 
-    const again = renderHook(() => useRemembered("list:text", ""))
-    act(() => again.result.current[1]("sarma"))
-    again.unmount()
-    act(() => result.current[1]({ kind: "list" }, { back: true }))
+    go({ kind: "detail", id: "r1" })
     rememberScreensFor("u1")
-    expect(renderHook(() => useRemembered("list:text", "")).result.current[0]).toBe("sarma")
+    go({ kind: "list" }, { back: true })
+    expect(text()).toBe("sarma")
+    go({ kind: "detail", id: "r1" })
     rememberScreensFor("u2")
-    expect(renderHook(() => useRemembered("list:text", "")).result.current[0]).toBe("")
+    go({ kind: "list" }, { back: true })
+    expect(text()).toBe("")
   })
 
   it("forgets everything on sign-out", () => {
@@ -112,6 +124,7 @@ describe("returning to a screen", () => {
     const list = renderHook(() => useRemembered("list:text", ""))
     act(() => list.result.current[1]("pasulj"))
     list.unmount()
+    act(() => result.current[1]({ kind: "detail", id: "r1" }))
 
     forgetScreens()
     act(() => result.current[1]({ kind: "list" }, { back: true }))

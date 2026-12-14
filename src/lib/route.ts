@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
-import { arrive, cancelScrollRestore, leaveScreen, restoreScroll } from "./screenMemory"
+import {
+  arrive,
+  cancelScrollRestore,
+  currentEntry,
+  entryOf,
+  lastEntryFor,
+  leaveScreen,
+  newEntry,
+  restoreScroll,
+} from "./screenMemory"
 
 type RecipeScreen = {
   kind: "detail" | "edit"
@@ -129,6 +138,18 @@ function initialScreen(): Screen {
   return current
 }
 
+/**
+ * The id of the history entry shown now, kept in `history.state`; one is given to an entry that
+ * has none (the first page, or an address typed by hand).
+ */
+function claimEntry() {
+  const known = entryOf(window.history.state)
+  if (known) return known
+  const entry = newEntry()
+  window.history.replaceState({ entry }, "", window.location.href)
+  return entry
+}
+
 export type LeaveGuard = {
   /** True while leaving the current screen would lose something (an unsaved form). */
   blocks: () => boolean
@@ -156,7 +177,11 @@ type NavigateOptions = {
  * screen (in the app or with the browser's back button) asks first.
  */
 export function useScreen(guard?: LeaveGuard) {
-  const [screen, setScreen] = useState(initialScreen)
+  const [screen, setScreen] = useState(() => {
+    const first = initialScreen()
+    arrive(claimEntry())
+    return first
+  })
 
   const current = useRef(screen)
 
@@ -171,11 +196,16 @@ export function useScreen(guard?: LeaveGuard) {
 
   const show = useCallback((next: Screen, options?: NavigateOptions) => {
     const hash = screenHash(next)
-    if (options?.replace) window.history.replaceState(null, "", hash)
-    else if (window.location.hash !== hash) window.history.pushState(null, "", hash)
     leaveScreen(screenHash(current.current))
-    arrive(options?.back === true)
-    restore.current = options?.back === true
+    // The same screen again keeps its history entry; any other gets a new one.
+    if (options?.replace || window.location.hash !== hash) {
+      const entry = newEntry()
+      if (options?.replace) window.history.replaceState({ entry }, "", hash)
+      else window.history.pushState({ entry }, "", hash)
+      // "Nazad" opens the screen as its previous entry left it.
+      arrive(entry, options?.back ? lastEntryFor(hash) : undefined)
+      restore.current = options?.back === true
+    }
     // pushState and replaceState do not fire hashchange, so update the screen directly.
     setScreen(parseHash(hash))
     cancelScrollRestore()
@@ -187,7 +217,7 @@ export function useScreen(guard?: LeaveGuard) {
   useEffect(() => {
     if (!restore.current) return
     restore.current = false
-    restoreScroll(shownHash)
+    restoreScroll(currentEntry())
   }, [shownHash])
 
   useEffect(() => {
@@ -197,9 +227,9 @@ export function useScreen(guard?: LeaveGuard) {
       const leave = guardRef.current
       if (!leave?.blocks()) {
         leaveScreen(screenHash(current.current))
-        // The browser's back and forward buttons return to a screen as it was left. (Browsers
-        // differ in whether popstate or hashchange comes first, so both count as going back.)
-        arrive(true)
+        // The browser's back and forward buttons return to an entry as it was left. (Browsers
+        // differ in whether popstate or hashchange comes first, so both are handled alike.)
+        arrive(claimEntry())
         restore.current = true
         // Both events may arrive before React renders; the second must see the new screen.
         current.current = next
@@ -207,7 +237,7 @@ export function useScreen(guard?: LeaveGuard) {
         return
       }
       // The browser already moved; put the form's address back and ask.
-      window.history.pushState(null, "", screenHash(current.current))
+      window.history.pushState({ entry: currentEntry() }, "", screenHash(current.current))
       void leave.confirmLeave().then((confirmed) => confirmed && show(next))
     }
     // The app puts the scroll position back itself, once the screen's content has arrived.
