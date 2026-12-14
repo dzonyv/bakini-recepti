@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "convex/react"
-import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react"
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 
 import { api } from "../../convex/_generated/api"
 import type { Id } from "../../convex/_generated/dataModel"
@@ -148,6 +148,12 @@ export function RecipeView({
 
   const [listStatus, setListStatus] = useState("")
 
+  // True while the recipe is going on the shopping list: a second tap would add every amount
+  // again, because the server adds to unticked items of the same unit.
+  const shopping = useRef(false)
+
+  const [shoppingBusy, setShoppingBusy] = useState(false)
+
   async function plan(day: string) {
     setPlanning(false)
     setListStatus("")
@@ -164,7 +170,9 @@ export function RecipeView({
   async function shop(servings: number) {
     setListStatus("")
     setError("")
-    if (!actions) return
+    if (!actions || shopping.current) return
+    shopping.current = true
+    setShoppingBusy(true)
     try {
       const result = await actions.addToShopping({ recipeId: id as Id<"recipes">, servings })
       setListStatus(
@@ -173,6 +181,9 @@ export function RecipeView({
       )
     } catch (failure) {
       setError(convexErrorMessage(failure))
+    } finally {
+      shopping.current = false
+      setShoppingBusy(false)
     }
   }
 
@@ -471,7 +482,7 @@ export function RecipeView({
 
             {recipe.ingredients.length > 0 && !simple && (
               <div className="to-shopping">
-                <button type="button" disabled={locked} onClick={() => void shop(shownServings)}>
+                <button type="button" disabled={locked || shoppingBusy} onClick={() => void shop(shownServings)}>
                   <Icon name="basket" size={22} />
                   Na spisak za kupovinu
                 </button>
