@@ -25,6 +25,9 @@ export default function MealPlan({ onOpen }: { onOpen: (id: string) => void }) {
   // Servings tapped but not yet saved, by entry: quick taps count from the number on screen.
   const [unsaved, setUnsaved] = useState<Readonly<Record<string, number>>>({})
 
+  // The number of the last tap per entry. Servings alone cannot tell taps apart: + − + sends 7, 6, 7.
+  const lastTap = useRef<Record<string, number>>({})
+
   const toShopping = useMutation(api.mealPlan.addWeekToShopping)
 
   const [picking, setPicking] = useState<string>()
@@ -61,11 +64,13 @@ export default function MealPlan({ onOpen }: { onOpen: (id: string) => void }) {
   }
 
   async function changeServings(id: string, servings: number) {
+    const tap = (lastTap.current[id] ?? 0) + 1
+    lastTap.current[id] = tap
     setUnsaved((current) => ({ ...current, [id]: servings }))
     await run(() => saveServings({ id: id as Id<"mealPlan">, servings }))
-    // The saved week now shows it; a later tap still waiting keeps its own number.
+    // Only the last tap hands the number back to the saved week; until then it stays on screen.
+    if (lastTap.current[id] !== tap) return
     setUnsaved((current) => {
-      if (current[id] !== servings) return current
       const { [id]: _saved, ...rest } = current
       void _saved
       return rest

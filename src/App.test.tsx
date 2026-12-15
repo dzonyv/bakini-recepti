@@ -2009,6 +2009,35 @@ describe("kitchen", () => {
     await act(async () => finishes.forEach((finish) => finish()))
   })
 
+  it("keeps the last tapped servings when an earlier save of the same number finishes first", async () => {
+    const finishes: Array<() => void> = []
+    const setServings = vi.fn(() => new Promise<null>((resolve) => finishes.push(() => resolve(null))))
+    mutations["mealPlan:setServings"] = setServings
+    window.history.replaceState(null, "", "/#/jelovnik")
+    render(<SignedInApp />)
+
+    const group = await screen.findByRole("group", { name: /Broj porcija: Prebranac/ })
+    const more = within(group).getByRole("button", { name: /^Više porcija/ })
+    fireEvent.click(more)
+    fireEvent.click(within(group).getByRole("button", { name: /^Manje porcija/ }))
+    fireEvent.click(more)
+    expect(setServings.mock.calls).toEqual([
+      [{ id: "m1", servings: 7 }],
+      [{ id: "m1", servings: 6 }],
+      [{ id: "m1", servings: 7 }],
+    ])
+
+    // The first save (7) is done while the last one (also 7) still waits.
+    await act(async () => finishes[0]())
+    expect(within(group).getByText("7 porcija")).toBeInTheDocument()
+    fireEvent.click(more)
+    expect(setServings).toHaveBeenLastCalledWith({ id: "m1", servings: 8 })
+
+    // Once the last save is done the menu shows what the server has (still 6 in this fake).
+    await act(async () => finishes.forEach((finish) => finish()))
+    expect(within(group).getByText("6 porcija")).toBeInTheDocument()
+  })
+
   it("stops the servings at 1 and 99", async () => {
     results["mealPlan:week"] = Array.from({ length: 7 }, (_, index) => ({
       day: `2026-10-${String(19 + index).padStart(2, "0")}`,
