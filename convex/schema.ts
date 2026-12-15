@@ -109,6 +109,8 @@ export default defineSchema({
     userId: v.id("users"),
     day: v.string(),
     recipeId: v.id("recipes"),
+    // Servings planned for that day; missing (entries planned before servings) means the recipe's own.
+    servings: v.optional(v.number()),
   })
     .index("by_user_day", ["userId", "day"])
     .index("by_recipe", ["recipeId"]),

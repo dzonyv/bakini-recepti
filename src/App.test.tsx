@@ -1777,7 +1777,7 @@ describe("kitchen", () => {
       day: `2026-10-${String(19 + index).padStart(2, "0")}`,
       entries:
         index === 0
-          ? [{ id: "m1", day: "2026-10-19", recipeId: "r1", title: "Prebranac iz rerne", imageUrl: null }]
+          ? [{ id: "m1", day: "2026-10-19", recipeId: "r1", title: "Prebranac iz rerne", imageUrl: null, servings: 6 }]
           : [],
     }))
   })
@@ -1941,9 +1941,121 @@ describe("kitchen", () => {
     expect(await screen.findByText("Na spisak za kupovinu je dodato 1 sastojaka.")).toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: "U jelovnik" }))
-    await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: /^Sutra/ }))
-    expect(plan).toHaveBeenCalledWith({ day: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), recipeId: "r1" })
-    expect(await screen.findByText(/Dodato u jelovnik:/)).toBeInTheDocument()
+    const days = await screen.findByRole("dialog")
+    expect(days).toHaveAccessibleDescription(/Dodaje se za 7 porcija\./)
+    await user.click(within(days).getByRole("button", { name: /^Sutra/ }))
+    expect(plan).toHaveBeenCalledWith({
+      day: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      recipeId: "r1",
+      servings: 7,
+    })
+    expect(await screen.findByText(/Dodato u jelovnik: .*, 7 porcija\./)).toBeInTheDocument()
+  })
+
+  it("plans a recipe for its own servings when they were not changed", async () => {
+    results["recipes:get:r1"] = {
+      ...summary,
+      description: null,
+      ownerName: "Bakina kuhinja",
+      canEdit: false,
+      version: 0,
+      ingredients: [],
+      steps: [],
+    }
+    const plan = vi.fn(() => Promise.resolve("m2"))
+    mutations["mealPlan:add"] = plan
+    window.history.replaceState(null, "", "/#/recept/r1")
+    const user = userEvent.setup()
+    render(<SignedInApp />)
+
+    await user.click(screen.getByRole("button", { name: "U jelovnik" }))
+    const days = await screen.findByRole("dialog")
+    expect(within(days).getByText(/Dodaje se za 6 porcija\./)).toBeInTheDocument()
+    await user.click(within(days).getAllByRole("button", { name: /^Danas/ })[0])
+    expect(plan).toHaveBeenCalledWith(expect.objectContaining({ recipeId: "r1", servings: 6 }))
+  })
+
+  it("changes a planned recipe's servings with large minus and plus buttons", async () => {
+    const setServings = vi.fn(() => Promise.resolve(null))
+    mutations["mealPlan:setServings"] = setServings
+    window.history.replaceState(null, "", "/#/jelovnik")
+    const user = userEvent.setup()
+    render(<SignedInApp />)
+
+    const group = await screen.findByRole("group", { name: /Broj porcija: Prebranac iz rerne, Ponedeljak/ })
+    expect(within(group).getByText("6 porcija")).toBeInTheDocument()
+    await user.click(within(group).getByRole("button", { name: /^Više porcija/ }))
+    expect(setServings).toHaveBeenLastCalledWith({ id: "m1", servings: 7 })
+    await user.click(within(group).getByRole("button", { name: /^Manje porcija/ }))
+    expect(setServings).toHaveBeenLastCalledWith({ id: "m1", servings: 5 })
+    // The recipe still opens from its title alone.
+    expect(screen.getByRole("button", { name: "Prebranac iz rerne" })).toBeInTheDocument()
+  })
+
+  it("counts quick taps from the number on screen", async () => {
+    const finishes: Array<() => void> = []
+    const setServings = vi.fn(() => new Promise<null>((resolve) => finishes.push(() => resolve(null))))
+    mutations["mealPlan:setServings"] = setServings
+    window.history.replaceState(null, "", "/#/jelovnik")
+    render(<SignedInApp />)
+
+    const group = await screen.findByRole("group", { name: /Broj porcija: Prebranac/ })
+    const more = within(group).getByRole("button", { name: /^Više porcija/ })
+    fireEvent.click(more)
+    fireEvent.click(more)
+    expect(setServings).toHaveBeenNthCalledWith(1, { id: "m1", servings: 7 })
+    expect(setServings).toHaveBeenNthCalledWith(2, { id: "m1", servings: 8 })
+    expect(within(group).getByText("8 porcija")).toBeInTheDocument()
+    await act(async () => finishes.forEach((finish) => finish()))
+  })
+
+  it("keeps the last tapped servings when an earlier save of the same number finishes first", async () => {
+    const finishes: Array<() => void> = []
+    const setServings = vi.fn(() => new Promise<null>((resolve) => finishes.push(() => resolve(null))))
+    mutations["mealPlan:setServings"] = setServings
+    window.history.replaceState(null, "", "/#/jelovnik")
+    render(<SignedInApp />)
+
+    const group = await screen.findByRole("group", { name: /Broj porcija: Prebranac/ })
+    const more = within(group).getByRole("button", { name: /^Više porcija/ })
+    fireEvent.click(more)
+    fireEvent.click(within(group).getByRole("button", { name: /^Manje porcija/ }))
+    fireEvent.click(more)
+    expect(setServings.mock.calls).toEqual([
+      [{ id: "m1", servings: 7 }],
+      [{ id: "m1", servings: 6 }],
+      [{ id: "m1", servings: 7 }],
+    ])
+
+    // The first save (7) is done while the last one (also 7) still waits.
+    await act(async () => finishes[0]())
+    expect(within(group).getByText("7 porcija")).toBeInTheDocument()
+    fireEvent.click(more)
+    expect(setServings).toHaveBeenLastCalledWith({ id: "m1", servings: 8 })
+
+    // Once the last save is done the menu shows what the server has (still 6 in this fake).
+    await act(async () => finishes.forEach((finish) => finish()))
+    expect(within(group).getByText("6 porcija")).toBeInTheDocument()
+  })
+
+  it("stops the servings at 1 and 99", async () => {
+    results["mealPlan:week"] = Array.from({ length: 7 }, (_, index) => ({
+      day: `2026-10-${String(19 + index).padStart(2, "0")}`,
+      entries:
+        index === 0
+          ? [
+              { id: "m1", day: "2026-10-19", recipeId: "r1", title: "Prebranac iz rerne", imageUrl: null, servings: 1 },
+              { id: "m2", day: "2026-10-19", recipeId: "r2", title: "Pita", imageUrl: null, servings: 99 },
+            ]
+          : [],
+    }))
+    window.history.replaceState(null, "", "/#/jelovnik")
+    render(<SignedInApp />)
+
+    const one = await screen.findByRole("group", { name: /Broj porcija: Prebranac/ })
+    expect(within(one).getByRole("button", { name: /^Manje porcija/ })).toBeDisabled()
+    const most = screen.getByRole("group", { name: /Broj porcija: Pita/ })
+    expect(within(most).getByRole("button", { name: /^Više porcija/ })).toBeDisabled()
   })
 
   it("sends a recipe to the shopping list once when the button is tapped twice", async () => {
@@ -2767,7 +2879,7 @@ describe("returning from a recipe", () => {
       day: `2026-10-${String(19 + index).padStart(2, "0")}`,
       entries:
         index === 0
-          ? [{ id: "m1", day: "2026-10-19", recipeId: "r1", title: "Prebranac iz rerne", imageUrl: null }]
+          ? [{ id: "m1", day: "2026-10-19", recipeId: "r1", title: "Prebranac iz rerne", imageUrl: null, servings: 6 }]
           : [],
     }))
     window.history.replaceState(null, "", "/#/jelovnik")

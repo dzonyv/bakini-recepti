@@ -83,7 +83,9 @@ fotografije, jednostavan prikaz i uputstvo. Preostale faze su na kraju dokumenta
   pa preživljava izmene kataloga; sastojke recepta dodaje za izabrani broj porcija, preskače
   ostavu i spaja isti sastojak sa istom jedinicom dok nije kupljen (`convex/lib/shopping.ts`).
   Jelovnik (`convex/mealPlan.ts`, tabela `mealPlan`) ima jedan red po receptu i danu
-  (`YYYY-MM-DD`, najviše 6 recepata dnevno); brisanje recepta ga uklanja iz svih jelovnika.
+  (`YYYY-MM-DD`, najviše 6 recepata dnevno) i broj porcija za taj dan (`servings`, 1–99,
+  opciono: red bez njega, npr. zakazan pre ove kolone, koristi porcije recepta). „Sve na spisak
+  za kupovinu” preračunava sastojke za te porcije; brisanje recepta ga uklanja iz svih jelovnika.
 - Dnevnik recepta (`convex/journal.ts`, tabele `cooked` i `recipeNotes`) je privatan: najviše
   jedan zapis „skuvano” po članu, receptu i lokalnom danu (`day`, ADR 0018) i jedna beleška po
   članu i receptu (do 2000 znakova; prazna beleška se briše). Brisanje recepta briše i dnevnike

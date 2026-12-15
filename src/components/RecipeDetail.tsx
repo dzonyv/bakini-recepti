@@ -44,7 +44,7 @@ export type RecipeActions = {
 
   addToShopping: (args: { recipeId: Id<"recipes">; servings: number }) => Promise<{ added: number; skipped: string[] }>
 
-  planDay: (args: { day: string; recipeId: Id<"recipes"> }) => Promise<unknown>
+  planDay: (args: { day: string; recipeId: Id<"recipes">; servings: number }) => Promise<unknown>
 }
 
 /**
@@ -155,14 +155,14 @@ export function RecipeView({
 
   const [shoppingBusy, setShoppingBusy] = useState(false)
 
-  async function plan(day: string) {
+  async function plan(day: string, servings: number) {
     setPlanning(false)
     setListStatus("")
     setError("")
     if (!actions) return
     try {
-      await actions.planDay({ day, recipeId: id as Id<"recipes"> })
-      setShareStatus(`Dodato u jelovnik: ${dayLabel(day)}.`)
+      await actions.planDay({ day, recipeId: id as Id<"recipes">, servings })
+      setShareStatus(`Dodato u jelovnik: ${dayLabel(day)}, ${servings} ${servingsLabel(servings)}.`)
     } catch (failure) {
       setError(convexErrorMessage(failure))
     }
@@ -530,7 +530,14 @@ export function RecipeView({
 
             {!simple && actions && journal?.(recipe.id, offline)}
 
-            {planning && <DayPicker title="U jelovnik za…" onPick={(day) => void plan(day)} onClose={closePlanning} />}
+            {planning && (
+              <DayPicker
+                title="U jelovnik za…"
+                note={`Dodaje se za ${shownServings} ${servingsLabel(shownServings)}. Broj porcija možete promeniti i u jelovniku.`}
+                onPick={(day) => void plan(day, shownServings)}
+                onClose={closePlanning}
+              />
+            )}
 
             {cooking && (
               <Suspense fallback={null}>
