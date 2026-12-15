@@ -4,8 +4,11 @@ import type { api } from "../../convex/_generated/api"
 import { PHOTO_CACHE } from "../serviceWorker/rules"
 import { isFreshOffline, ownerChanged, pruneOffline, withOwnImages, type OfflineEntry } from "./offlineRecipes"
 
-/** A recipe exactly as `recipes.get` returns it, saved for reading without the internet. */
-export type OfflineRecipe = FunctionReturnType<typeof api.recipes.get>
+/**
+ * A recipe exactly as `recipes.get` returns it, saved for reading without the internet. Copies
+ * saved by an app version before the recipe's origin existed have no `origin` field.
+ */
+export type OfflineRecipe = Omit<FunctionReturnType<typeof api.recipes.get>, "origin"> & { origin?: string | null }
 
 const DB_NAME = "bakini-offline"
 const RECIPES = "recipes"

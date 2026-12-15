@@ -9,6 +9,7 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ### Added
 
+- Uz recept može da se upiše od koga je, na primer „Baka Mila” ili „Tetka Vesna, Valjevo”. Polje „Od koga je recept” nije obavezno i postoji u običnoj i u jednostavnoj formi. Ime se vidi ispod naziva recepta kao „Od: Baka Mila”, na kartici u listi, u jednostavnom prikazu, u štampanom porodičnom kuvaru i u receptima sačuvanim za rad bez interneta. Pretraga po imenu, na primer „baka”, nalazi i ove recepte. AI predlog ovo polje ne popunjava.
 - Administrator može da ukloni tuđi recept: na stranici recepta je dugme „Ukloni recept (administrator)”, uz potvrdu. Uklanjaju se i omiljeni, jelovnici, beleške, dnevnik kuvanja i fotografija tog recepta.
 - Jelovnik pamti broj porcija za svaki dan. „U jelovnik” na receptu dodaje jelo za broj porcija koji je prikazan (u izboru dana piše za koliko), a u jelovniku ga dugmad − i + menjaju. „Sve na spisak za kupovinu” preračunava sastojke za te porcije: recept sa 400 g brašna za 4 osobe, zakazan za 6, stavlja na spisak 600 g. Jela zakazana ranije ostaju na broju porcija iz recepta.
 

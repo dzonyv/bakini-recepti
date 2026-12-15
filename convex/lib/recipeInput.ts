@@ -9,6 +9,7 @@ import { hasAtMostThreeDecimals, MAX_SERVINGS, roundQuantity } from "./quantity"
 // The Spring Boot limits, except servings: scaling and the shopping list stop at 99.
 export const LIMITS = {
   title: 160,
+  origin: 80,
   description: 2000,
   prepTimeMinutes: 10080,
   servings: MAX_SERVINGS,
@@ -28,12 +29,15 @@ export const LIMITS = {
  * real family recipe (a 1,000-character description and 30 steps of 300 characters) has about
  * 11,000 characters, so 20,000 leaves room while capping a document at roughly 90 KiB: at most
  * 60,000 bytes of text (3 bytes per character), a 2,048-character image address and 200
- * ingredient lines of about 100 bytes each. Units and notes count because members type them.
+ * ingredient lines of about 100 bytes each. Units, notes and the origin ("Baka Mila") count
+ * because members type them.
  */
 export const MAX_RECIPE_TEXT = 20000
 
 type RecipeText = {
   title: string
+  // Missing on recipes saved before the field existed.
+  origin?: string | null
   description: string | null
   ingredients: { unit: string | null; note: string | null }[]
   steps: string[]
@@ -41,13 +45,13 @@ type RecipeText = {
 
 /** Characters of member-typed text in a recipe, as `MAX_RECIPE_TEXT` counts them. */
 export function recipeTextLength(recipe: RecipeText) {
-  let length = recipe.title.length + (recipe.description?.length ?? 0)
+  let length = recipe.title.length + (recipe.origin?.length ?? 0) + (recipe.description?.length ?? 0)
   for (const line of recipe.ingredients) length += (line.unit?.length ?? 0) + (line.note?.length ?? 0)
   for (const step of recipe.steps) length += step.length
   return length
 }
 
-function utf8Bytes(value: string | null) {
+function utf8Bytes(value: string | null | undefined) {
   if (!value) return 0
   let bytes = 0
   // Each UTF-16 unit is at most 3 bytes of UTF-8; a surrogate pair counts 6 for its 4.
@@ -64,7 +68,12 @@ function utf8Bytes(value: string | null) {
  * `MAX_RECIPE_TEXT` too, so scans can stop before one oversized recipe after another breaks them.
  */
 export function recipeReadBytes(recipe: RecipeText & { imageUrl: string | null }) {
-  let bytes = 512 + utf8Bytes(recipe.title) + utf8Bytes(recipe.description) + utf8Bytes(recipe.imageUrl)
+  let bytes =
+    512 +
+    utf8Bytes(recipe.title) +
+    utf8Bytes(recipe.origin) +
+    utf8Bytes(recipe.description) +
+    utf8Bytes(recipe.imageUrl)
   for (const line of recipe.ingredients) bytes += 160 + utf8Bytes(line.unit) + utf8Bytes(line.note)
   for (const step of recipe.steps) bytes += 16 + utf8Bytes(step)
   return bytes
@@ -97,6 +106,12 @@ export function formatCount(value: number) {
 
 export const recipeInput = v.object({
   title: v.string(),
+  /**
+   * Who the recipe comes from; empty text clears it. Optional so an app version from before the
+   * field (still open or cached on a phone) keeps saving: when it is left out, an edit keeps the
+   * stored origin instead of erasing what the author typed on another device.
+   */
+  origin: v.optional(v.string()),
   description: v.union(v.string(), v.null()),
   categoryId: v.id("categories"),
   prepTimeMinutes: v.number(),
@@ -120,6 +135,14 @@ function text(value: string | null, max: number, field: string): string | null {
   const trimmed = value?.trim() ?? ""
   if (trimmed.length > max) fail("VALIDATION_FAILED", `${field} može imati najviše ${max} karaktera.`)
   return trimmed || null
+}
+
+/** One line of text: spaces, tabs and line breaks in a row become one space. */
+function originText(value: string) {
+  const origin = value.replace(/\s+/g, " ").trim()
+  if (origin.length > LIMITS.origin)
+    fail("VALIDATION_FAILED", `Polje „Od koga je recept” može imati najviše ${LIMITS.origin} znakova.`)
+  return origin || undefined
 }
 
 function wholeNumber(value: number, max: number, field: string) {
@@ -174,8 +197,9 @@ export async function cleanRecipeInput(ctx: MutationCtx, input: RecipeInput, cur
     return instruction
   })
 
+  const origin = input.origin === undefined ? current?.origin : originText(input.origin)
   const description = text(input.description, LIMITS.description, "Opis")
-  const length = recipeTextLength({ title, description, ingredients, steps })
+  const length = recipeTextLength({ title, origin, description, ingredients, steps })
   if (length > MAX_RECIPE_TEXT) {
     // A recipe saved before the limit may stay as long as it is, but must not grow in characters.
     const saved = current ? recipeTextLength(current) : 0
@@ -184,12 +208,14 @@ export async function cleanRecipeInput(ctx: MutationCtx, input: RecipeInput, cur
         "VALIDATION_FAILED",
         saved > MAX_RECIPE_TEXT
           ? `Ovaj recept je sačuvan pre ograničenja od ${formatCount(MAX_RECIPE_TEXT)} znakova i ne može da postane duži od ${formatCount(saved)}. Sada ima ${formatCount(length)}.`
-          : `Recept može imati najviše ${formatCount(MAX_RECIPE_TEXT)} znakova teksta ukupno (naziv, opis, jedinice, napomene i koraci), a ovaj ima ${formatCount(length)}. Skratite opis ili korake.`,
+          : `Recept može imati najviše ${formatCount(MAX_RECIPE_TEXT)} znakova teksta ukupno (naziv, poreklo, opis, jedinice, napomene i koraci), a ovaj ima ${formatCount(length)}. Skratite opis ili korake.`,
       )
   }
 
   const content = {
     title,
+    // Undefined removes the field: a patch drops it, an insert leaves it out.
+    origin,
     description,
     categoryId: category._id,
     prepTimeMinutes: wholeNumber(input.prepTimeMinutes, LIMITS.prepTimeMinutes, "Vreme pripreme"),

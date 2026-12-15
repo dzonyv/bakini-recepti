@@ -143,6 +143,7 @@ export default function RecipeForm({
 
   const [form, setForm] = useState({
     title: initial?.title ?? "",
+    origin: initial?.origin ?? "",
     description: initial?.description ?? "",
     categoryId: (initial?.category?.id ?? "") as string,
     prepTimeMinutes: String(initial?.prepTimeMinutes ?? 30),
@@ -203,8 +204,10 @@ export default function RecipeForm({
     )
       return
 
+    // The draft never says whom the recipe comes from, so what the member typed there stays.
     setForm((old) => ({
       title: draft.title,
+      origin: old.origin,
       description: draft.description ?? "",
       categoryId: draft.categoryId ?? "",
       prepTimeMinutes: draft.prepTimeMinutes === null ? old.prepTimeMinutes : String(draft.prepTimeMinutes),
@@ -309,6 +312,8 @@ export default function RecipeForm({
 
     const recipe = {
       title: form.title,
+      // Empty text clears an origin saved before.
+      origin: form.origin,
       description: form.description || null,
       categoryId: form.categoryId as Id<"categories">,
       prepTimeMinutes: Number(form.prepTimeMinutes),
@@ -387,6 +392,15 @@ export default function RecipeForm({
           <label>
             Naziv recepta
             <input required maxLength={160} value={form.title} onChange={(e) => field("title", e.target.value)} />
+          </label>
+          <label>
+            Od koga je recept (nije obavezno)
+            <input
+              maxLength={80}
+              placeholder="npr. Baka Mila ili Tetka Vesna, Valjevo"
+              value={form.origin}
+              onChange={(e) => field("origin", e.target.value)}
+            />
           </label>
           <label>
             Opis

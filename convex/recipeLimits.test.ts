@@ -102,7 +102,7 @@ describe("recipe size", () => {
 
     const tooLong = { ...atLimit, title: "Pasulj!" }
     expect(await message(as.mutation(api.recipes.create, { recipe: tooLong }))).toBe(
-      "Recept može imati najviše 20.000 znakova teksta ukupno (naziv, opis, jedinice, napomene i koraci), a ovaj ima 20.001. Skratite opis ili korake.",
+      "Recept može imati najviše 20.000 znakova teksta ukupno (naziv, poreklo, opis, jedinice, napomene i koraci), a ovaj ima 20.001. Skratite opis ili korake.",
     )
     expect(
       await code(

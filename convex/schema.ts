@@ -47,6 +47,9 @@ export default defineSchema({
     ownerId: v.id("users"),
     categoryId: v.id("categories"),
     title: v.string(),
+    // Who the recipe comes from ("Baka Mila", "Tetka Vesna, Valjevo"): free text the author types,
+    // not an account. Optional, so recipes saved before it need no migration; missing means unknown.
+    origin: v.optional(v.string()),
     description: v.union(v.string(), v.null()),
     prepTimeMinutes: v.number(),
     servings: v.number(),

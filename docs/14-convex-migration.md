@@ -37,6 +37,9 @@ fotografije, jednostavan prikaz i uputstvo. Preostale faze su na kraju dokumenta
   samo deo. Omiljeni i „Moji recepti” čitaju samo recepte tog člana (omiljeni sortirani
   pre ograničenja, „Moji recepti” u kategoriji preko indeksa `by_owner_category`), a naziv u
   kategoriji samo tu kategoriju. Veze obrisanog recepta brišu se u grupama od 4.000 (beleške po 500) (ADR 0022).
+  Opciono polje `origin` beleži od koga je recept („Baka Mila”, najviše 80 znakova, jedan red).
+  To je tekst, a ne nalog. Ulazi u ograničenje od 20.000 znakova, a pretraga ga poredi kao
+  naziv. Izmena koja ne pošalje polje (starija verzija aplikacije) ga ne briše (ADR 0023).
   Pravila za količine i porcije su na jednom mestu (`convex/lib/quantity.ts`): tri
   decimale u podacima, a preračunata količina nikad ne pada na nulu. Forma prihvata i decimalni
   zarez (`0,5`).

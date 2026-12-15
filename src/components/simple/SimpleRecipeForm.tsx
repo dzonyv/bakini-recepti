@@ -91,6 +91,8 @@ export default function SimpleRecipeForm({
 
   const [title, setTitle] = useState("")
 
+  const [origin, setOrigin] = useState("")
+
   const [description, setDescription] = useState("")
 
   const [categoryId, setCategoryId] = useState("")
@@ -127,7 +129,11 @@ export default function SimpleRecipeForm({
   const heading = useRef<HTMLHeadingElement>(null)
 
   const dirty =
-    title.trim() !== "" || lines.length > 0 || steps.some((step) => step.text.trim() !== "") || imageFile !== undefined
+    title.trim() !== "" ||
+    origin.trim() !== "" ||
+    lines.length > 0 ||
+    steps.some((step) => step.text.trim() !== "") ||
+    imageFile !== undefined
 
   useEffect(() => {
     onDirtyChange?.(dirty)
@@ -244,6 +250,7 @@ export default function SimpleRecipeForm({
         id = await create({
           recipe: {
             title,
+            origin,
             description: description.trim() || null,
             categoryId: categoryId as Id<"categories">,
             prepTimeMinutes: minutes,
@@ -369,6 +376,16 @@ export default function SimpleRecipeForm({
             target="naziv"
             onTranscript={(spoken) => setTitle((old) => appendTranscript(old, spoken))}
           />
+          {/* The AI draft never fills this: only the member knows whom the recipe comes from. */}
+          <label>
+            Od koga je recept (nije obavezno)
+            <input
+              maxLength={80}
+              placeholder="npr. Baka Mila"
+              value={origin}
+              onChange={(event) => setOrigin(event.target.value)}
+            />
+          </label>
         </>
       )}
 
