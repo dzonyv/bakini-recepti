@@ -14,6 +14,12 @@ describe("searchKey", () => {
     expect(searchKey("Baka Živka, Čačak")).toBe("baka zivka cacak")
     expect(searchKey(" Pita (slana) – „brza” ")).toBe("pita slana brza")
     expect(searchKey("Torta 1/2")).toBe("torta 1 2")
-    expect(searchKey(" , ")).toBe("")
+  })
+
+  it("keeps symbols, and never turns a search into an empty one", () => {
+    expect(searchKey("Limunada 🍋, hladna")).toBe("limunada 🍋 hladna")
+    expect(searchKey("🍋")).toBe("🍋")
+    expect(searchKey(" , ")).toBe(",")
+    expect(searchKey("  ")).toBe("")
   })
 })

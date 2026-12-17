@@ -13,10 +13,12 @@ export function normalize(value: string): string {
 
 /**
  * Key for comparing a search with a name: punctuation counts as a space, so "zivka cacak" finds
- * "Živka, Čačak".
+ * "Živka, Čačak". Symbols such as emoji stay. Text of punctuation alone is kept as it is, so a
+ * search for it finds nothing instead of turning into an empty search that matches every recipe.
  */
 export function searchKey(value: string): string {
-  return normalize(normalize(value).replace(/[^\p{L}\p{N}]+/gu, " "))
+  const text = normalize(value)
+  return normalize(text.replace(/\p{P}+/gu, " ")) || text
 }
 
 /** URL- and key-safe form of a name: "Supe i corbe" -> "supe-i-corbe". */

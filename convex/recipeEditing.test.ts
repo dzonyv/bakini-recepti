@@ -334,6 +334,19 @@ describe("recipe origin", () => {
     }
   })
 
+  it("filters by a symbol or punctuation alone instead of returning every recipe", async () => {
+    const { t, category, ingredient } = await setup()
+    const id = await t.withIdentity(author).mutation(api.recipes.create, {
+      recipe: { ...input(category, ingredient), title: "Limunada 🍋" },
+    })
+    const search = async (q: string) => (await t.withIdentity(other).query(api.recipes.list, { q })).items
+
+    expect((await search("")).length).toBeGreaterThan(1)
+    expect((await search("🍋")).map((item) => item.id)).toEqual([id])
+    expect(await search("🍓")).toEqual([])
+    expect(await search(",")).toEqual([])
+  })
+
   it("lets only an active author set the origin", async () => {
     const { t, category, ingredient } = await setup()
     await t.run(async (ctx) => {
