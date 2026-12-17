@@ -125,10 +125,15 @@ export function screenHash(screen: Screen): string {
  */
 export function repairHash() {
   const { pathname, search, hash } = window.location
+  if (!canDecode(hash)) window.history.replaceState(null, "", pathname + search + hash.replace(/%/g, "%25"))
+}
+
+/** Uses the decoded text on purpose: the minifier removes a decodeURI call whose result is unused. */
+function canDecode(hash: string): boolean {
   try {
-    decodeURI(hash)
+    return typeof decodeURI(hash) === "string"
   } catch {
-    window.history.replaceState(null, "", pathname + search + hash.replace(/%/g, "%25"))
+    return false
   }
 }
 
