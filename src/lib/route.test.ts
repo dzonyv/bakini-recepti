@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import { renderHook } from "@testing-library/react"
 
-import { parseHash, rememberRequestedScreen, screenHash, useScreen, type Screen } from "./route"
+import { parseHash, rememberRequestedScreen, repairHash, screenHash, useScreen, type Screen } from "./route"
 
 describe("route", () => {
   it("round-trips every screen through the URL hash", () => {
@@ -47,6 +47,30 @@ describe("route", () => {
     const { result } = renderHook(() => useScreen())
 
     expect(result.current[0]).toEqual({ kind: "notFound", hash: "#/recept/abc%" })
+  })
+
+  it("repairs a badly encoded address so that Clerk can decode it", () => {
+    for (const [broken, repaired] of [
+      ["#/recept/abc%", "#/recept/abc%25"],
+      ["#/kategorija/%zz", "#/kategorija/%25zz"],
+      ["#/recept/%C4%8D%E0%A4", "#/recept/%25C4%258D%25E0%25A4"],
+    ]) {
+      window.history.replaceState(null, "", "/?pristup" + broken)
+      repairHash()
+
+      expect(window.location.hash).toBe(repaired)
+      expect(() => decodeURI(window.location.hash)).not.toThrow()
+      expect(window.location.search).toBe("?pristup")
+    }
+  })
+
+  it("leaves a correctly encoded address alone", () => {
+    for (const hash of ["", "#/omiljeni", "#/recept/abc", "#/kategorija/%C4%8Dorbe", "#/recept/abc%25"]) {
+      window.history.replaceState(null, "", "/" + hash)
+      repairHash()
+
+      expect(window.location.hash).toBe(hash)
+    }
   })
 
   it("opens the list, not 'not found', for a Clerk step left in the hash after sign-in", () => {

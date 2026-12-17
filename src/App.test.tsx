@@ -1394,6 +1394,8 @@ describe("recipe photos", () => {
     results["recipes:get:r1"] = detail
     Object.assign(URL, { createObjectURL: vi.fn(() => "blob:preview"), revokeObjectURL: vi.fn() })
     vi.stubEnv("VITE_CONVEX_URL", "https://happy-otter-123.convex.cloud")
+    // A local .env.local sets this one too, and it would win over the address above.
+    vi.stubEnv("VITE_CONVEX_SITE_URL", "")
   })
 
   afterEach(() => vi.unstubAllGlobals())
@@ -1962,9 +1964,7 @@ describe("kitchen", () => {
 
     await user.click(screen.getByRole("button", { name: "Sve na spisak za kupovinu" }))
     expect(toShopping).toHaveBeenCalled()
-    expect(
-      await screen.findByText(/dodato 7 sastojaka iz 1 recepata\. Preskočeno jer je u ostavi: So\./),
-    ).toBeInTheDocument()
+    expect(await screen.findByText(/: 7 sastojaka iz 1 recepta\. Preskočeno jer je u ostavi: So\./)).toBeInTheDocument()
   })
 
   it("continues the menu's recipe search past a page that found nothing", async () => {
@@ -2014,7 +2014,7 @@ describe("kitchen", () => {
     await user.click(screen.getByRole("button", { name: "Više porcija" }))
     await user.click(screen.getByRole("button", { name: "Na spisak za kupovinu" }))
     expect(shop).toHaveBeenCalledWith({ recipeId: "r1", servings: 7 })
-    expect(await screen.findByText("Na spisak za kupovinu je dodato 1 sastojaka.")).toBeInTheDocument()
+    expect(await screen.findByText("Dodato na spisak za kupovinu: 1 sastojak.")).toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: "U jelovnik" }))
     const days = await screen.findByRole("dialog")

@@ -21,7 +21,9 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 - Traka za pomeranje u prozoru „Šta je novo” i u prozoru sa filterima više ne viri preko zaobljenih uglova.
 - Kada se adresa promeni sa izmene jednog recepta na izmenu drugog, forma sada prikazuje i čuva drugi recept. Ranije je ostajala forma prethodnog recepta, koja je čuvala izmene u njega, a zatim otvarala drugi recept.
 - Prelazak sa jednog recepta na drugi preko adrese (i bez interneta) počinje novi recept od početka: broj porcija, štiklirani sastojci i koraci, kuvanje korak po korak i otvoreni prozori ne prelaze sa prethodnog recepta.
-- Adresa recepta ili kategorije sa neispravnim znakom `%` (npr. `#/recept/abc%`) sada prikazuje stranicu „nije pronađeno” umesto da aplikacija prestane da radi.
+- Adresa recepta ili kategorije sa neispravnim znakom `%` (npr. `#/recept/abc%`) sada javlja da recept ili stranica ne postoji umesto da aplikacija prestane da radi. Isto važi i kada se takva adresa otvori direktno: ranije je tada ostajala poruka „Veza je ponovo tu”, a „Osveži” nije pomagalo.
+- Pretraga recepata više ne zavisi od zareza, crtica i drugih znakova: „zivka cacak” nalazi „Baka Živka, Čačak”.
+- Poruka posle dodavanja na spisak za kupovinu ima ispravan oblik reči: „1 sastojak iz 1 recepta” umesto „1 sastojaka iz 1 recepata”.
 - Dvostruki dodir na „Na spisak za kupovinu” u receptu ili na „Sve na spisak za kupovinu” u jelovniku više ne dodaje sastojke dva puta: dugme je onemogućeno dok se zahtev ne završi.
 - Količina „1 1/2 kašike” se sada čita kao 1,5 kašike; ranije je sačuvana kao 1 sa jedinicom „1/2 kašike”. Prepoznaju se i znaci ½, ⅓, ⅔, ¼, ¾ i ⅛, sami ili posle celog broja („1½ šolje”).
 - Tajmer iz koraka „Ostaviti 1/2 sata” sada traje pola sata, a ne dva sata. Razlomci i mešoviti brojevi („1/2 sata”, „1 1/2 sat”, „½ sata”, „1½ sat”, i sa razmacima oko crte ili posebnim znakom za razlomak, kao „1 / 2 sata” i „1⁄2 sata”) računaju se kao jedno trajanje, a zapis koji aplikacija ne razume ostaje običan tekst umesto da pokrene pogrešan tajmer.

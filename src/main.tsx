@@ -5,6 +5,7 @@ import ErrorBoundary from "./components/ErrorBoundary"
 import "./index.css"
 import registerServiceWorker from "./lib/registerServiceWorker"
 import reloadOnStaleChunk from "./lib/reloadOnStaleChunk"
+import { repairHash } from "./lib/route"
 import { applySimpleModeLink } from "./lib/simpleMode"
 import { applyTextSize, readTextSize } from "./lib/textSize"
 
@@ -12,6 +13,9 @@ reloadOnStaleChunk()
 
 // Opens the app and the recipes opened before without the internet (production builds only).
 registerServiceWorker()
+
+// Before Clerk loads, because it cannot start from an address with a broken "%".
+repairHash()
 
 // A "?prikaz=jednostavan" link sets the mode (and may raise the text size) before it is read.
 applySimpleModeLink()

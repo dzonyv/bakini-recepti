@@ -11,6 +11,14 @@ export function normalize(value: string): string {
     .trim()
 }
 
+/**
+ * Key for comparing a search with a name: punctuation counts as a space, so "zivka cacak" finds
+ * "Živka, Čačak".
+ */
+export function searchKey(value: string): string {
+  return normalize(normalize(value).replace(/[^\p{L}\p{N}]+/gu, " "))
+}
+
 /** URL- and key-safe form of a name: "Supe i corbe" -> "supe-i-corbe". */
 export function slugify(value: string): string {
   return normalize(value)

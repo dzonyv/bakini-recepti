@@ -5,7 +5,7 @@ import { internal } from "./_generated/api"
 import { internalMutation, mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server"
 import { fail, requireAdmin, requireUser } from "./lib/access"
 import { MAX_COOKBOOK_RECIPES } from "./lib/cookbook"
-import { normalize } from "./lib/normalize"
+import { searchKey } from "./lib/normalize"
 import { isBundledImage, recipeImageUrl } from "./lib/recipeImage"
 import { cleanRecipeInput, readBudget, RECIPE_SCAN_BYTES, recipeInput } from "./lib/recipeInput"
 import { difficulty } from "./schema"
@@ -255,7 +255,7 @@ export const list = query({
     const offset = args.offset ?? 0
     if (!Number.isInteger(offset) || offset < 0 || offset >= TITLE_SORT_SCAN)
       fail("VALIDATION_FAILED", `Preskočiti se može od 0 do ${TITLE_SORT_SCAN - 1} recepata.`)
-    const text = normalize(args.q ?? "")
+    const text = searchKey(args.q ?? "")
     if (text.length > MAX_QUERY_LENGTH) fail("VALIDATION_FAILED", "Pretraga je predugačka.")
     const minPrepTime = prepTime(args.minPrepTime, "Najkraće vreme")
     const maxPrepTime = prepTime(args.maxPrepTime, "Najduže vreme")
@@ -313,9 +313,9 @@ export const list = query({
       (!args.favoritesOnly || favorites.has(recipe._id)) &&
       (!args.mineOnly || recipe.ownerId === user._id) &&
       (!text ||
-        normalize(recipe.title).includes(text) ||
-        normalize(recipe.origin ?? "").includes(text) ||
-        normalize(categories.get(recipe.categoryId)?.name ?? "").includes(text) ||
+        searchKey(recipe.title).includes(text) ||
+        searchKey(recipe.origin ?? "").includes(text) ||
+        searchKey(categories.get(recipe.categoryId)?.name ?? "").includes(text) ||
         recipe.ingredients.some((line) => (ingredientNames.get(line.ingredientId) ?? "").includes(text)))
 
     /**

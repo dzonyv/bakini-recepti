@@ -6,6 +6,7 @@ import type { Id } from "../../convex/_generated/dataModel"
 import { convexErrorMessage } from "../lib/errors"
 import { useRemembered } from "../lib/screenMemory"
 import { MAX_SERVINGS, MIN_SERVINGS, servingsLabel } from "../lib/servings"
+import { shoppingAddedMessage } from "../lib/shoppingAdded"
 import usePages from "../lib/usePages"
 import { addDays, dayLabel, isoDay, mondayOf, weekLabel } from "../lib/week"
 import Icon from "./Icon"
@@ -51,11 +52,7 @@ export default function MealPlan({ onOpen }: { onOpen: (id: string) => void }) {
     setShoppingBusy(true)
     try {
       await run(async () => {
-        const result = await toShopping({ start })
-        setStatus(
-          `Na spisak je dodato ${result.added} sastojaka iz ${result.recipes} recepata.` +
-            (result.skipped.length ? ` Preskočeno jer je u ostavi: ${result.skipped.join(", ")}.` : ""),
-        )
+        setStatus(shoppingAddedMessage(await toShopping({ start })))
       })
     } finally {
       shopping.current = false
