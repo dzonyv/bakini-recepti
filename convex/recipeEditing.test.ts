@@ -322,16 +322,29 @@ describe("recipe origin", () => {
     ).toBe("VALIDATION_FAILED")
   })
 
-  it("finds recipes by origin, ignoring case and diacritics", async () => {
+  it("finds recipes by origin, ignoring case, diacritics and punctuation", async () => {
     const { t, category, ingredient } = await setup()
     const id = await t.withIdentity(author).mutation(api.recipes.create, {
       recipe: { ...input(category, ingredient), title: "Gibanica", origin: "Tetka Vesna, Čačak" },
     })
 
-    for (const q of ["cacak", "TETKA vesna", "Čačak"]) {
+    for (const q of ["cacak", "TETKA vesna", "Čačak", "vesna cacak", "Vesna,Čačak"]) {
       const { items } = await t.withIdentity(other).query(api.recipes.list, { q })
       expect(items.map((item) => item.id)).toEqual([id])
     }
+  })
+
+  it("filters by a symbol or punctuation alone instead of returning every recipe", async () => {
+    const { t, category, ingredient } = await setup()
+    const id = await t.withIdentity(author).mutation(api.recipes.create, {
+      recipe: { ...input(category, ingredient), title: "Limunada 🍋" },
+    })
+    const search = async (q: string) => (await t.withIdentity(other).query(api.recipes.list, { q })).items
+
+    expect((await search("")).length).toBeGreaterThan(1)
+    expect((await search("🍋")).map((item) => item.id)).toEqual([id])
+    expect(await search("🍓")).toEqual([])
+    expect(await search(",")).toEqual([])
   })
 
   it("lets only an active author set the origin", async () => {

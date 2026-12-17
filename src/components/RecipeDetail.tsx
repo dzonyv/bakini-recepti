@@ -5,6 +5,7 @@ import { api } from "../../convex/_generated/api"
 import type { Id } from "../../convex/_generated/dataModel"
 import { convexErrorMessage } from "../lib/errors"
 import { MAX_SERVINGS, MIN_SERVINGS, scaleQuantity, servingsLabel } from "../lib/servings"
+import { shoppingAddedMessage } from "../lib/shoppingAdded"
 import useWakeLock, { offerKeepScreenOn } from "../lib/useWakeLock"
 import Icon from "./Icon"
 import { difficultyLabels } from "./RecipeCard"
@@ -176,10 +177,7 @@ export function RecipeView({
     setShoppingBusy(true)
     try {
       const result = await actions.addToShopping({ recipeId: id as Id<"recipes">, servings })
-      setListStatus(
-        `Na spisak za kupovinu je dodato ${result.added} sastojaka.` +
-          (result.skipped.length ? ` Preskočeno jer je u ostavi: ${result.skipped.join(", ")}.` : ""),
-      )
+      setListStatus(shoppingAddedMessage(result))
     } catch (failure) {
       setError(convexErrorMessage(failure))
     } finally {

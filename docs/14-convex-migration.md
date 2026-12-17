@@ -140,7 +140,7 @@ fotografije, jednostavan prikaz i uputstvo. Preostale faze su na kraju dokumenta
   listu recepata, jer se pre prijave uvek zapamti ekran. Putanju bez hash-a koju server ne nađe
   (`/nesto`) Vercel služi kao `public/404.html` sa statusom 404: statičan HTML sa istom
   ceduljicom, bez JavaScript-a i prijave. Tekst i izgled se održavaju ručno u oba fajla.
-- Pretraga ignoriše velika/mala slova i dijakritike (`čorba` = `corba`, `đ` = `dj`) i traži po
+- Pretraga ignoriše velika/mala slova, dijakritike (`čorba` = `corba`, `đ` = `dj`) i interpunkciju i traži po
   nazivu, kategoriji i sastojcima.
 - Jednostavan prikaz (`src/components/simple/`) je podešavanje uređaja, kao veličina slova
   (`src/lib/simpleMode.ts`, `localStorage`): uključuje se u „Nalog” ili linkom sa

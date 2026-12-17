@@ -117,6 +117,21 @@ export function screenHash(screen: Screen): string {
   }
 }
 
+/**
+ * Escapes the "%" signs of a hash that cannot be decoded, such as "#/recept/abc%". Clerk decodes
+ * the hash while it loads and fails on such an address, which would leave the app on the screen
+ * for a missing connection. Clerk then writes the decoded form back to the address, so signed-in
+ * members can still see "abc%" there; parseHash reads both forms as something that does not exist.
+ */
+export function repairHash() {
+  const { pathname, search, hash } = window.location
+  try {
+    decodeURI(hash)
+  } catch {
+    window.history.replaceState(null, "", pathname + search + hash.replace(/%/g, "%25"))
+  }
+}
+
 const REQUESTED_SCREEN_KEY = "bakini-recepti:requested-screen"
 
 /**
