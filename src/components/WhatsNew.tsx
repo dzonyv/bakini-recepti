@@ -58,7 +58,8 @@ export default function WhatsNew({
   const topic = latest.items.find((item) => item.topic)?.topic
 
   useEffect(() => {
-    ok.current?.focus()
+    // The button is below the news: scrolling to it would open a long list at its end.
+    ok.current?.focus({ preventScroll: true })
     const close = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         markSeen()

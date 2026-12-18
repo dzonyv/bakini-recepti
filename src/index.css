@@ -304,8 +304,8 @@ section.panel + section.panel { margin-top: 24px; }
 
 /* ── Redesign: larger text, stronger contrast, phone-first navigation ── */
 .app-shell { font-size: 17px; color: #2b2622; }
-html[data-text-size="large"] body { zoom: 1.12; }
-html[data-text-size="largest"] body { zoom: 1.25; }
+html[data-text-size="large"] body { --text-zoom: 1.12; zoom: var(--text-zoom); }
+html[data-text-size="largest"] body { --text-zoom: 1.25; zoom: var(--text-zoom); }
 .mobile-only { display: none !important; }
 .muted { color: #5f5750; }
 button { min-height: 48px; font-size: 16px; }
@@ -925,7 +925,8 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 @media print { .app-footer { display: none; } }
 
 /* "Šta je novo" by release; the footer's version opens all of them. */
-.whats-new { max-height: min(88vh, 720px); overflow-y: auto; }
+/* The text size zooms vh too: without dividing, the top would be above the screen, out of reach. */
+.whats-new { max-height: min(calc(88vh / var(--text-zoom, 1)), 720px); overflow-y: auto; }
 /* Chromium does not clip a scrollbar to rounded corners: keep the track clear of them. */
 .whats-new::-webkit-scrollbar-track, .sheet::-webkit-scrollbar-track { margin-block: 28px; }
 .whats-new section + section { margin-top: 20px; padding-top: 16px; border-top: 1px solid #f1e8dd; }

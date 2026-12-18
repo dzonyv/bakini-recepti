@@ -2112,6 +2112,24 @@ describe("help", () => {
     expect(screen.queryByRole("dialog", { name: "Šta je novo" })).not.toBeInTheDocument()
   })
 
+  it("opens what is new at the top, not scrolled to the focused button", async () => {
+    localStorage.setItem("whatsNewSeen", "older-release")
+    localStorage.setItem("lastVisitAt", "1")
+    const focus = vi.spyOn(HTMLElement.prototype, "focus")
+    try {
+      render(<SignedInApp />)
+      const ok = within(await screen.findByRole("dialog", { name: "Šta je novo" })).getByRole("button", {
+        name: "U redu",
+      })
+
+      expect(ok).toHaveFocus()
+      const calls = focus.mock.calls.filter((_, index) => focus.mock.contexts[index] === ok)
+      expect(calls).toEqual([[{ preventScroll: true }]])
+    } finally {
+      focus.mockRestore()
+    }
+  })
+
   it("opens the matching help topic from what is new", async () => {
     localStorage.setItem("lastVisitAt", "1")
     const user = userEvent.setup()
