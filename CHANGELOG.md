@@ -20,6 +20,7 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 - „Šta je novo” se na malom telefonu i sa većim slovima otvara od početka. Ranije se duži spisak otvarao pri dnu, a sa najvećim slovima je prozor bio viši od ekrana, pa se naslov i prve novosti nisu videli.
 - Filteri, izbor jela za jelovnik i izbor dana na receptu staju na ekran i sa većim slovima. Ranije su bili viši od ekrana, pa se naslov ili poslednje dugme nisu videli.
+- Sa većim slovima trake „Nova verzija je dostupna” i „Niste povezani na internet”, meni naloga i dugačak spisak tajmera više ne izlaze preko ivice ekrana.
 - Ako telefon odbije deljenje recepta, aplikacija kopira link ili ga prikazuje za ručno kopiranje. Ako sami zatvorite meni, link se ne kopira.
 - Aplikacija može da se instalira na telefon i računar, a ikonica lista se prikazuje. Na sajtu su umesto ikonica bili neispravni fajlovi, pa je Chrome odbijao instalaciju. Ko je ranije dodao prečicu na početni ekran, treba da je obriše i doda ponovo.
 - Dugme „Nazad” u receptu vraća prvobitnu pretragu, kategoriju, filtere, učitane stranice i mesto na listi, čak i kada se na recept vratite iz druge pretrage preko istorije pregledača. Isto važi za izabranu nedelju u jelovniku i za liste u jednostavnom prikazu. Novi odlazak na „Recepti” počinje od početka, a odjava ili prijava drugog naloga briše zapamćeno.

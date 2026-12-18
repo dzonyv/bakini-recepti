@@ -291,7 +291,7 @@ section.panel + section.panel { margin-top: 24px; }
 .account-avatar:not(:disabled):hover { background: #9a4527; transform: none; }
 .account-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .account-dot { position: absolute; top: 2px; right: 2px; width: 12px; height: 12px; border-radius: 50%; background: #e88d67; border: 2px solid #ffffff; }
-.account-menu { position: absolute; top: calc(100% + 10px); right: 0; z-index: 30; width: min(320px, calc(100vw - 32px)); padding: 8px; background: #ffffff; border: 1px solid #eadfd2; border-radius: 18px; box-shadow: 0 12px 32px rgba(45, 32, 22, .16); display: grid; gap: 2px; }
+.account-menu { position: absolute; top: calc(100% + 10px); right: 0; z-index: 30; width: min(320px, calc(100vw / var(--text-zoom, 1) - 32px)); padding: 8px; background: #ffffff; border: 1px solid #eadfd2; border-radius: 18px; box-shadow: 0 12px 32px rgba(45, 32, 22, .16); display: grid; gap: 2px; }
 .account-who { display: grid; gap: 2px; padding: 10px 12px 12px; border-bottom: 1px solid #f1e8dd; margin-bottom: 4px; }
 .account-who strong { font-size: 17px; }
 .account-who span { font-size: 14px; color: #5f5750; overflow-wrap: anywhere; }
@@ -304,8 +304,8 @@ section.panel + section.panel { margin-top: 24px; }
 
 /* ── Redesign: larger text, stronger contrast, phone-first navigation ── */
 .app-shell { font-size: 17px; color: #2b2622; }
-/* The zoom enlarges vh too, so a height limit in vh is divided by --text-zoom; otherwise a window
-   would be taller than the screen, with its top or bottom out of reach. */
+/* The zoom enlarges vh and vw too, so a size limit in them is divided by --text-zoom; otherwise a
+   window or banner would be larger than the screen, with its edges out of reach. */
 html[data-text-size="large"] body { --text-zoom: 1.12; zoom: var(--text-zoom); }
 html[data-text-size="largest"] body { --text-zoom: 1.25; zoom: var(--text-zoom); }
 .mobile-only { display: none !important; }
@@ -649,7 +649,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 }
 
 /* "Nova verzija je dostupna": floats above the content, and above the bottom navigation on phones. */
-.update-banner { position: fixed; left: 50%; bottom: 20px; z-index: 15; transform: translateX(-50%); width: min(420px, calc(100vw - 32px)); display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; background: #fff; border: 1px solid #eadfd2; border-radius: 16px; box-shadow: 0 12px 32px rgba(45, 32, 22, .16); }
+.update-banner { position: fixed; left: 50%; bottom: 20px; z-index: 15; transform: translateX(-50%); width: min(420px, calc(100vw / var(--text-zoom, 1) - 32px)); display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; background: #fff; border: 1px solid #eadfd2; border-radius: 16px; box-shadow: 0 12px 32px rgba(45, 32, 22, .16); }
 .update-banner-icon { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #fdf0e9; color: #b4532f; }
 .update-banner p { flex: 1; min-width: 0; margin: 0; display: flex; flex-direction: column; line-height: 1.3; }
 .update-banner p span { color: #5f5750; font-size: 14px; }
@@ -660,7 +660,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 
 /* No connection: a bar like the update banner (they never show together, the update check needs
    the network); in the app opened without the internet it sits at the top of the page. */
-.offline-banner { position: fixed; left: 50%; bottom: 20px; z-index: 15; transform: translateX(-50%); width: min(520px, calc(100vw - 32px)); display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: #fff6e7; color: #5c3d12; border: 1px solid #ecd6ad; border-radius: 16px; box-shadow: 0 12px 32px rgba(45, 32, 22, .16); }
+.offline-banner { position: fixed; left: 50%; bottom: 20px; z-index: 15; transform: translateX(-50%); width: min(520px, calc(100vw / var(--text-zoom, 1) - 32px)); display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: #fff6e7; color: #5c3d12; border: 1px solid #ecd6ad; border-radius: 16px; box-shadow: 0 12px 32px rgba(45, 32, 22, .16); }
 .offline-banner > svg { flex: none; }
 .offline-banner p { flex: 1; min-width: 0; margin: 0; display: flex; flex-direction: column; line-height: 1.3; }
 .offline-banner p span { font-size: 14px; }
@@ -745,12 +745,12 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .duration-left { margin-left: 4px; padding-left: 6px; border-left: 1px solid rgba(255, 255, 255, .5); font-variant-numeric: tabular-nums; }
 /* One panel: the most urgent timer, unfolding to the others. Phones: full width above the
    navigation; computers: the bottom right corner. */
-.timers-floating { position: fixed; right: 16px; bottom: 20px; z-index: 16; width: min(360px, calc(100vw - 32px)); }
+.timers-floating { position: fixed; right: 16px; bottom: 20px; z-index: 16; width: min(360px, calc(100vw / var(--text-zoom, 1) - 32px)); }
 body.cooking-open .timers-floating { display: none; }
 body:has(.update-banner) .timers-floating, body:has(.app-shell > .offline-banner) .timers-floating { bottom: 100px; }
 body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .timer-panel { display: grid; gap: 8px; }
-.timers-floating.timer-panel { max-height: calc(100vh - 220px); overflow-y: auto; }
+.timers-floating.timer-panel { max-height: calc(100vh / var(--text-zoom, 1) - 220px); overflow-y: auto; }
 .timer-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .cooking-timers { max-width: 760px; width: 100%; margin: 0 auto 12px; }
 .timer { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; background: #fff; border: 1.5px solid transparent; border-radius: 16px; box-shadow: 0 10px 28px rgba(45, 32, 22, .14); color: #2f5952; }
