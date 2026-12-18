@@ -1259,6 +1259,34 @@ describe("cooking helpers", () => {
     expect(await screen.findByText(/Deljenje je prekinuto/)).toBeInTheDocument()
   })
 
+  it("blocks sharing while the server is stopping the link", async () => {
+    const share = vi.fn(() => Promise.resolve())
+    Object.defineProperty(navigator, "share", { value: share, configurable: true })
+    const create = vi.fn(() => Promise.resolve())
+    mutations["shares:create"] = create
+    let finish!: (result: { stillShared: boolean }) => void
+    const pending = new Promise<{ stillShared: boolean }>((resolve) => (finish = resolve))
+    const stop = vi.fn(() => pending)
+    mutations["shares:stop"] = stop
+    results["shares:active"] = { token: "abcdefghijklmnopqrst_1", expiresAt: Date.now() + 30 * 86400000, canStop: true }
+    const user = userEvent.setup()
+    render(<SignedInApp />)
+
+    const button = screen.getByRole("button", { name: "Podeli" })
+    expect(button).toBeEnabled()
+    await user.click(screen.getByRole("button", { name: "Prekini deljenje" }))
+    expect(stop).toHaveBeenCalledWith({ recipeId: "r1" })
+    expect(button).toBeDisabled()
+    await user.click(button)
+    expect(share).not.toHaveBeenCalled()
+    expect(create).not.toHaveBeenCalled()
+
+    results["shares:active"] = null
+    await act(async () => finish({ stillShared: false }))
+    expect(screen.getByText(/Deljenje je prekinuto/)).toBeInTheDocument()
+    expect(button).toBeEnabled()
+  })
+
   it("says when another member's link still opens the recipe", async () => {
     mutations["shares:stop"] = vi.fn(() => Promise.resolve({ stillShared: true }))
     results["shares:active"] = { token: "abcdefghijklmnopqrst_1", expiresAt: Date.now() + 1000, canStop: true }

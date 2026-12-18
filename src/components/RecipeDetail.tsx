@@ -224,6 +224,7 @@ export function RecipeView({
 
   const [sharingBusy, setSharingBusy] = useState(false)
   const waitingForLink = !locked && sharing && sharing.active === undefined
+  const shareDisabled = busy || sharingBusy || waitingForLink
 
   /**
    * Opens the phone's share menu, or copies the link. Says what happened to the link, or
@@ -248,6 +249,7 @@ export function RecipeView({
   }
 
   async function share(title: string) {
+    if (shareDisabled) return
     setShareStatus("")
     setError("")
     if (!sharing || locked) {
@@ -257,7 +259,6 @@ export function RecipeView({
       if (sent) setShareStatus(`${sent.message} Bez interneta se šalje link koji otvaraju samo članovi sa nalogom.`)
       return
     }
-    if (sharing.active === undefined || sharingBusy) return
     const recipeId = id as Id<"recipes">
     // The query does not run again when time passes, so a recipe left open can still hold a link
     // that has expired meanwhile; sending it would give the recipient a dead link.
@@ -475,11 +476,7 @@ export function RecipeView({
                     <button type="button" disabled={locked} onClick={() => setPlanning(true)}>
                       <Icon name="calendar" size={22} />U jelovnik
                     </button>
-                    <button
-                      type="button"
-                      disabled={waitingForLink || sharingBusy}
-                      onClick={() => void share(recipe.title)}
-                    >
+                    <button type="button" disabled={shareDisabled} onClick={() => void share(recipe.title)}>
                       <Icon name="share" size={22} />
                       Podeli
                     </button>

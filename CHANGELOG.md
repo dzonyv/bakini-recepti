@@ -16,6 +16,7 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ### Fixed
 
+- Dok se čeka potvrda prekida deljenja, dugme „Podeli” je onemogućeno da se link koji se ukida ne bi ponovo poslao.
 - Ako telefon odbije deljenje recepta, aplikacija kopira link ili ga prikazuje za ručno kopiranje. Ako sami zatvorite meni, link se ne kopira.
 - „Podeli” čeka proveru postojećeg linka, pa za isti recept ne nastaje drugi. Zakasnelo produženje ne može da vrati ukinut ili istekao link.
 - Aplikacija može da se instalira na telefon i računar, a ikonica lista se prikazuje. Na sajtu su umesto ikonica bili neispravni fajlovi, pa je Chrome odbijao instalaciju. Ko je ranije dodao prečicu na početni ekran, treba da je obriše i doda ponovo.
