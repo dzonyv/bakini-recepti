@@ -4,6 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNod
 import { api } from "../../convex/_generated/api"
 import type { Id } from "../../convex/_generated/dataModel"
 import { convexErrorMessage } from "../lib/errors"
+import { newShareToken, shareUrl } from "../lib/shareLink"
 import { MAX_SERVINGS, MIN_SERVINGS, scaleQuantity, servingsLabel } from "../lib/servings"
 import { shoppingAddedMessage } from "../lib/shoppingAdded"
 import useWakeLock, { offerKeepScreenOn } from "../lib/useWakeLock"
@@ -16,8 +17,9 @@ import Tip, { firstUnseenTip } from "./Tip"
 import { formatMinutes, splitDurations } from "../lib/durations"
 import { useConfirm } from "./ConfirmDialog"
 import DayPicker from "./DayPicker"
-import { dayLabel } from "../lib/week"
+import { dayLabel, MONTHS } from "../lib/week"
 import { readOfflineRecipe, removeOfflineRecipe, saveOfflineRecipe, type OfflineRecipe } from "../lib/offlineStore"
+import { screenHash } from "../lib/route"
 import useOnline from "../lib/useOnline"
 
 // Opened only while cooking, so it loads on demand.
@@ -46,6 +48,16 @@ export type RecipeActions = {
   addToShopping: (args: { recipeId: Id<"recipes">; servings: number }) => Promise<{ added: number; skipped: string[] }>
 
   planDay: (args: { day: string; recipeId: Id<"recipes">; servings: number }) => Promise<unknown>
+}
+
+/** The recipe's link for people without an account, and how to make and stop it. */
+export type Sharing = {
+  /** Null without a working link, undefined until known. */
+  active: { token: string; expiresAt: number; canStop: boolean } | null | undefined
+
+  create: (args: { recipeId: Id<"recipes">; token: string }) => Promise<unknown>
+
+  stop: (args: { recipeId: Id<"recipes"> }) => Promise<unknown>
 }
 
 /**
@@ -90,12 +102,19 @@ export default function RecipeDetail(props: DetailProps) {
     planDay: useMutation(api.mealPlan.add),
   }
 
+  const sharing: Sharing = {
+    active: useQuery(api.shares.active, props.simple ? "skip" : { recipeId: props.id }),
+    create: useMutation(api.shares.create),
+    stop: useMutation(api.shares.stop),
+  }
+
   return (
     <RecipeView
       {...props}
       recipe={live ?? saved}
       offline={!online}
       actions={actions}
+      sharing={sharing}
       journal={(recipeId, offline) => <RecipeJournal recipeId={recipeId} offline={offline} />}
     />
   )
@@ -112,14 +131,21 @@ export function RecipeView({
   simple = false,
   recipe,
   offline,
+  shared = false,
   actions,
+  sharing,
   journal,
 }: DetailProps & {
   recipe: OfflineRecipe | undefined
 
   offline: boolean
 
+  /** Opened from a shared link without an account: everything that needs one is left out. */
+  shared?: boolean
+
   actions?: RecipeActions
+
+  sharing?: Sharing
 
   /** Stays on the page while the connection drops, so an unsaved note is not lost. */
   journal?: (recipeId: Id<"recipes">, offline: boolean) => ReactNode
@@ -196,22 +222,77 @@ export function RecipeView({
     })
   }
 
-  async function share(title: string) {
-    const url = window.location.href
-    setShareStatus("")
+  // The token of a share not yet confirmed by the server, so a quick second tap sends the same link.
+  const newToken = useRef<string>(undefined)
+
+  /**
+   * Opens the phone's share menu, or copies the link. Says what happened to the link, or
+   * nothing when the menu was closed without sharing.
+   */
+  async function send(title: string, url: string) {
     if (typeof navigator.share === "function") {
       try {
         await navigator.share({ title, text: "Recept: " + title, url })
+        return "Link je podeljen."
       } catch {
         // Closing the share menu is not an error.
+        return undefined
       }
-      return
     }
     try {
       await navigator.clipboard.writeText(url)
-      setShareStatus("Link do recepta je kopiran.")
+      return "Link do recepta je kopiran."
     } catch {
-      setShareStatus("Kopirajte adresu stranice iz browsera.")
+      return `Kopirajte ovaj link: ${url}`
+    }
+  }
+
+  async function share(title: string) {
+    setShareStatus("")
+    setError("")
+    if (!sharing || locked) {
+      // The server cannot save a link now; the recipe's own address still works for members.
+      const address = window.location.href.split("#")[0] + screenHash({ kind: "detail", id })
+      const sent = await send(title, address)
+      if (sent) setShareStatus(`${sent} Bez interneta se šalje link koji otvaraju samo članovi sa nalogom.`)
+      return
+    }
+    const token = sharing.active?.token ?? newToken.current ?? newShareToken()
+    newToken.current = token
+    // Saved while the share menu opens: phones allow the menu only right after the tap, so it
+    // cannot wait for the server.
+    let saving = true
+    const saved = sharing
+      .create({ recipeId: id as Id<"recipes">, token })
+      .then(
+        () => true,
+        (failure: unknown) => {
+          setError(`Link nije sačuvan i ne otvara se bez naloga. ${convexErrorMessage(failure)}`)
+          return false
+        },
+      )
+      .finally(() => {
+        saving = false
+        newToken.current = undefined
+      })
+    const sent = await send(title, shareUrl({ recipeId: id, token }))
+    if (sent && saving) setShareStatus("Link se čuva, ne zatvarajte recept…")
+    if (!(await saved)) setShareStatus("")
+    else if (sent) setShareStatus(`${sent} Otvara se i bez naloga i važi 30 dana.`)
+  }
+
+  async function stopSharing() {
+    if (!sharing) return
+    setBusy(true)
+    setError("")
+    setShareStatus("")
+    try {
+      await sharing.stop({ recipeId: id as Id<"recipes"> })
+      setShareStatus("Deljenje je prekinuto. Link više ne otvara recept bez naloga.")
+    } catch (failure) {
+      setError(convexErrorMessage(failure))
+    } finally {
+      setBusy(false)
     }
   }
 
@@ -280,7 +361,7 @@ export function RecipeView({
   // recipe has loaded, so it does not jump while reading.
   const [tip, setTip] = useState<"timer" | "cooking">()
 
-  if (recipe && tip === undefined && !simple) {
+  if (recipe && tip === undefined && !simple && !shared) {
     const next = firstUnseenTip<"timer" | "cooking">(hasDuration ? ["timer", "cooking"] : ["cooking"])
     if (next) setTip(next)
   }
@@ -308,22 +389,24 @@ export function RecipeView({
           <div className="detail-hero">
             <RecipeImage imageUrl={recipe.imageUrl} alt={`Slika recepta ${recipe.title}`} className="detail-image" />
             {/* Simple mode has "Nazad" in its own header. */}
-            {!simple && (
+            {!simple && !shared && (
               <button type="button" className="hero-button hero-back" onClick={onBack}>
                 <Icon name="arrowLeft" size={22} />
                 Nazad
               </button>
             )}
-            <button
-              type="button"
-              className="hero-button hero-heart"
-              disabled={busy || locked}
-              aria-pressed={recipe.isFavorite}
-              aria-label={recipe.isFavorite ? "Ukloni iz omiljenih" : "Dodaj u omiljene"}
-              onClick={() => void toggleFavorite(!recipe.isFavorite)}
-            >
-              <Icon name="heart" size={26} filled={recipe.isFavorite} />
-            </button>
+            {!shared && (
+              <button
+                type="button"
+                className="hero-button hero-heart"
+                disabled={busy || locked}
+                aria-pressed={recipe.isFavorite}
+                aria-label={recipe.isFavorite ? "Ukloni iz omiljenih" : "Dodaj u omiljene"}
+                onClick={() => void toggleFavorite(!recipe.isFavorite)}
+              >
+                <Icon name="heart" size={26} filled={recipe.isFavorite} />
+              </button>
+            )}
           </div>
 
           <div className="detail-body">
@@ -370,14 +453,17 @@ export function RecipeView({
                     {keepAwake ? "Ekran ostaje upaljen" : "Ne gasi ekran"}
                   </button>
                 )}
-                <button type="button" disabled={locked} onClick={() => setPlanning(true)}>
-                  <Icon name="calendar" size={22} />
-                  U jelovnik
-                </button>
-                <button type="button" onClick={() => void share(recipe.title)}>
-                  <Icon name="share" size={22} />
-                  Podeli
-                </button>
+                {!shared && (
+                  <>
+                    <button type="button" disabled={locked} onClick={() => setPlanning(true)}>
+                      <Icon name="calendar" size={22} />U jelovnik
+                    </button>
+                    <button type="button" onClick={() => void share(recipe.title)}>
+                      <Icon name="share" size={22} />
+                      Podeli
+                    </button>
+                  </>
+                )}
                 <button type="button" className="print-button" onClick={() => window.print()}>
                   <Icon name="printer" size={22} />
                   Štampaj
@@ -393,6 +479,17 @@ export function RecipeView({
               <p role="status" className="muted">
                 {shareStatus}
               </p>
+            )}
+
+            {sharing?.active && !simple && (
+              <div className="share-active">
+                <p>Recept je podeljen linkom koji se otvara i bez naloga, do {shareEnd(sharing.active.expiresAt)}</p>
+                {sharing.active.canStop && (
+                  <button type="button" disabled={busy || locked} onClick={() => void stopSharing()}>
+                    Prekini deljenje
+                  </button>
+                )}
+              </div>
             )}
 
             {recipe.canEdit && !simple && (
@@ -417,7 +514,7 @@ export function RecipeView({
                 </button>
               </div>
             )}
-            {locked && (
+            {locked && !shared && (
               <p className="notice offline-note">
                 Bez interneta recept možete da čitate i kuvate. Omiljeni, jelovnik, spisak i izmene rade kada se veza
                 vrati.
@@ -483,7 +580,7 @@ export function RecipeView({
               ))}
             </ul>
 
-            {recipe.ingredients.length > 0 && !simple && (
+            {recipe.ingredients.length > 0 && !simple && !shared && (
               <div className="to-shopping">
                 <button type="button" disabled={locked || shoppingBusy} onClick={() => void shop(shownServings)}>
                   <Icon name="basket" size={22} />
@@ -560,6 +657,12 @@ export function RecipeView({
       )}
     </section>
   )
+}
+
+/** "17. jan. 2027." */
+function shareEnd(expiresAt: number) {
+  const date = new Date(expiresAt)
+  return `${date.getDate()}. ${MONTHS[date.getMonth()]}. ${date.getFullYear()}.`
 }
 
 /** Serbian decimal comma: 0.5 -> "0,5". */

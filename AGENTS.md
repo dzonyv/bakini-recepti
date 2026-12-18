@@ -82,7 +82,8 @@ From the repository root:
   reason is documented.
 - Every Convex function that reads or writes family data starts with `requireUser` from
   `convex/lib/access.ts`; only `ACTIVE` accounts get data. Enforce ownership in the function,
-  never in the UI alone.
+  never in the UI alone. The one exception is `shares.open`, which returns a listed set of
+  fields of one recipe to whoever has its share link (ADR 0024).
 - Validate every public function's arguments with `v` validators and check business limits
   (lengths, ranges) in the handler; report failures with `fail(code, message)` so the UI can
   show the Serbian message.

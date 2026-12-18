@@ -1,6 +1,6 @@
 const DAY_NAMES = ["Nedelja", "Ponedeljak", "Utorak", "Sreda", "Četvrtak", "Petak", "Subota"]
 
-const MONTHS = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "avg", "sep", "okt", "nov", "dec"]
+export const MONTHS = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "avg", "sep", "okt", "nov", "dec"]
 
 /** A local calendar day as "YYYY-MM-DD" (not UTC, so late evenings stay on the same day). */
 export function isoDay(date: Date) {

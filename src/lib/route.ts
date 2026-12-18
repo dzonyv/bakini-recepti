@@ -12,6 +12,8 @@ import {
   restoreScroll,
 } from "./screenMemory"
 
+import { parseShareLink } from "./shareLink"
+
 type RecipeScreen = {
   kind: "detail" | "edit"
 
@@ -67,6 +69,9 @@ export function parseHash(hash: string): Screen {
   if (path === "kategorije") return { kind: "categories" }
   if (path === "pretraga") return { kind: "search" }
   const notFound: Screen = { kind: "notFound", hash: "#/" + path }
+  // A shared link opens the recipe itself for a member; App shows it to everyone else.
+  const shared = parseShareLink(hash)
+  if (shared) return { kind: "detail", id: shared.recipeId }
   const category = /^kategorija\/([^/]+)$/.exec(path)
   if (category) {
     const slug = decodeSegment(category[1])

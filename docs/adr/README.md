@@ -16,6 +16,7 @@ prepisuje; kada se odluka promeni, novi ADR je zamenjuje i navodi koju.
 | [0021](0021-photo-upload-limits.md) | Otpremanje fotografija preko HTTP akcije |
 | [0022](0022-recipe-size-and-count-limits.md) | Granice veličine i broja recepata |
 | [0023](0023-recipe-origin.md) | Od koga je recept |
+| [0024](0024-shared-recipe-links.md) | Deljenje recepta bez naloga |
 
 ## Istorijske (Spring Boot verzija)
 

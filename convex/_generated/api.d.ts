@@ -32,6 +32,7 @@ import type * as mealPlan from "../mealPlan.js";
 import type * as pantry from "../pantry.js";
 import type * as recipes from "../recipes.js";
 import type * as seed from "../seed.js";
+import type * as shares from "../shares.js";
 import type * as shopping from "../shopping.js";
 import type * as users from "../users.js";
 
@@ -66,6 +67,7 @@ declare const fullApi: ApiFromModules<{
   pantry: typeof pantry;
   recipes: typeof recipes;
   seed: typeof seed;
+  shares: typeof shares;
   shopping: typeof shopping;
   users: typeof users;
 }>;

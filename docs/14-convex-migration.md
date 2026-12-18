@@ -43,6 +43,11 @@ fotografije, jednostavan prikaz i uputstvo. Preostale faze su na kraju dokumenta
   Pravila za količine i porcije su na jednom mestu (`convex/lib/quantity.ts`): tri
   decimale u podacima, a preračunata količina nikad ne pada na nulu. Forma prihvata i decimalni
   zarez (`0,5`).
+- Deljenje (`convex/shares.ts`, tabela `recipeShares`, ADR 0024): „Podeli” šalje link
+  `#/deljeno/<id>/<token>` koji 30 dana otvara taj recept i bez naloga, samo za čitanje
+  (`src/components/SharedRecipe.tsx`); članu otvara recept u aplikaciji. `shares.open` je jedina
+  funkcija koja vraća porodične podatke bez naloga i nabraja polja koja vraća. Link prekidaju onaj
+  ko ga je napravio, autor recepta i administrator. Istekle linkove briše noćni cron.
 - Favoriti su privatni za svakog člana (`favorites` tabela) i brišu se zajedno sa receptom.
   Lista filtrira po kategoriji, težini, vremenu pripreme (od–do) i favoritima i sortira po
   vremenu dodavanja, vremenu pripreme (preko indeksa) ili nazivu (abecedno, u memoriji, do 2000

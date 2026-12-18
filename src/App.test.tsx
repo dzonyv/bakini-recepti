@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import userEvent from "@testing-library/user-event"
 import { getFunctionName } from "convex/server"
 import { ConvexError } from "convex/values"
+import type { ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import App, { RequestAccessScreen, SignedInApp } from "./App"
@@ -23,7 +24,15 @@ const mutations: Record<string, ReturnType<typeof vi.fn>> = {}
 // Last arguments each query was called with, to check what filters reach the server.
 const queryArgs: Record<string, unknown> = {}
 
+// Which of Convex's sign-in gates renders its children in tests of the whole App.
+const session: { state: "signed-in" | "signed-out" } = { state: "signed-out" }
+
 vi.mock("convex/react", () => ({
+  ConvexReactClient: class {},
+  ConvexProvider: ({ children }: { children: ReactNode }) => children,
+  AuthLoading: () => null,
+  Authenticated: ({ children }: { children: ReactNode }) => (session.state === "signed-in" ? children : null),
+  Unauthenticated: ({ children }: { children: ReactNode }) => (session.state === "signed-out" ? children : null),
   useQuery: (reference: unknown, args?: { id?: string }) => {
     const name = getFunctionName(reference as never)
     queryArgs[name] = args
@@ -57,6 +66,10 @@ vi.mock("convex/react", () => ({
     mutations[getFunctionName(reference as never)] ?? (() => Promise.resolve("user-id")),
 }))
 
+vi.mock("convex/react-clerk", () => ({
+  ConvexProviderWithClerk: ({ children }: { children: ReactNode }) => children,
+}))
+
 const clerk = { openUserProfile: vi.fn(), signOut: vi.fn(() => Promise.resolve()) }
 
 const clerkUser: { user: { hasImage: boolean; imageUrl: string } | null } = { user: null }
@@ -65,6 +78,9 @@ const clerkUser: { user: { hasImage: boolean; imageUrl: string } | null } = { us
 const clerkAuth = { getToken: vi.fn((_options?: unknown) => Promise.resolve("token-1")), sessionClaims: undefined }
 
 vi.mock("@clerk/react", () => ({
+  ClerkProvider: ({ children }: { children: ReactNode }) => children,
+  ClerkFailed: () => null,
+  SignIn: () => <p>prijava</p>,
   useAuth: () => clerkAuth,
   UserButton: () => <span>korisnički meni</span>,
   useClerk: () => clerk,
@@ -1006,19 +1022,41 @@ describe("cooking helpers", () => {
     expect(screen.queryByRole("button", { name: "Ne gasi ekran" })).not.toBeInTheDocument()
   })
 
-  it("shares the recipe link through the phone's share menu", async () => {
-    const share = vi.fn(() => Promise.resolve())
+  const LINK = /#\/deljeno\/r1\/([A-Za-z0-9_-]{22})$/
+
+  it("shares in one tap a link that also opens without an account", async () => {
+    const share = vi.fn((_data: { url: string }) => Promise.resolve())
     Object.defineProperty(navigator, "share", { value: share, configurable: true })
-    const user = userEvent.setup()
+    const create = vi.fn((_args: { token: string }) => Promise.resolve())
+    mutations["shares:create"] = create
+    results["shares:active"] = null
     render(<SignedInApp />)
 
-    await user.click(screen.getByRole("button", { name: "Podeli" }))
+    await userEvent.click(screen.getByRole("button", { name: "Podeli" }))
 
     expect(share).toHaveBeenCalledWith({
       title: "Prebranac iz rerne",
       text: "Recept: Prebranac iz rerne",
-      url: expect.stringContaining("#/recept/r1"),
+      url: expect.stringMatching(LINK),
     })
+    const token = LINK.exec(share.mock.calls[0][0].url)![1]
+    expect(create).toHaveBeenCalledWith({ recipeId: "r1", token })
+    expect(await screen.findByText("Link je podeljen. Otvara se i bez naloga i važi 30 dana.")).toBeInTheDocument()
+  })
+
+  it("opens the share menu without waiting for the server", async () => {
+    const share = vi.fn(() => Promise.resolve())
+    Object.defineProperty(navigator, "share", { value: share, configurable: true })
+    let finish = () => {}
+    mutations["shares:create"] = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)))
+    render(<SignedInApp />)
+
+    await userEvent.click(screen.getByRole("button", { name: "Podeli" }))
+
+    expect(share).toHaveBeenCalled()
+    expect(await screen.findByText("Link se čuva, ne zatvarajte recept…")).toBeInTheDocument()
+    await act(async () => finish())
+    expect(await screen.findByText(/važi 30 dana/)).toBeInTheDocument()
   })
 
   it("copies the link where there is no share menu", async () => {
@@ -1028,8 +1066,207 @@ describe("cooking helpers", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Podeli" }))
 
-    expect(writeText).toHaveBeenCalledWith(expect.stringContaining("#/recept/r1"))
-    expect(await screen.findByText("Link do recepta je kopiran.")).toBeInTheDocument()
+    expect(writeText).toHaveBeenCalledWith(expect.stringMatching(LINK))
+    expect(await screen.findByText(/^Link do recepta je kopiran\./)).toBeInTheDocument()
+  })
+
+  it("shows the link itself when it can be neither shared nor copied", async () => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: () => Promise.reject(new Error("denied")) },
+      configurable: true,
+    })
+    render(<SignedInApp />)
+
+    await userEvent.click(screen.getByRole("button", { name: "Podeli" }))
+
+    expect(await screen.findByText(/Kopirajte ovaj link: http.*#\/deljeno\/r1\//)).toBeInTheDocument()
+  })
+
+  it("says nothing when the share menu is closed", async () => {
+    const share = vi.fn(() => Promise.reject(new DOMException("closed", "AbortError")))
+    Object.defineProperty(navigator, "share", { value: share, configurable: true })
+    render(<SignedInApp />)
+
+    await userEvent.click(screen.getByRole("button", { name: "Podeli" }))
+
+    expect(share).toHaveBeenCalled()
+    expect(screen.queryByText(/važi 30 dana/)).not.toBeInTheDocument()
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+  })
+
+  it("warns that the link does not work when the server refuses it", async () => {
+    Object.defineProperty(navigator, "share", { value: () => Promise.resolve(), configurable: true })
+    mutations["shares:create"] = vi.fn(() =>
+      Promise.reject(new ConvexError({ code: "NOT_FOUND", message: "Recept ne postoji." })),
+    )
+    render(<SignedInApp />)
+
+    await userEvent.click(screen.getByRole("button", { name: "Podeli" }))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Link nije sačuvan i ne otvara se bez naloga. Recept ne postoji.",
+    )
+    expect(screen.queryByText(/važi 30 dana/)).not.toBeInTheDocument()
+  })
+
+  it("sends the working link again and lets it be stopped", async () => {
+    const share = vi.fn(() => Promise.resolve())
+    Object.defineProperty(navigator, "share", { value: share, configurable: true })
+    const create = vi.fn(() => Promise.resolve())
+    const stop = vi.fn(() => Promise.resolve())
+    mutations["shares:create"] = create
+    mutations["shares:stop"] = stop
+    const token = "abcdefghijklmnopqrst_1"
+    results["shares:active"] = { token, expiresAt: new Date(2027, 0, 17, 12).getTime(), canStop: true }
+    const user = userEvent.setup()
+    render(<SignedInApp />)
+
+    expect(screen.getByText(/otvara i bez naloga, do 17\. jan\. 2027\./)).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Podeli" }))
+    expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: expect.stringContaining(token) }))
+    expect(create).toHaveBeenCalledWith({ recipeId: "r1", token })
+
+    await user.click(screen.getByRole("button", { name: "Prekini deljenje" }))
+    expect(stop).toHaveBeenCalledWith({ recipeId: "r1" })
+    expect(await screen.findByText(/Deljenje je prekinuto/)).toBeInTheDocument()
+  })
+
+  it("does not offer stopping to a member who may not", () => {
+    results["shares:active"] = { token: "abcdefghijklmnopqrst_1", expiresAt: Date.now() + 1000, canStop: false }
+
+    render(<SignedInApp />)
+
+    expect(screen.getByText(/Recept je podeljen linkom/)).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Prekini deljenje" })).not.toBeInTheDocument()
+  })
+
+  it("sends the members' address without the internet, because no link can be saved", async () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false)
+    const share = vi.fn(() => Promise.resolve())
+    Object.defineProperty(navigator, "share", { value: share, configurable: true })
+    const create = vi.fn(() => Promise.resolve())
+    mutations["shares:create"] = create
+    render(<SignedInApp />)
+
+    await userEvent.click(screen.getByRole("button", { name: "Podeli" }))
+
+    expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: expect.stringMatching(/#\/recept\/r1$/) }))
+    expect(create).not.toHaveBeenCalled()
+    expect(await screen.findByText(/otvaraju samo članovi sa nalogom/)).toBeInTheDocument()
+  })
+})
+
+describe("a shared link", () => {
+  const TOKEN = "abcdefghijklmnopqrst_1"
+  const recipe = {
+    title: "Bakina sarma",
+    origin: "Baka Mila",
+    category: "Glavno jelo",
+    description: "Za slavu.",
+    prepTimeMinutes: 150,
+    servings: 6,
+    difficulty: "EASY",
+    imageUrl: null,
+    ingredients: [{ name: "Kupus", quantity: 2, unit: "kg", note: null, position: 1 }],
+    steps: [{ position: 1, instruction: "Kuvati 40 minuta." }],
+  }
+  const app = <App convexUrl="https://test.convex.cloud" clerkPublishableKey="pk_test_x" />
+
+  beforeEach(() => {
+    session.state = "signed-out"
+    localStorage.removeItem("bakini-recepti:member")
+    results["shares:open"] = recipe
+    window.history.replaceState(null, "", `/#/deljeno/r1/${TOKEN}`)
+  })
+
+  it("shows the recipe without an account, for reading only", async () => {
+    const user = userEvent.setup()
+    render(app)
+
+    expect(queryArgs["shares:open"]).toEqual({ token: TOKEN })
+    expect(screen.getByRole("heading", { level: 1, name: "Bakina sarma" })).toBeInTheDocument()
+    expect(screen.getByText("Od: Baka Mila")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Kuvaj korak po korak" })).toBeEnabled()
+    await user.click(screen.getByRole("button", { name: "Više porcija" }))
+    expect(screen.getByText("7 porcija")).toBeInTheDocument()
+    for (const name of [/omiljene/, "U jelovnik", "Podeli", "Na spisak za kupovinu", "Nazad", /Izmeni/, /Obriši/])
+      expect(screen.queryByRole("button", { name })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Bez interneta/)).not.toBeInTheDocument()
+    expect(screen.queryByText("prijava")).not.toBeInTheDocument()
+    // No member query runs for a visitor.
+    expect(Object.keys(queryArgs)).toEqual(["shares:open"])
+  })
+
+  it("explains a link that no longer works", () => {
+    results["shares:open"] = null
+
+    render(app)
+
+    expect(screen.getByRole("heading", { name: "Recept više nije dostupan" })).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: /Prijavite se/ })).toHaveAttribute("href", "#/recept/r1")
+  })
+
+  it("leads a member to sign-in and remembers the recipe", async () => {
+    render(app)
+
+    act(() => {
+      window.location.hash = "#/recept/r1"
+      window.dispatchEvent(new HashChangeEvent("hashchange"))
+    })
+
+    expect(await screen.findByText("prijava")).toBeInTheDocument()
+    expect(sessionStorage.getItem("bakini-recepti:requested-screen")).toBe("#/recept/r1")
+  })
+
+  it("opens the recipe in the app on a member's device", async () => {
+    localStorage.setItem("bakini-recepti:member", "yes")
+    session.state = "signed-in"
+    results["users:me"] = { id: "u1", displayName: "Mira", status: "ACTIVE", role: "USER" }
+    results["recipes:get:r1"] = {
+      ...summary,
+      description: null,
+      ownerName: "Mira",
+      canEdit: true,
+      version: 0,
+      ingredients: [],
+      steps: [],
+    }
+
+    render(app)
+
+    expect(screen.getByRole("heading", { name: "Prebranac iz rerne" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Izmeni recept" })).toBeInTheDocument()
+    expect(queryArgs["shares:open"]).toBeUndefined()
+  })
+
+  it("falls back to the shared recipe when the member's session has ended", async () => {
+    localStorage.setItem("bakini-recepti:member", "yes")
+
+    render(app)
+
+    expect(await screen.findByRole("heading", { name: "Bakina sarma" })).toBeInTheDocument()
+    expect(screen.queryByText("prijava")).not.toBeInTheDocument()
+    expect(localStorage.getItem("bakini-recepti:member")).toBeNull()
+  })
+
+  it("remembers a member's device only while the account is approved", () => {
+    results["users:me"] = { id: "u1", displayName: "Mira", status: "ACTIVE", role: "USER" }
+    const { unmount } = render(<SignedInApp />)
+    expect(localStorage.getItem("bakini-recepti:member")).toBe("yes")
+    unmount()
+
+    results["users:me"] = { id: "u1", displayName: "Mira", status: "DISABLED", role: "USER" }
+    render(<SignedInApp />)
+    expect(localStorage.getItem("bakini-recepti:member")).toBeNull()
+  })
+
+  it("waits for the connection instead of showing the offline app", () => {
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false)
+    delete results["shares:open"]
+
+    render(app)
+
+    expect(screen.getByRole("status")).toHaveTextContent("Recept će se otvoriti kada se veza vrati.")
   })
 })
 
