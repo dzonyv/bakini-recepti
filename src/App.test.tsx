@@ -882,6 +882,8 @@ describe("new version", () => {
   })
 })
 
+const DAY_MS = 24 * 60 * 60 * 1000
+
 describe("cooking helpers", () => {
   beforeEach(() => {
     results["shares:active"] = null
@@ -1097,7 +1099,7 @@ describe("cooking helpers", () => {
     expect(create).not.toHaveBeenCalled()
 
     const token = "abcdefghijklmnopqrst_1"
-    results["shares:active"] = { token, expiresAt: Date.now() + 24 * 60 * 60 * 1000, canStop: false }
+    results["shares:active"] = { token, expiresAt: Date.now() + 20 * DAY_MS, canStop: false }
     rerender(<SignedInApp />)
     await userEvent.click(screen.getByRole("button", { name: "Podeli" }))
     expect(writeText).toHaveBeenCalledWith(expect.stringContaining(token))
@@ -1122,35 +1124,46 @@ describe("cooking helpers", () => {
     expect(order).toEqual(["save", "menu"])
   })
 
-  it("sends a new link when the old one expired while the recipe stayed open", async () => {
+  it.each([
+    ["has less than a week left", 14],
+    ["expired while the recipe stayed open", 21],
+  ])("saves a new link at the tap when the old one %s", async (_reason, days) => {
     const start = Date.now()
     const old = "abcdefghijklmnopqrst_1"
-    results["shares:active"] = { token: old, expiresAt: start + 24 * 60 * 60 * 1000, canStop: true }
+    results["shares:active"] = { token: old, expiresAt: start + 20 * DAY_MS, canStop: true }
     const share = vi.fn((_data: { url: string }) => Promise.resolve())
     Object.defineProperty(navigator, "share", { value: share, configurable: true })
     const create = vi.fn((_args: { token: string; mode: string }) => Promise.resolve())
     mutations["shares:create"] = create
     render(<SignedInApp />)
     const user = userEvent.setup()
+    const menuClosed = () => screen.findByText(/važi 30 dana/)
 
     await user.click(screen.getByRole("button", { name: "Podeli" }))
     expect(LINK.exec(share.mock.calls[0][0].url)![1]).toBe(old)
     expect(create).toHaveBeenLastCalledWith({ recipeId: "r1", token: old, mode: "renew" })
 
+    await menuClosed()
+
     // The query result stays the same; only time passes.
-    vi.spyOn(Date, "now").mockReturnValue(start + 25 * 60 * 60 * 1000)
+    vi.spyOn(Date, "now").mockReturnValue(start + days * DAY_MS)
+    // The app may be closed once the menu opened: the link sent must not need anything after it.
+    let close = () => {}
+    share.mockImplementation(() => new Promise<void>((resolve) => (close = resolve)))
     await user.click(screen.getByRole("button", { name: "Podeli" }))
 
     const token = LINK.exec(share.mock.calls[1][0].url)![1]
     expect(token).not.toBe(old)
     expect(create).toHaveBeenLastCalledWith({ recipeId: "r1", token, mode: "create" })
-    expect(await screen.findByText(/važi 30 dana/)).toBeInTheDocument()
+    await act(async () => close())
+    expect(await menuClosed()).toBeInTheDocument()
+    expect(create).toHaveBeenCalledTimes(2)
   })
 
   it("says when a working link could not be extended", async () => {
     results["shares:active"] = {
       token: "abcdefghijklmnopqrst_1",
-      expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+      expiresAt: Date.now() + 20 * DAY_MS,
       canStop: false,
     }
     Object.defineProperty(navigator, "share", { value: () => Promise.resolve(), configurable: true })
@@ -1185,7 +1198,7 @@ describe("cooking helpers", () => {
     if (existing)
       results["shares:active"] = {
         token: "abcdefghijklmnopqrst_1",
-        expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+        expiresAt: Date.now() + 20 * DAY_MS,
         canStop: false,
       }
     const create = vi.fn(() => Promise.resolve())

@@ -8,7 +8,10 @@ import { recipeImageUrl } from "./lib/recipeImage"
 /** How long a shared link opens without an account; sharing the recipe again starts it anew. */
 export const SHARE_DAYS = 30
 const DAY_MS = 24 * 60 * 60 * 1000
-/** The app reuses the active link, so a recipe has more than one only after simultaneous shares. */
+/**
+ * The app reuses the active link, so a recipe has more than one only after simultaneous shares or
+ * when a new link replaced one in its last week.
+ */
 export const MAX_SHARES_PER_RECIPE = 10
 /** 16 random bytes in base64url. */
 const TOKEN = /^[A-Za-z0-9_-]{22}$/

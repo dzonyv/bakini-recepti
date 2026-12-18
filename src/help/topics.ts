@@ -160,7 +160,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     steps: [
       "„Podeli” na receptu šalje link preko Vibera, WhatsApp-a ili poruke. Na računaru kopira link.",
       "Link otvara recept i osobi bez naloga, ali samo taj recept i samo za čitanje. Članu porodice otvara recept u aplikaciji.",
-      "Link važi 30 dana; ako ponovo dodirnete „Podeli”, važi još 30. Ko ga dobije može da ga prosledi dalje.",
+      "Link važi 30 dana; kada ponovo podelite recept, poslati link važi još 30. Ko ga dobije može da ga prosledi dalje.",
       "„Prekini deljenje” na receptu isključuje link. Vide ga onaj ko je podelio recept, autor recepta i administrator.",
       "Ako je recept u međuvremenu obrisan ili je link pogrešno prekucan, otvara se bakina ceduljica, a „Otvori kuvar” vraća na recepte.",
       "Na računaru „Štampaj” daje jednu čistu stranu sa sastojcima i koracima.",

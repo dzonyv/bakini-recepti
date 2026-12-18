@@ -261,7 +261,7 @@ export function RecipeView({
     const recipeId = id as Id<"recipes">
     // The query does not run again when time passes, so a recipe left open can still hold a link
     // that has expired meanwhile; sending it would give the recipient a dead link.
-    const working = sharing.active && sharing.active.expiresAt > Date.now() + EXPIRY_MARGIN_MS ? sharing.active : null
+    const working = sharing.active && sharing.active.expiresAt > Date.now() + MIN_LEFT_MS ? sharing.active : null
     const token = working?.token ?? newShareToken()
     setSharingBusy(true)
     let saving = true
@@ -281,7 +281,8 @@ export function RecipeView({
     const saved = working ? undefined : save("create")
     const sent = await send(title, shareUrl({ recipeId, token }))
     if (sent && saving) setShareStatus("Link se čuva, ne zatvarajte recept…")
-    // A working link already opens, so it is only extended, and only once it was really sent.
+    // A working link already opens for at least MIN_LEFT_MS, so it is only extended, and only
+    // once it was really sent.
     const extend = !saved && sent && !sent.manual
     const failure = await (saved ?? (extend ? save("renew") : undefined))
     if (failure) {
@@ -679,8 +680,12 @@ export function RecipeView({
   )
 }
 
-/** A link this close to its end is replaced by a new one, as it could expire in the open share menu. */
-const EXPIRY_MARGIN_MS = 5 * 60 * 1000
+/**
+ * A link with less time left than this is replaced by a new one, saved at the tap. Extending waits
+ * until the share menu closes and is lost when the phone suspends the app; the recipient must not
+ * be left with a link that stops working in a day or two.
+ */
+const MIN_LEFT_MS = 7 * 24 * 60 * 60 * 1000
 
 /** "17. jan. 2027." */
 function shareEnd(expiresAt: number) {

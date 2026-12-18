@@ -208,8 +208,8 @@ describe("sharing a recipe", () => {
     const start = Date.now()
     const seenBy = (identity: typeof other) => t.withIdentity(identity).query(api.shares.active, { recipeId })
 
-    // Four minutes before the end the app makes a new link while the old one still works.
-    vi.setSystemTime(start + SHARE_DAYS * DAY_MS - 4 * 60 * 1000)
+    // In the last week the app makes a new link while the old one still works.
+    vi.setSystemTime(start + (SHARE_DAYS - 4) * DAY_MS)
     await share(TOKEN_2, sharer)
     const expiresAt = Date.now() + SHARE_DAYS * DAY_MS
 

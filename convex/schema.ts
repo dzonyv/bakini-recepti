@@ -140,7 +140,8 @@ export default defineSchema({
     .index("by_recipe", ["recipeId"]),
 
   // "Podeli": a secret link that opens one recipe without an account until it expires (ADR 0024).
-  // Normally one row per recipe; two members sharing at the same moment may leave two.
+  // Normally one row per recipe; two members sharing at the same moment, or a new link replacing
+  // one in its last week, leave two.
   recipeShares: defineTable({
     recipeId: v.id("recipes"),
     // 128 random bits made by the sharing browser; whoever has it may read this one recipe.
