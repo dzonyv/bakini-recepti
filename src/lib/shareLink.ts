@@ -35,11 +35,16 @@ export function parseShareLink(hash: string): ShareLink | undefined {
 
 const MEMBER_KEY = "bakini-recepti:member"
 
+// Also kept in memory: without storage, a shared link opened in this tab must still open in the
+// signed-in app and not replace it, with its running timers, by the shared page.
+let memberHere = false
+
 /**
  * Whether an approved member uses this device. Only then does a shared link wait for the sign-in
  * check and open in the app; everyone else sees the shared recipe at once, without Clerk.
  */
 export function isMemberDevice() {
+  if (memberHere) return true
   try {
     return localStorage.getItem(MEMBER_KEY) === "yes"
   } catch {
@@ -48,10 +53,11 @@ export function isMemberDevice() {
 }
 
 export function setMemberDevice(member: boolean) {
+  memberHere = member
   try {
     if (member) localStorage.setItem(MEMBER_KEY, "yes")
     else localStorage.removeItem(MEMBER_KEY)
   } catch {
-    // Storage can be unavailable (private mode); shared links then open without the app.
+    // Storage can be unavailable (private mode); after a reload shared links open without the app.
   }
 }

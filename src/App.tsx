@@ -74,7 +74,8 @@ export default function App({ convexUrl, clerkPublishableKey }: { convexUrl: str
   // recipes saved on this device instead. A Clerk that fails to load (weak signal) does the same.
   const [offline, setOffline] = useState(() => !navigator.onLine)
 
-  const [shared, setShared] = useSharedLink()
+  // Leaving the shared page starts the app anew, with the connection as it is at that moment.
+  const [shared, setShared] = useSharedLink(() => setOffline(!navigator.onLine))
 
   const [client] = useState(() => (offline && !shared ? undefined : new ConvexReactClient(convexUrl)))
 
@@ -126,12 +127,20 @@ export default function App({ convexUrl, clerkPublishableKey }: { convexUrl: str
  * The shared link to show without an account. On a member's device there is none at first: the
  * app opens the recipe, and `SignedOut` turns to the shared page only when the session ended.
  */
-function useSharedLink() {
+function useSharedLink(onLeave: () => void) {
   const [link, setLink] = useState(() => (isMemberDevice() ? undefined : parseShareLink(window.location.hash)))
+
+  const current = useRef({ link, onLeave })
+
+  current.current = { link, onLeave }
 
   useEffect(() => {
     // "Prijavite se" and another shared link only change the hash, without loading the page.
-    const onHash = () => setLink(isMemberDevice() ? undefined : parseShareLink(window.location.hash))
+    const onHash = () => {
+      const next = isMemberDevice() ? undefined : parseShareLink(window.location.hash)
+      if (current.current.link && !next) current.current.onLeave()
+      setLink(next)
+    }
     window.addEventListener("hashchange", onHash)
     return () => window.removeEventListener("hashchange", onHash)
   }, [])
@@ -146,6 +155,10 @@ function SignedOut({ onShared, children }: { onShared: (link: ShareLink) => void
 
   useEffect(() => {
     setMemberDevice(false)
+    // Signed out in another tab or the session ended: nothing of the account stays saved, also
+    // when a shared recipe is shown next. Only with a connection, where "signed out" is Clerk's
+    // real answer and not a failed request.
+    if (navigator.onLine) void clearOfflineData()
     if (link) onShared(link)
   }, [link, onShared])
 
@@ -161,12 +174,6 @@ function SignInScreen() {
   // Runs before Clerk renders: Clerk's hash routing must start from an empty hash, while the
   // screen the visitor asked for (e.g. #/omiljeni) is reopened after sign-in.
   useState(rememberRequestedScreen)
-
-  useEffect(() => {
-    // Signed out in another tab or the session ended: nothing of the account stays saved. Only
-    // with a connection, where "signed out" is Clerk's real answer and not a failed request.
-    if (navigator.onLine) void clearOfflineData()
-  }, [])
 
   // Clerk's form is the front card of the recipe box; its title is the screen's heading.
   return (

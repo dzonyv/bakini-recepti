@@ -57,7 +57,7 @@ export type Sharing = {
 
   create: (args: { recipeId: Id<"recipes">; token: string }) => Promise<unknown>
 
-  stop: (args: { recipeId: Id<"recipes"> }) => Promise<unknown>
+  stop: (args: { recipeId: Id<"recipes"> }) => Promise<{ stillShared: boolean }>
 }
 
 /**
@@ -287,8 +287,12 @@ export function RecipeView({
     setError("")
     setShareStatus("")
     try {
-      await sharing.stop({ recipeId: id as Id<"recipes"> })
-      setShareStatus("Deljenje je prekinuto. Link više ne otvara recept bez naloga.")
+      const { stillShared } = await sharing.stop({ recipeId: id as Id<"recipes"> })
+      setShareStatus(
+        stillShared
+          ? "Vaš link je isključen. Recept je i dalje podeljen linkom drugog člana."
+          : "Deljenje je prekinuto. Link više ne otvara recept bez naloga.",
+      )
     } catch (failure) {
       setError(convexErrorMessage(failure))
     } finally {

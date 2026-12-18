@@ -185,6 +185,22 @@ describe("sharing a recipe", () => {
     expect(await t.query(api.shares.open, { token: TOKEN_2 })).not.toBeNull()
   })
 
+  it("shows each of two sharers their own link, so both can stop it", async () => {
+    const { t, recipeId, share } = await setup()
+    await share(TOKEN, sharer)
+    await share(TOKEN_2, other)
+    const seenBy = (identity: typeof other) => t.withIdentity(identity).query(api.shares.active, { recipeId })
+
+    expect(await seenBy(sharer)).toMatchObject({ token: TOKEN, canStop: true })
+    expect(await seenBy(other)).toMatchObject({ token: TOKEN_2, canStop: true })
+
+    const stop = (identity: typeof other) => t.withIdentity(identity).mutation(api.shares.stop, { recipeId })
+    expect(await stop(other)).toEqual({ stillShared: true })
+    expect(await t.query(api.shares.open, { token: TOKEN_2 })).toBeNull()
+    expect(await seenBy(other)).toMatchObject({ token: TOKEN, canStop: false })
+    expect(await stop(sharer)).toEqual({ stillShared: false })
+  })
+
   it("refuses guessable tokens, another recipe's token, missing recipes and too many links", async () => {
     const { t, recipeId, otherRecipeId, shares, share } = await setup()
 

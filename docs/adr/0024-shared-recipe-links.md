@@ -29,7 +29,10 @@ svaka funkcija koja vraća porodične podatke tražila odobren nalog (`requireUs
 - Token je u delu adrese iza `#`, koji browser ne šalje serveru, pa ne ostaje u logovima hostinga.
 - Deljena stranica se prikazuje bez Clerk-a. Samo uređaj na kom je član bio prijavljen
   (`bakini-recepti:member` u `localStorage`) prvo proverava sesiju i otvara recept u aplikaciji; ako
-  je sesija istekla, prikazuje deljeni recept.
+  je sesija istekla, prikazuje deljeni recept i briše recepte sačuvane za rad bez interneta, kao i
+  ekran za prijavu (ADR 0020).
+- Ako dva člana podele recept u istom trenutku, postoje dva linka. Svako vidi i prekida svoj, a
+  autor i administrator prekidaju oba.
 
 ## Posledice
 

@@ -4,9 +4,10 @@ import userEvent from "@testing-library/user-event"
 import { getFunctionName } from "convex/server"
 import { ConvexError } from "convex/values"
 import type { ReactNode } from "react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest"
 
 import App, { RequestAccessScreen, SignedInApp } from "./App"
+import { setMemberDevice } from "./lib/shareLink"
 import { formatQuantity } from "./components/RecipeDetail"
 import RecipeForm, { type RecipeDetailData } from "./components/RecipeForm"
 import { greeting } from "./components/RecipeList"
@@ -1113,7 +1114,7 @@ describe("cooking helpers", () => {
     const share = vi.fn(() => Promise.resolve())
     Object.defineProperty(navigator, "share", { value: share, configurable: true })
     const create = vi.fn(() => Promise.resolve())
-    const stop = vi.fn(() => Promise.resolve())
+    const stop = vi.fn(() => Promise.resolve({ stillShared: false }))
     mutations["shares:create"] = create
     mutations["shares:stop"] = stop
     const token = "abcdefghijklmnopqrst_1"
@@ -1129,6 +1130,16 @@ describe("cooking helpers", () => {
     await user.click(screen.getByRole("button", { name: "Prekini deljenje" }))
     expect(stop).toHaveBeenCalledWith({ recipeId: "r1" })
     expect(await screen.findByText(/Deljenje je prekinuto/)).toBeInTheDocument()
+  })
+
+  it("says when another member's link still opens the recipe", async () => {
+    mutations["shares:stop"] = vi.fn(() => Promise.resolve({ stillShared: true }))
+    results["shares:active"] = { token: "abcdefghijklmnopqrst_1", expiresAt: Date.now() + 1000, canStop: true }
+    render(<SignedInApp />)
+
+    await userEvent.click(screen.getByRole("button", { name: "Prekini deljenje" }))
+
+    expect(await screen.findByText(/i dalje podeljen linkom drugog člana/)).toBeInTheDocument()
   })
 
   it("does not offer stopping to a member who may not", () => {
@@ -1174,7 +1185,7 @@ describe("a shared link", () => {
 
   beforeEach(() => {
     session.state = "signed-out"
-    localStorage.removeItem("bakini-recepti:member")
+    setMemberDevice(false)
     results["shares:open"] = recipe
     window.history.replaceState(null, "", `/#/deljeno/r1/${TOKEN}`)
   })
@@ -1247,6 +1258,53 @@ describe("a shared link", () => {
     expect(await screen.findByRole("heading", { name: "Bakina sarma" })).toBeInTheDocument()
     expect(screen.queryByText("prijava")).not.toBeInTheDocument()
     expect(localStorage.getItem("bakini-recepti:member")).toBeNull()
+    // The recipes saved by that member do not stay for whoever uses the device next.
+    expect(offlineStore.clearOfflineData).toHaveBeenCalled()
+  })
+
+  it("keeps the saved recipes when the session cannot be checked without the internet", async () => {
+    localStorage.setItem("bakini-recepti:member", "yes")
+    // The connection drops right after the app started.
+    vi.spyOn(navigator, "onLine", "get").mockReturnValue(false).mockReturnValueOnce(true)
+
+    render(app)
+
+    expect(await screen.findByRole("heading", { name: "Bakina sarma" })).toBeInTheDocument()
+    expect(offlineStore.clearOfflineData).not.toHaveBeenCalled()
+  })
+
+  it("opens the recipe in the signed-in app when a link is opened in its tab without storage", async () => {
+    const blocked = () => {
+      throw new DOMException("blocked", "SecurityError")
+    }
+    vi.stubGlobal("localStorage", { getItem: blocked, setItem: blocked, removeItem: blocked, clear: () => {} })
+    onTestFinished(() => void vi.unstubAllGlobals())
+    session.state = "signed-in"
+    results["users:me"] = { id: "u1", displayName: "Mira", status: "ACTIVE", role: "USER" }
+    results["recipes:get:r1"] = { ...summary, ...recipe, title: "Sarma u aplikaciji", category: null, version: 0 }
+    window.history.replaceState(null, "", "/#/nalog")
+    render(app)
+
+    act(() => {
+      window.history.replaceState(null, "", `/#/deljeno/r1/${TOKEN}`)
+      window.dispatchEvent(new HashChangeEvent("hashchange"))
+    })
+
+    expect(await screen.findByRole("heading", { name: "Sarma u aplikaciji" })).toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: /Prijavite se/ })).not.toBeInTheDocument()
+  })
+
+  it("leads to sign-in also when the page was opened before the connection came back", async () => {
+    const onLine = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false)
+    render(app)
+    onLine.mockReturnValue(true)
+
+    act(() => {
+      window.location.hash = "#/recept/r1"
+      window.dispatchEvent(new HashChangeEvent("hashchange"))
+    })
+
+    expect(await screen.findByText("prijava")).toBeInTheDocument()
   })
 
   it("remembers a member's device only while the account is approved", () => {

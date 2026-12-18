@@ -30,7 +30,10 @@ function mayStop(user: Doc<"users">, recipe: Doc<"recipes">, share: Doc<"recipeS
   return user.role === "ADMIN" || recipe.ownerId === user._id || share.createdBy === user._id
 }
 
-/** The recipe's working link, if it has one. */
+/**
+ * The recipe's working link, if it has one. With several, the one this member may stop comes
+ * first, so nobody is left without a way to stop a link they made.
+ */
 export const active = query({
   args: { recipeId: v.string() },
   handler: async (ctx, args) => {
@@ -38,10 +41,14 @@ export const active = query({
     const id = ctx.db.normalizeId("recipes", args.recipeId)
     const recipe = id && (await ctx.db.get(id))
     if (!recipe) return null
-    for (const share of await sharesOf(ctx, recipe._id))
-      if (await works(ctx, share))
-        return { token: share.token, expiresAt: share.expiresAt, canStop: mayStop(user, recipe, share) }
-    return null
+    let found: { token: string; expiresAt: number; canStop: boolean } | null = null
+    for (const share of await sharesOf(ctx, recipe._id)) {
+      if (!(await works(ctx, share))) continue
+      const canStop = mayStop(user, recipe, share)
+      if (!found || canStop) found = { token: share.token, expiresAt: share.expiresAt, canStop }
+      if (canStop) break
+    }
+    return found
   },
 })
 
@@ -81,7 +88,10 @@ export const create = mutation({
   },
 })
 
-/** Stops the recipe's links the caller may stop; they no longer open without an account. */
+/**
+ * Stops the recipe's links the caller may stop; they no longer open without an account. Says
+ * whether another member's link still works.
+ */
 export const stop = mutation({
   args: { recipeId: v.id("recipes") },
   handler: async (ctx, args) => {
@@ -93,6 +103,8 @@ export const stop = mutation({
     if (shares.length > 0 && own.length === 0)
       fail("FORBIDDEN", "Deljenje može da prekine onaj ko je podelio recept, autor recepta ili administrator.")
     for (const share of own) await ctx.db.delete(share._id)
+    for (const share of shares) if (!own.includes(share) && (await works(ctx, share))) return { stillShared: true }
+    return { stillShared: false }
   },
 })
 
