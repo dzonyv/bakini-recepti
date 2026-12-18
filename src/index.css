@@ -831,11 +831,13 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .menu-add { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 4px; padding: 0 12px; border: 1.5px dashed #d9ccbd; border-radius: 12px; background: transparent; color: #9a4527; font-weight: 700; }
 .menu-to-shopping { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; margin-top: 16px; }
 
-.picker { max-height: min(640px, calc(100vh / var(--text-zoom, 1) - 32px)); display: flex; flex-direction: column; }
+.picker { max-height: min(640px, calc(100vh / var(--text-zoom, 1) - 32px)); display: flex; flex-direction: column; overflow-y: auto; }
 .picker-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .picker-head h2 { margin: 0; }
 .picker label { margin-bottom: 10px; }
 .picker-results { list-style: none; margin: 0; padding: 0; overflow-y: auto; }
+/* Keep one thumbnail row reachable even when the search and pagination fill a short screen. */
+.picker-results:not(:empty) { min-height: 64px; }
 .picker .pagination { flex: none; margin-top: 12px; }
 .picker .day-picker-note { margin: 0 0 8px; font-weight: 700; }
 /* Scrolls inside the dialog on a short screen; the padding keeps the focus outline from being cut. */

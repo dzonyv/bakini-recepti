@@ -2112,22 +2112,20 @@ describe("help", () => {
     expect(screen.queryByRole("dialog", { name: "Šta je novo" })).not.toBeInTheDocument()
   })
 
-  it("opens what is new at the top, not scrolled to the focused button", async () => {
+  it("focuses the news heading before the actions and keeps Enter from dismissing the dialog", async () => {
     localStorage.setItem("whatsNewSeen", "older-release")
     localStorage.setItem("lastVisitAt", "1")
-    const focus = vi.spyOn(HTMLElement.prototype, "focus")
-    try {
-      render(<SignedInApp />)
-      const ok = within(await screen.findByRole("dialog", { name: "Šta je novo" })).getByRole("button", {
-        name: "U redu",
-      })
+    const user = userEvent.setup()
+    render(<SignedInApp />)
+    const news = await screen.findByRole("dialog", { name: "Šta je novo" })
 
-      expect(ok).toHaveFocus()
-      const calls = focus.mock.calls.filter((_, index) => focus.mock.contexts[index] === ok)
-      expect(calls).toEqual([[{ preventScroll: true }]])
-    } finally {
-      focus.mockRestore()
-    }
+    expect(within(news).getByRole("heading", { name: "Šta je novo" })).toHaveFocus()
+    await user.keyboard("{Enter}")
+    expect(news).toBeInTheDocument()
+    await user.tab()
+    expect(within(news).getByRole("button", { name: "Više u Pomoći" })).toHaveFocus()
+    await user.tab()
+    expect(within(news).getByRole("button", { name: "U redu" })).toHaveFocus()
   })
 
   it("opens the matching help topic from what is new", async () => {

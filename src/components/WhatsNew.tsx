@@ -51,15 +51,14 @@ export default function WhatsNew({
 
   onHelp: (topic: string) => void
 }) {
-  const ok = useRef<HTMLButtonElement>(null)
+  const title = useRef<HTMLHeadingElement>(null)
 
   const releases = history ? WHATS_NEW : [latest]
 
   const topic = latest.items.find((item) => item.topic)?.topic
 
   useEffect(() => {
-    // The button is below the news: scrolling to it would open a long list at its end.
-    ok.current?.focus({ preventScroll: true })
+    title.current?.focus()
     const close = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         markSeen()
@@ -73,7 +72,9 @@ export default function WhatsNew({
   return (
     <div className="dialog-backdrop">
       <div className="dialog whats-new" role="dialog" aria-modal="true" aria-labelledby="whats-new-title">
-        <h2 id="whats-new-title">Šta je novo</h2>
+        <h2 id="whats-new-title" ref={title} tabIndex={-1}>
+          Šta je novo
+        </h2>
         {releases.map((release) => (
           <section key={release.version}>
             <h3>Verzija {release.version}</h3>
@@ -103,7 +104,6 @@ export default function WhatsNew({
             </button>
           )}
           <button
-            ref={ok}
             type="button"
             className="primary"
             onClick={() => {
