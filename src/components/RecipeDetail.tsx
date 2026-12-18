@@ -55,7 +55,7 @@ export type Sharing = {
   /** Null without a working link, undefined until known. */
   active: { token: string; expiresAt: number; canStop: boolean } | null | undefined
 
-  create: (args: { recipeId: Id<"recipes">; token: string }) => Promise<unknown>
+  create: (args: { recipeId: Id<"recipes">; token: string; mode: "create" | "renew" }) => Promise<unknown>
 
   stop: (args: { recipeId: Id<"recipes"> }) => Promise<{ stillShared: boolean }>
 }
@@ -222,8 +222,8 @@ export function RecipeView({
     })
   }
 
-  // The token of a share not yet confirmed by the server, so a quick second tap sends the same link.
-  const newToken = useRef<string>(undefined)
+  const [sharingBusy, setSharingBusy] = useState(false)
+  const waitingForLink = !locked && sharing && sharing.active === undefined
 
   /**
    * Opens the phone's share menu, or copies the link. Says what happened to the link, or
@@ -233,7 +233,7 @@ export function RecipeView({
     if (typeof navigator.share === "function") {
       try {
         await navigator.share({ title, text: "Recept: " + title, url })
-        return "Link je podeljen."
+        return { message: "Link je podeljen." }
       } catch {
         // Closing the share menu is not an error.
         return undefined
@@ -241,9 +241,9 @@ export function RecipeView({
     }
     try {
       await navigator.clipboard.writeText(url)
-      return "Link do recepta je kopiran."
+      return { message: "Link do recepta je kopiran." }
     } catch {
-      return `Kopirajte ovaj link: ${url}`
+      return { message: `Kopirajte ovaj link: ${url}`, manual: true }
     }
   }
 
@@ -254,31 +254,40 @@ export function RecipeView({
       // The server cannot save a link now; the recipe's own address still works for members.
       const address = window.location.href.split("#")[0] + screenHash({ kind: "detail", id })
       const sent = await send(title, address)
-      if (sent) setShareStatus(`${sent} Bez interneta se šalje link koji otvaraju samo članovi sa nalogom.`)
+      if (sent) setShareStatus(`${sent.message} Bez interneta se šalje link koji otvaraju samo članovi sa nalogom.`)
       return
     }
-    const token = sharing.active?.token ?? newToken.current ?? newShareToken()
-    newToken.current = token
-    // Saved while the share menu opens: phones allow the menu only right after the tap, so it
-    // cannot wait for the server.
+    if (sharing.active === undefined || sharingBusy) return
+    const recipeId = id as Id<"recipes">
+    const token = sharing.active?.token ?? newShareToken()
+    setSharingBusy(true)
     let saving = true
-    const saved = sharing
-      .create({ recipeId: id as Id<"recipes">, token })
-      .then(
-        () => true,
-        (failure: unknown) => {
-          setError(`Link nije sačuvan i ne otvara se bez naloga. ${convexErrorMessage(failure)}`)
-          return false
-        },
-      )
-      .finally(() => {
-        saving = false
-        newToken.current = undefined
-      })
-    const sent = await send(title, shareUrl({ recipeId: id, token }))
+    const save = (mode: "create" | "renew") =>
+      sharing
+        .create({ recipeId, token, mode })
+        .then(
+          () => undefined,
+          (failure: unknown) => convexErrorMessage(failure),
+        )
+        .finally(() => {
+          saving = false
+        })
+    // A new link is saved at the tap: sharing often puts the app in the background, where saving
+    // could wait or never happen. The menu opens meanwhile, because phones allow it only right
+    // after the tap. Closing the menu leaves a saved link that nobody has and nobody can guess.
+    const saved = sharing.active ? undefined : save("create")
+    const sent = await send(title, shareUrl({ recipeId, token }))
     if (sent && saving) setShareStatus("Link se čuva, ne zatvarajte recept…")
-    if (!(await saved)) setShareStatus("")
-    else if (sent) setShareStatus(`${sent} Otvara se i bez naloga i važi 30 dana.`)
+    // A working link already opens, so it is only extended, and only once it was really sent.
+    const extend = !saved && sent && !sent.manual
+    const failure = await (saved ?? (extend ? save("renew") : undefined))
+    if (failure) {
+      setShareStatus("")
+      setError(`${saved ? "Link nije sačuvan i ne otvara se bez naloga." : "Link nije produžen."} ${failure}`)
+    } else if (sent) {
+      setShareStatus(saved || extend ? `${sent.message} Otvara se i bez naloga i važi 30 dana.` : sent.message)
+    }
+    setSharingBusy(false)
   }
 
   async function stopSharing() {
@@ -462,7 +471,11 @@ export function RecipeView({
                     <button type="button" disabled={locked} onClick={() => setPlanning(true)}>
                       <Icon name="calendar" size={22} />U jelovnik
                     </button>
-                    <button type="button" onClick={() => void share(recipe.title)}>
+                    <button
+                      type="button"
+                      disabled={waitingForLink || sharingBusy}
+                      onClick={() => void share(recipe.title)}
+                    >
                       <Icon name="share" size={22} />
                       Podeli
                     </button>

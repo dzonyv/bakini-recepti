@@ -46,7 +46,8 @@ async function setup() {
     return { recipeId: recipe._id, otherRecipeId: second._id, users }
   })
   const shares = () => t.run((ctx) => ctx.db.query("recipeShares").collect())
-  const share = (token = TOKEN, as = sharer) => t.withIdentity(as).mutation(api.shares.create, { recipeId, token })
+  const share = (token = TOKEN, as = sharer) =>
+    t.withIdentity(as).mutation(api.shares.create, { recipeId, token, mode: "create" })
   return { t, recipeId, otherRecipeId, users, shares, share }
 }
 
@@ -128,7 +129,7 @@ describe("opening a shared recipe", () => {
 
     vi.setSystemTime(start + (SHARE_DAYS - 1) * DAY_MS)
     expect(await t.query(api.shares.open, { token: TOKEN })).not.toBeNull()
-    await share(TOKEN, other)
+    await t.withIdentity(other).mutation(api.shares.create, { recipeId, token: TOKEN, mode: "renew" })
     vi.setSystemTime(start + (SHARE_DAYS + 1) * DAY_MS)
     expect(await t.query(api.shares.open, { token: TOKEN })).not.toBeNull()
     expect(await shares()).toHaveLength(1)
@@ -210,7 +211,10 @@ describe("sharing a recipe", () => {
 
     await share()
     const as = t.withIdentity(sharer)
-    expect(await code(as.mutation(api.shares.create, { recipeId: otherRecipeId, token: TOKEN }))).toBe("CONFLICT")
+    for (const mode of ["create", "renew"] as const)
+      expect(await code(as.mutation(api.shares.create, { recipeId: otherRecipeId, token: TOKEN, mode }))).toBe(
+        "CONFLICT",
+      )
 
     for (let index = 1; index < MAX_SHARES_PER_RECIPE; index++) await share(`abcdefghijklmnopqrstu${index}`)
     expect(await code(share(TOKEN_2))).toBe("CONFLICT")
@@ -238,7 +242,8 @@ describe("sharing a recipe", () => {
     ] as const
     for (const [caller, expected] of callers) {
       expect(await code(caller.query(api.shares.active, { recipeId }))).toBe(expected)
-      expect(await code(caller.mutation(api.shares.create, { recipeId, token: TOKEN_2 }))).toBe(expected)
+      for (const mode of ["create", "renew"] as const)
+        expect(await code(caller.mutation(api.shares.create, { recipeId, token: TOKEN_2, mode }))).toBe(expected)
       expect(await code(caller.mutation(api.shares.stop, { recipeId }))).toBe(expected)
     }
     expect((await shares()).map((row) => row.token)).toEqual([TOKEN])
@@ -246,6 +251,20 @@ describe("sharing a recipe", () => {
 })
 
 describe("stopping a share", () => {
+  it.each(["revoked", "expired", "disabled"])("rejects delayed renewal of a %s link", async (reason) => {
+    const { t, recipeId, share, users, shares } = await setup()
+    await share()
+    const renewal = { recipeId, token: TOKEN, mode: "renew" } as const
+    if (reason === "revoked") await t.withIdentity(admin).mutation(api.shares.stop, { recipeId })
+    if (reason === "expired") vi.setSystemTime(Date.now() + SHARE_DAYS * DAY_MS)
+    if (reason === "disabled") await t.run((ctx) => ctx.db.patch(users.sharer, { status: "DISABLED" }))
+    const before = await shares()
+
+    expect(await code(t.withIdentity(other).mutation(api.shares.create, renewal))).toBe("CONFLICT")
+    expect(await shares()).toEqual(before)
+    expect(await t.query(api.shares.open, { token: TOKEN })).toBeNull()
+  })
+
   it("is for the member who shared it, the author and administrators", async () => {
     for (const identity of [sharer, author, admin]) {
       const { t, recipeId, share } = await setup()
@@ -261,7 +280,7 @@ describe("stopping a share", () => {
   it("is refused to other members, also after they renewed the link", async () => {
     const { t, recipeId, share } = await setup()
     await share()
-    await share(TOKEN, other)
+    await t.withIdentity(other).mutation(api.shares.create, { recipeId, token: TOKEN, mode: "renew" })
 
     expect(await code(t.withIdentity(other).mutation(api.shares.stop, { recipeId }))).toBe("FORBIDDEN")
     expect(await t.query(api.shares.open, { token: TOKEN })).not.toBeNull()

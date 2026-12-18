@@ -884,6 +884,7 @@ describe("new version", () => {
 
 describe("cooking helpers", () => {
   beforeEach(() => {
+    results["shares:active"] = null
     results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }
     results["recipes:get:r1"] = {
       ...summary,
@@ -1030,7 +1031,6 @@ describe("cooking helpers", () => {
     Object.defineProperty(navigator, "share", { value: share, configurable: true })
     const create = vi.fn((_args: { token: string }) => Promise.resolve())
     mutations["shares:create"] = create
-    results["shares:active"] = null
     render(<SignedInApp />)
 
     await userEvent.click(screen.getByRole("button", { name: "Podeli" }))
@@ -1041,7 +1041,7 @@ describe("cooking helpers", () => {
       url: expect.stringMatching(LINK),
     })
     const token = LINK.exec(share.mock.calls[0][0].url)![1]
-    expect(create).toHaveBeenCalledWith({ recipeId: "r1", token })
+    expect(create).toHaveBeenCalledWith({ recipeId: "r1", token, mode: "create" })
     expect(await screen.findByText("Link je podeljen. Otvara se i bez naloga i važi 30 dana.")).toBeInTheDocument()
   })
 
@@ -1083,7 +1083,64 @@ describe("cooking helpers", () => {
     expect(await screen.findByText(/Kopirajte ovaj link: http.*#\/deljeno\/r1\//)).toBeInTheDocument()
   })
 
-  it("says nothing when the share menu is closed", async () => {
+  it("waits for the active link before sharing and then copies that same link", async () => {
+    const writeText = vi.fn(() => Promise.resolve())
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true })
+    const create = vi.fn(() => Promise.resolve())
+    mutations["shares:create"] = create
+    results["shares:active"] = undefined
+    const { rerender } = render(<SignedInApp />)
+    const button = screen.getByRole("button", { name: "Podeli" })
+    expect(button).toBeDisabled()
+    await userEvent.click(button)
+    expect(writeText).not.toHaveBeenCalled()
+    expect(create).not.toHaveBeenCalled()
+
+    const token = "abcdefghijklmnopqrst_1"
+    results["shares:active"] = { token, expiresAt: Date.now() + 60000, canStop: false }
+    rerender(<SignedInApp />)
+    await userEvent.click(screen.getByRole("button", { name: "Podeli" }))
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining(token))
+    expect(create).toHaveBeenCalledExactlyOnceWith({ recipeId: "r1", token, mode: "renew" })
+  })
+
+  it("saves a new link at the tap, before the share menu closes", async () => {
+    const order: string[] = []
+    const share = vi.fn(() => {
+      order.push("menu")
+      return new Promise<void>(() => {})
+    })
+    Object.defineProperty(navigator, "share", { value: share, configurable: true })
+    mutations["shares:create"] = vi.fn(() => {
+      order.push("save")
+      return Promise.resolve()
+    })
+    render(<SignedInApp />)
+
+    await userEvent.click(screen.getByRole("button", { name: "Podeli" }))
+
+    expect(order).toEqual(["save", "menu"])
+  })
+
+  it("says when a working link could not be extended", async () => {
+    results["shares:active"] = { token: "abcdefghijklmnopqrst_1", expiresAt: Date.now() + 60000, canStop: false }
+    Object.defineProperty(navigator, "share", { value: () => Promise.resolve(), configurable: true })
+    mutations["shares:create"] = vi.fn(() =>
+      Promise.reject(new ConvexError({ code: "CONFLICT", message: "Link više ne važi. Podelite recept ponovo." })),
+    )
+    render(<SignedInApp />)
+
+    await userEvent.click(screen.getByRole("button", { name: "Podeli" }))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Link nije produžen. Link više ne važi.")
+    expect(screen.getByRole("button", { name: "Podeli" })).toBeEnabled()
+  })
+
+  it.each([false, true])("says nothing when the share menu is closed (existing link: %s)", async (existing) => {
+    if (existing)
+      results["shares:active"] = { token: "abcdefghijklmnopqrst_1", expiresAt: Date.now() + 60000, canStop: false }
+    const create = vi.fn(() => Promise.resolve())
+    mutations["shares:create"] = create
     const share = vi.fn(() => Promise.reject(new DOMException("closed", "AbortError")))
     Object.defineProperty(navigator, "share", { value: share, configurable: true })
     render(<SignedInApp />)
@@ -1091,8 +1148,11 @@ describe("cooking helpers", () => {
     await userEvent.click(screen.getByRole("button", { name: "Podeli" }))
 
     expect(share).toHaveBeenCalled()
+    // A working link is not extended; a new one was already saved at the tap.
+    expect(create).toHaveBeenCalledTimes(existing ? 0 : 1)
     expect(screen.queryByText(/važi 30 dana/)).not.toBeInTheDocument()
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Podeli" })).toBeEnabled()
   })
 
   it("warns that the link does not work when the server refuses it", async () => {
@@ -1125,7 +1185,7 @@ describe("cooking helpers", () => {
     expect(screen.getByText(/otvara i bez naloga, do 17\. jan\. 2027\./)).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Podeli" }))
     expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: expect.stringContaining(token) }))
-    expect(create).toHaveBeenCalledWith({ recipeId: "r1", token })
+    expect(create).toHaveBeenCalledWith({ recipeId: "r1", token, mode: "renew" })
 
     await user.click(screen.getByRole("button", { name: "Prekini deljenje" }))
     expect(stop).toHaveBeenCalledWith({ recipeId: "r1" })
@@ -1152,6 +1212,7 @@ describe("cooking helpers", () => {
   })
 
   it("sends the members' address without the internet, because no link can be saved", async () => {
+    results["shares:active"] = undefined
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false)
     const share = vi.fn(() => Promise.resolve())
     Object.defineProperty(navigator, "share", { value: share, configurable: true })

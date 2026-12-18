@@ -14,9 +14,12 @@ svaka funkcija koja vraća porodične podatke tražila odobren nalog (`requireUs
 - Jedan dodir na „Podeli” šalje jedan link za sve: `#/deljeno/<id recepta>/<token>`. Pošiljalac ne
   bira da li primalac ima nalog. Token je 128 nasumičnih bitova; ID u linku sam po sebi ne daje
   pristup ničemu i služi da član otvori recept u aplikaciji i kada token više ne važi.
-- Token pravi browser pošiljaoca, a `shares.create` ga čuva dok se otvara meni za deljenje. Telefoni
-  dozvoljavaju taj meni samo odmah posle dodira, pa ne može da čeka odgovor servera. Server prima
-  samo token propisanog oblika. Ako čuvanje ne uspe, pošiljalac vidi da link ne radi.
+- Dok se proverava postoji li aktivan link, dugme „Podeli” čeka. Pregledač pravi token samo ako
+  linka nema. Novi link `shares.create` čuva odmah na dodir, dok se meni otvara: telefoni
+  dozvoljavaju meni samo tada, a posle deljenja aplikacija često ode u pozadinu, gde čuvanje može da
+  izostane. Ko zatvori meni bez deljenja, ostavlja sačuvan link koji niko nema i koji ne može da se
+  pogodi. Postojeći link se produžava tek posle deljenja ili kopiranja, i samo ako još važi, pa
+  zakasnelo produženje ne vraća prekinut link.
 - Svaki aktivan član može da podeli svaki recept, jer ga ionako može pročitati i odštampati. Link
   važi 30 dana. Ponovno deljenje šalje isti link i produžava ga. Prekidaju ga onaj ko ga je
   napravio, autor recepta i administrator. Link prestaje i kada se recept obriše ili kada nalog

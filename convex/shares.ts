@@ -58,7 +58,7 @@ export const active = query({
  * active member may share every recipe, as everyone may already read and print it.
  */
 export const create = mutation({
-  args: { recipeId: v.id("recipes"), token: v.string() },
+  args: { recipeId: v.id("recipes"), token: v.string(), mode: v.union(v.literal("create"), v.literal("renew")) },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx)
     if (!TOKEN.test(args.token)) fail("VALIDATION_FAILED", "Link za deljenje nije ispravan. Pokušajte ponovo.")
@@ -70,12 +70,14 @@ export const create = mutation({
       .query("recipeShares")
       .withIndex("by_token", (q) => q.eq("token", args.token))
       .unique()
-    if (same) {
-      if (same.recipeId !== recipe._id) fail("CONFLICT", "Link za deljenje je zauzet. Pokušajte ponovo.")
-      // Renewing a working link leaves it to the member who made it.
-      await ctx.db.patch(same._id, (await works(ctx, same)) ? { expiresAt } : { expiresAt, createdBy: user._id })
+    // A queued renewal can arrive after stop deleted the link. Never insert on renewal.
+    if (args.mode === "renew") {
+      if (!same || same.recipeId !== recipe._id || !(await works(ctx, same)))
+        fail("CONFLICT", "Link više ne važi. Podelite recept ponovo.")
+      await ctx.db.patch(same._id, { expiresAt })
       return
     }
+    if (same) fail("CONFLICT", "Link za deljenje je zauzet. Pokušajte ponovo.")
 
     let working = 0
     for (const share of await sharesOf(ctx, recipe._id)) {
