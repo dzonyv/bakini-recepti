@@ -7,6 +7,8 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-18
+
 ### Added
 
 - „Podeli” šalje link koji se otvara i bez naloga: ko ga dobije vidi samo taj recept, može da menja broj porcija, kuva korak po korak i štampa. Članu porodice isti link otvara recept u aplikaciji. Link važi 30 dana, a ponovno deljenje ga produžava ili, u poslednjoj nedelji, šalje nov. „Prekini deljenje” na receptu ga isključuje; mogu ga isključiti onaj ko ga je napravio, autor recepta i administrator. Prekinut ili istekao link ne može ponovo da proradi ako zakasni zahtev za produženje, a dok se prekid ili postojeći link proverava, „Podeli” čeka. Ranije poslati linkovi i dalje rade samo za članove.
