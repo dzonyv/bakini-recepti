@@ -151,9 +151,11 @@
 # Convex writes generated bindings with LF; keep them identical on Windows checkouts.
 convex/_generated/** text eol=lf
 
-# Small demo photos are served as-is by the static host; keeping them out of LFS means the
-# deploy does not depend on LFS support.
+# Small demo photos and the app icons are served as-is by the static host; keeping them out of LFS
+# means the deploy does not depend on LFS support (with LFS pointers instead of icons, browsers
+# refuse to install the app). scripts/public-files.test.mjs checks this.
 public/demo-images/*.jpg !filter !diff !merge -text
+public/icons/*.png !filter !diff !merge -text
 
 # ---------------------------------------------------------------------------
 # Formatted source
