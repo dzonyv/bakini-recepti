@@ -304,6 +304,8 @@ section.panel + section.panel { margin-top: 24px; }
 
 /* ── Redesign: larger text, stronger contrast, phone-first navigation ── */
 .app-shell { font-size: 17px; color: #2b2622; }
+/* The zoom enlarges vh too, so a height limit in vh is divided by --text-zoom; otherwise a window
+   would be taller than the screen, with its top or bottom out of reach. */
 html[data-text-size="large"] body { --text-zoom: 1.12; zoom: var(--text-zoom); }
 html[data-text-size="largest"] body { --text-zoom: 1.25; zoom: var(--text-zoom); }
 .mobile-only { display: none !important; }
@@ -333,7 +335,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .chip[aria-pressed=true] { background: #fff0e9; border-color: #b4532f; color: #7a3419; box-shadow: inset 0 0 0 1px #b4532f; font-weight: 800; }
 .chip-filters { border-color: #3f6e67; color: #2f5952; font-weight: 800; }
 .sheet-backdrop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(43, 38, 34, .55); }
-.sheet { width: 100%; max-width: 520px; max-height: calc(100vh - 32px); overflow: auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px; padding: 16px 22px 24px; background: #fdf8f3; border-radius: 24px; box-shadow: 0 -10px 30px rgba(0, 0, 0, .25); }
+.sheet { width: 100%; max-width: 520px; max-height: calc(100vh / var(--text-zoom, 1) - 32px); overflow: auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px; padding: 16px 22px 24px; background: #fdf8f3; border-radius: 24px; box-shadow: 0 -10px 30px rgba(0, 0, 0, .25); }
 .sheet-handle { display: none; align-self: center; width: 48px; height: 5px; border-radius: 3px; background: #d5c7b7; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; }
 .sheet-head h2 { margin: 0; font-size: 26px; }
@@ -399,7 +401,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
   .nav-add-icon { display: grid; place-items: center; width: 58px; height: 58px; margin-top: -30px; border-radius: 50%; background: #b4532f; color: #fff; border: 4px solid #fff; box-shadow: 0 6px 16px rgba(180, 83, 47, .4); }
   .nav-add-icon svg { width: 28px; height: 28px; }
   .sheet-backdrop { align-items: flex-end; padding: 0; }
-  .sheet { max-width: none; max-height: 92vh; border-radius: 28px 28px 0 0; padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+  .sheet { max-width: none; max-height: calc(92vh / var(--text-zoom, 1)); border-radius: 28px 28px 0 0; padding-bottom: max(24px, env(safe-area-inset-bottom)); }
   .sheet-handle { display: block; }
 }
 
@@ -829,7 +831,7 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .menu-add { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 4px; padding: 0 12px; border: 1.5px dashed #d9ccbd; border-radius: 12px; background: transparent; color: #9a4527; font-weight: 700; }
 .menu-to-shopping { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; margin-top: 16px; }
 
-.picker { max-height: min(640px, calc(100vh - 32px)); display: flex; flex-direction: column; }
+.picker { max-height: min(640px, calc(100vh / var(--text-zoom, 1) - 32px)); display: flex; flex-direction: column; }
 .picker-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .picker-head h2 { margin: 0; }
 .picker label { margin-bottom: 10px; }
@@ -925,7 +927,6 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 @media print { .app-footer { display: none; } }
 
 /* "Šta je novo" by release; the footer's version opens all of them. */
-/* The text size zooms vh too: without dividing, the top would be above the screen, out of reach. */
 .whats-new { max-height: min(calc(88vh / var(--text-zoom, 1)), 720px); overflow-y: auto; }
 /* Chromium does not clip a scrollbar to rounded corners: keep the track clear of them. */
 .whats-new::-webkit-scrollbar-track, .sheet::-webkit-scrollbar-track { margin-block: 28px; }
