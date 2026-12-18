@@ -638,7 +638,7 @@ const NOTE_BATCH = 500
 /** Deletes up to LINK_BATCH rows that point at the recipe; true when none are left. */
 async function deleteLinks(ctx: MutationCtx, recipeId: Id<"recipes">) {
   let left = LINK_BATCH
-  for (const table of ["favorites", "mealPlan", "cooked", "recipeNotes"] as const) {
+  for (const table of ["recipeShares", "favorites", "mealPlan", "cooked", "recipeNotes"] as const) {
     const batch = table === "recipeNotes" ? Math.min(left, NOTE_BATCH) : left
     const rows = await ctx.db
       .query(table)
@@ -653,8 +653,8 @@ async function deleteLinks(ctx: MutationCtx, recipeId: Id<"recipes">) {
 }
 
 /**
- * Deletes a recipe with everything that points at it: every member's favorites, weekly menus,
- * cooking history and notes, and its uploaded photo. The recipe and photo go at once, so
+ * Deletes a recipe with everything that points at it: shared links, every member's favorites,
+ * weekly menus, cooking history and notes, and its uploaded photo. The recipe and photo go at once, so
  * nothing new can point at it; rows beyond one batch are deleted by `deleteRecipeLinks` right
  * after. Callers check who may delete it.
  */

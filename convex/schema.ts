@@ -139,6 +139,20 @@ export default defineSchema({
     .index("by_user_recipe", ["userId", "recipeId"])
     .index("by_recipe", ["recipeId"]),
 
+  // "Podeli": a secret link that opens one recipe without an account until it expires (ADR 0024).
+  // Normally one row per recipe; two members sharing at the same moment, or a new link replacing
+  // one in its last week, leave two.
+  recipeShares: defineTable({
+    recipeId: v.id("recipes"),
+    // 128 random bits made by the sharing browser; whoever has it may read this one recipe.
+    token: v.string(),
+    createdBy: v.id("users"),
+    expiresAt: v.number(),
+  })
+    .index("by_token", ["token"])
+    .index("by_recipe", ["recipeId"])
+    .index("by_expires_at", ["expiresAt"]),
+
   // One row per member and favorite recipe; favorites are private to each member.
   favorites: defineTable({
     userId: v.id("users"),

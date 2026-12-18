@@ -1,5 +1,6 @@
 import { clearOfflineData } from "./offlineStore"
 import { forgetScreens } from "./screenMemory"
+import { setMemberDevice } from "./shareLink"
 
 /**
  * Signs out after deleting the recipes and photos saved for reading without the internet, and
@@ -9,5 +10,6 @@ import { forgetScreens } from "./screenMemory"
 export default async function signOut(clerk: { signOut: () => Promise<unknown> }) {
   await clearOfflineData()
   forgetScreens()
+  setMemberDevice(false)
   await clerk.signOut()
 }

@@ -1,5 +1,13 @@
 import { ClerkFailed, ClerkProvider, SignIn, useAuth, useClerk, Waitlist } from "@clerk/react"
-import { Authenticated, AuthLoading, ConvexReactClient, Unauthenticated, useMutation, useQuery } from "convex/react"
+import {
+  Authenticated,
+  AuthLoading,
+  ConvexProvider,
+  ConvexReactClient,
+  Unauthenticated,
+  useMutation,
+  useQuery,
+} from "convex/react"
 import { ConvexProviderWithClerk } from "convex/react-clerk"
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 
@@ -17,6 +25,7 @@ import TimerProvider from "./components/Timers"
 import RecipeDetail from "./components/RecipeDetail"
 import type { RecipeDetailData } from "./components/RecipeForm"
 import RecipeList from "./components/RecipeList"
+import SharedRecipe from "./components/SharedRecipe"
 import UpdateBanner from "./components/UpdateBanner"
 import WhatsNew, { whatsNewPending } from "./components/WhatsNew"
 import { convexErrorMessage } from "./lib/errors"
@@ -27,6 +36,7 @@ import { claimOfflineData, clearOfflineData } from "./lib/offlineStore"
 import { rememberRequestedScreen, screenHash, useScreen, type Screen } from "./lib/route"
 import { readSimpleMode, saveSimpleMode } from "./lib/simpleMode"
 import { recipeSource, rememberScreensFor } from "./lib/screenMemory"
+import { isMemberDevice, parseShareLink, setMemberDevice, type ShareLink } from "./lib/shareLink"
 import signOut from "./lib/signOut"
 import useNewVersion from "./lib/useNewVersion"
 import useOnline from "./lib/useOnline"
@@ -64,7 +74,17 @@ export default function App({ convexUrl, clerkPublishableKey }: { convexUrl: str
   // recipes saved on this device instead. A Clerk that fails to load (weak signal) does the same.
   const [offline, setOffline] = useState(() => !navigator.onLine)
 
-  const [client] = useState(() => (offline ? undefined : new ConvexReactClient(convexUrl)))
+  // Leaving the shared page starts the app anew, with the connection as it is at that moment.
+  const [shared, setShared] = useSharedLink(() => setOffline(!navigator.onLine))
+
+  const [client] = useState(() => (offline && !shared ? undefined : new ConvexReactClient(convexUrl)))
+
+  if (shared && client)
+    return (
+      <ConvexProvider client={client}>
+        <SharedRecipe link={shared} />
+      </ConvexProvider>
+    )
 
   if (offline || !client) return <OfflineApp />
 
@@ -83,15 +103,17 @@ export default function App({ convexUrl, clerkPublishableKey }: { convexUrl: str
           <AppSkeleton />
         </AuthLoading>
         <Unauthenticated>
-          {wantsAccess() ? (
-            <Shell welcome="Novi ste? Pošaljite zahtev, a pristup vam odobrava osoba koja vodi porodične recepte.">
-              <RequestAccessScreen />
-            </Shell>
-          ) : (
-            <Shell welcome="Prijavite se da biste videli recepte i dodavali nove.">
-              <SignInScreen />
-            </Shell>
-          )}
+          <SignedOut onShared={setShared}>
+            {wantsAccess() ? (
+              <Shell welcome="Novi ste? Pošaljite zahtev, a pristup vam odobrava osoba koja vodi porodične recepte.">
+                <RequestAccessScreen />
+              </Shell>
+            ) : (
+              <Shell welcome="Prijavite se da biste videli recepte i dodavali nove.">
+                <SignInScreen />
+              </Shell>
+            )}
+          </SignedOut>
         </Unauthenticated>
         <Authenticated>
           <SignedInApp />
@@ -99,6 +121,48 @@ export default function App({ convexUrl, clerkPublishableKey }: { convexUrl: str
       </ConvexProviderWithClerk>
     </ClerkProvider>
   )
+}
+
+/**
+ * The shared link to show without an account. On a member's device there is none at first: the
+ * app opens the recipe, and `SignedOut` turns to the shared page only when the session ended.
+ */
+function useSharedLink(onLeave: () => void) {
+  const [link, setLink] = useState(() => (isMemberDevice() ? undefined : parseShareLink(window.location.hash)))
+
+  const current = useRef({ link, onLeave })
+
+  current.current = { link, onLeave }
+
+  useEffect(() => {
+    // "Prijavite se" and another shared link only change the hash, without loading the page.
+    const onHash = () => {
+      const next = isMemberDevice() ? undefined : parseShareLink(window.location.hash)
+      if (current.current.link && !next) current.current.onLeave()
+      setLink(next)
+    }
+    window.addEventListener("hashchange", onHash)
+    return () => window.removeEventListener("hashchange", onHash)
+  }, [])
+
+  return [link, setLink] as const
+}
+
+/** The sign-in screens, unless a shared link was opened: that recipe needs no account. */
+function SignedOut({ onShared, children }: { onShared: (link: ShareLink) => void; children: ReactNode }) {
+  // Read before the sign-in form renders, because the form clears the hash.
+  const [link] = useState(() => parseShareLink(window.location.hash))
+
+  useEffect(() => {
+    setMemberDevice(false)
+    // Signed out in another tab or the session ended: nothing of the account stays saved, also
+    // when a shared recipe is shown next. Only with a connection, where "signed out" is Clerk's
+    // real answer and not a failed request.
+    if (navigator.onLine) void clearOfflineData()
+    if (link) onShared(link)
+  }, [link, onShared])
+
+  return link ? <AppSkeleton /> : children
 }
 
 function OnMount({ run }: { run: () => void }) {
@@ -110,12 +174,6 @@ function SignInScreen() {
   // Runs before Clerk renders: Clerk's hash routing must start from an empty hash, while the
   // screen the visitor asked for (e.g. #/omiljeni) is reopened after sign-in.
   useState(rememberRequestedScreen)
-
-  useEffect(() => {
-    // Signed out in another tab or the session ended: nothing of the account stays saved. Only
-    // with a connection, where "signed out" is Clerk's real answer and not a failed request.
-    if (navigator.onLine) void clearOfflineData()
-  }, [])
 
   // Clerk's form is the front card of the recipe box; its title is the screen's heading.
   return (
@@ -348,6 +406,7 @@ function FamilyApp() {
 
   useEffect(() => {
     if (!accountId) return
+    setMemberDevice(active)
     // Recipes opened from now on are saved for this account only; an account without access
     // keeps nothing on the device.
     if (active) void claimOfflineData(accountId)

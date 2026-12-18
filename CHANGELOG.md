@@ -9,12 +9,16 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ### Added
 
+- „Podeli” šalje link koji se otvara i bez naloga: ko ga dobije vidi samo taj recept, može da menja broj porcija, kuva korak po korak i štampa. Članu porodice isti link otvara recept u aplikaciji. Link važi 30 dana, a ponovno deljenje ga produžava ili, u poslednjoj nedelji, šalje nov. „Prekini deljenje” na receptu ga isključuje; mogu ga isključiti onaj ko ga je napravio, autor recepta i administrator. Ranije poslati linkovi i dalje rade samo za članove.
 - Uz recept može da se upiše od koga je, na primer „Baka Mila” ili „Tetka Vesna, Valjevo”. Polje „Od koga je recept” nije obavezno i postoji u običnoj i u jednostavnoj formi. Ime se vidi ispod naziva recepta kao „Od: Baka Mila”, na kartici u listi, u jednostavnom prikazu, u štampanom porodičnom kuvaru i u receptima sačuvanim za rad bez interneta. Pretraga po imenu, na primer „baka”, nalazi i ove recepte. AI predlog ovo polje ne popunjava.
 - Administrator može da ukloni tuđi recept: na stranici recepta je dugme „Ukloni recept (administrator)”, uz potvrdu. Uklanjaju se i omiljeni, jelovnici, beleške, dnevnik kuvanja i fotografija tog recepta.
 - Jelovnik pamti broj porcija za svaki dan. „U jelovnik” na receptu dodaje jelo za broj porcija koji je prikazan (u izboru dana piše za koliko), a u jelovniku ga dugmad − i + menjaju. „Sve na spisak za kupovinu” preračunava sastojke za te porcije: recept sa 400 g brašna za 4 osobe, zakazan za 6, stavlja na spisak 600 g. Jela zakazana ranije ostaju na broju porcija iz recepta.
 
 ### Fixed
 
+- Dok se čeka potvrda prekida deljenja, dugme „Podeli” je onemogućeno da se link koji se ukida ne bi ponovo poslao.
+- Ako telefon odbije deljenje recepta, aplikacija kopira link ili ga prikazuje za ručno kopiranje. Ako sami zatvorite meni, link se ne kopira.
+- „Podeli” čeka proveru postojećeg linka, pa za isti recept ne nastaje drugi. Zakasnelo produženje ne može da vrati ukinut ili istekao link.
 - Aplikacija može da se instalira na telefon i računar, a ikonica lista se prikazuje. Na sajtu su umesto ikonica bili neispravni fajlovi, pa je Chrome odbijao instalaciju. Ko je ranije dodao prečicu na početni ekran, treba da je obriše i doda ponovo.
 - Dugme „Nazad” u receptu vraća prvobitnu pretragu, kategoriju, filtere, učitane stranice i mesto na listi, čak i kada se na recept vratite iz druge pretrage preko istorije pregledača. Isto važi za izabranu nedelju u jelovniku i za liste u jednostavnom prikazu. Novi odlazak na „Recepti” počinje od početka, a odjava ili prijava drugog naloga briše zapamćeno.
 - Upozorenje pre brisanja sopstvenog recepta sada kaže sve što nestaje: omiljeni, jelovnici, beleške i istorija kuvanja svih članova za taj recept, kao i fotografija. Administratorsko upozorenje pominje i istoriju kuvanja.
