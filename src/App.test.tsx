@@ -1211,6 +1211,8 @@ describe("cooking helpers", () => {
     mutations["shares:create"] = create
     mutations["shares:stop"] = stop
     const token = "abcdefghijklmnopqrst_1"
+    // A fixed clock: the link must still work on the day this test runs.
+    vi.spyOn(Date, "now").mockReturnValue(new Date(2026, 11, 18, 12).getTime())
     results["shares:active"] = { token, expiresAt: new Date(2027, 0, 17, 12).getTime(), canStop: true }
     const user = userEvent.setup()
     render(<SignedInApp />)

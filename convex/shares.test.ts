@@ -202,6 +202,29 @@ describe("sharing a recipe", () => {
     expect(await stop(sharer)).toEqual({ stillShared: false })
   })
 
+  it("offers the newer link once one about to expire was replaced", async () => {
+    const { t, recipeId, shares, share } = await setup()
+    await share(TOKEN, sharer)
+    const start = Date.now()
+    const seenBy = (identity: typeof other) => t.withIdentity(identity).query(api.shares.active, { recipeId })
+
+    // Four minutes before the end the app makes a new link while the old one still works.
+    vi.setSystemTime(start + SHARE_DAYS * DAY_MS - 4 * 60 * 1000)
+    await share(TOKEN_2, sharer)
+    const expiresAt = Date.now() + SHARE_DAYS * DAY_MS
+
+    // The next share gets the new link to extend, so no third one is made.
+    expect(await seenBy(sharer)).toEqual({ token: TOKEN_2, expiresAt, canStop: true })
+    expect(await seenBy(other)).toEqual({ token: TOKEN_2, expiresAt, canStop: false })
+    await t.withIdentity(sharer).mutation(api.shares.create, { recipeId, token: TOKEN_2, mode: "renew" })
+    expect(await shares()).toHaveLength(2)
+
+    // One's own link still comes before another member's that lasts longer.
+    vi.setSystemTime(Date.now() + DAY_MS)
+    await share("abcdefghijklmnopqrst_3", other)
+    expect(await seenBy(sharer)).toMatchObject({ token: TOKEN_2, canStop: true })
+  })
+
   it("refuses guessable tokens, another recipe's token, missing recipes and too many links", async () => {
     const { t, recipeId, otherRecipeId, shares, share } = await setup()
 

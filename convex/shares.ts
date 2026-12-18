@@ -32,7 +32,8 @@ function mayStop(user: Doc<"users">, recipe: Doc<"recipes">, share: Doc<"recipeS
 
 /**
  * The recipe's working link, if it has one. With several, the one this member may stop comes
- * first, so nobody is left without a way to stop a link they made.
+ * first, so nobody is left without a way to stop a link they made. Among equals the one that
+ * lasts longest wins: the app replaces a link about to expire, and must get the new one next time.
  */
 export const active = query({
   args: { recipeId: v.string() },
@@ -45,8 +46,8 @@ export const active = query({
     for (const share of await sharesOf(ctx, recipe._id)) {
       if (!(await works(ctx, share))) continue
       const canStop = mayStop(user, recipe, share)
-      if (!found || canStop) found = { token: share.token, expiresAt: share.expiresAt, canStop }
-      if (canStop) break
+      if (!found || (canStop === found.canStop ? share.expiresAt > found.expiresAt : canStop))
+        found = { token: share.token, expiresAt: share.expiresAt, canStop }
     }
     return found
   },
