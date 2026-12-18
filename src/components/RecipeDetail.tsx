@@ -234,9 +234,9 @@ export function RecipeView({
       try {
         await navigator.share({ title, text: "Recept: " + title, url })
         return { message: "Link je podeljen." }
-      } catch {
-        // Closing the share menu is not an error.
-        return undefined
+      } catch (error) {
+        // Respect cancellation. Other failures can still fall back to copying the same URL.
+        if (error instanceof DOMException && error.name === "AbortError") return undefined
       }
     }
     try {

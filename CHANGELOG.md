@@ -16,6 +16,7 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ### Fixed
 
+- Ako telefon odbije deljenje recepta, aplikacija kopira link ili ga prikazuje za ručno kopiranje. Ako sami zatvorite meni, link se ne kopira.
 - „Podeli” čeka proveru postojećeg linka, pa za isti recept ne nastaje drugi. Zakasnelo produženje ne može da vrati ukinut ili istekao link.
 - Aplikacija može da se instalira na telefon i računar, a ikonica lista se prikazuje. Na sajtu su umesto ikonica bili neispravni fajlovi, pa je Chrome odbijao instalaciju. Ko je ranije dodao prečicu na početni ekran, treba da je obriše i doda ponovo.
 - Dugme „Nazad” u receptu vraća prvobitnu pretragu, kategoriju, filtere, učitane stranice i mesto na listi, čak i kada se na recept vratite iz druge pretrage preko istorije pregledača. Isto važi za izabranu nedelju u jelovniku i za liste u jednostavnom prikazu. Novi odlazak na „Recepti” počinje od početka, a odjava ili prijava drugog naloga briše zapamćeno.

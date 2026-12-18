@@ -1165,6 +1165,22 @@ describe("cooking helpers", () => {
     expect(screen.getByRole("button", { name: "Podeli" })).toBeEnabled()
   })
 
+  it.each([true, false])("falls back to the same link when sharing is denied (clipboard: %s)", async (canCopy) => {
+    const share = vi.fn((_data: { url: string }) => Promise.reject(new DOMException("denied", "NotAllowedError")))
+    const writeText = vi.fn(() => (canCopy ? Promise.resolve() : Promise.reject(new Error("denied"))))
+    Object.defineProperty(navigator, "share", { value: share, configurable: true })
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true })
+    render(<SignedInApp />)
+
+    await userEvent.click(screen.getByRole("button", { name: "Podeli" }))
+
+    const { url } = share.mock.calls[0][0]
+    expect(url).toMatch(LINK)
+    expect(writeText).toHaveBeenCalledExactlyOnceWith(url)
+    const message = canCopy ? "Link do recepta je kopiran." : `Kopirajte ovaj link: ${url}`
+    expect(await screen.findByText(`${message} Otvara se i bez naloga i važi 30 dana.`)).toBeInTheDocument()
+  })
+
   it.each([false, true])("says nothing when the share menu is closed (existing link: %s)", async (existing) => {
     if (existing)
       results["shares:active"] = {
@@ -1175,12 +1191,15 @@ describe("cooking helpers", () => {
     const create = vi.fn(() => Promise.resolve())
     mutations["shares:create"] = create
     const share = vi.fn(() => Promise.reject(new DOMException("closed", "AbortError")))
+    const writeText = vi.fn()
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true })
     Object.defineProperty(navigator, "share", { value: share, configurable: true })
     render(<SignedInApp />)
 
     await userEvent.click(screen.getByRole("button", { name: "Podeli" }))
 
     expect(share).toHaveBeenCalled()
+    expect(writeText).not.toHaveBeenCalled()
     // A working link is not extended; a new one was already saved at the tap.
     expect(create).toHaveBeenCalledTimes(existing ? 0 : 1)
     expect(screen.queryByText(/važi 30 dana/)).not.toBeInTheDocument()
