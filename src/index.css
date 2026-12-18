@@ -291,7 +291,7 @@ section.panel + section.panel { margin-top: 24px; }
 .account-avatar:not(:disabled):hover { background: #9a4527; transform: none; }
 .account-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .account-dot { position: absolute; top: 2px; right: 2px; width: 12px; height: 12px; border-radius: 50%; background: #e88d67; border: 2px solid #ffffff; }
-.account-menu { position: absolute; top: calc(100% + 10px); right: 0; z-index: 30; width: min(320px, calc(100vw - 32px)); padding: 8px; background: #ffffff; border: 1px solid #eadfd2; border-radius: 18px; box-shadow: 0 12px 32px rgba(45, 32, 22, .16); display: grid; gap: 2px; }
+.account-menu { position: absolute; top: calc(100% + 10px); right: 0; z-index: 30; width: min(320px, calc(100vw / var(--text-zoom, 1) - 32px)); padding: 8px; background: #ffffff; border: 1px solid #eadfd2; border-radius: 18px; box-shadow: 0 12px 32px rgba(45, 32, 22, .16); display: grid; gap: 2px; }
 .account-who { display: grid; gap: 2px; padding: 10px 12px 12px; border-bottom: 1px solid #f1e8dd; margin-bottom: 4px; }
 .account-who strong { font-size: 17px; }
 .account-who span { font-size: 14px; color: #5f5750; overflow-wrap: anywhere; }
@@ -304,8 +304,10 @@ section.panel + section.panel { margin-top: 24px; }
 
 /* ── Redesign: larger text, stronger contrast, phone-first navigation ── */
 .app-shell { font-size: 17px; color: #2b2622; }
-html[data-text-size="large"] body { zoom: 1.12; }
-html[data-text-size="largest"] body { zoom: 1.25; }
+/* The zoom enlarges vh and vw too, so a size limit in them is divided by --text-zoom; otherwise a
+   window or banner would be larger than the screen, with its edges out of reach. */
+html[data-text-size="large"] body { --text-zoom: 1.12; zoom: var(--text-zoom); }
+html[data-text-size="largest"] body { --text-zoom: 1.25; zoom: var(--text-zoom); }
 .mobile-only { display: none !important; }
 .muted { color: #5f5750; }
 button { min-height: 48px; font-size: 16px; }
@@ -333,7 +335,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .chip[aria-pressed=true] { background: #fff0e9; border-color: #b4532f; color: #7a3419; box-shadow: inset 0 0 0 1px #b4532f; font-weight: 800; }
 .chip-filters { border-color: #3f6e67; color: #2f5952; font-weight: 800; }
 .sheet-backdrop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(43, 38, 34, .55); }
-.sheet { width: 100%; max-width: 520px; max-height: calc(100vh - 32px); overflow: auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px; padding: 16px 22px 24px; background: #fdf8f3; border-radius: 24px; box-shadow: 0 -10px 30px rgba(0, 0, 0, .25); }
+.sheet { width: 100%; max-width: 520px; max-height: calc(100vh / var(--text-zoom, 1) - 32px); overflow: auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px; padding: 16px 22px 24px; background: #fdf8f3; border-radius: 24px; box-shadow: 0 -10px 30px rgba(0, 0, 0, .25); }
 .sheet-handle { display: none; align-self: center; width: 48px; height: 5px; border-radius: 3px; background: #d5c7b7; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; }
 .sheet-head h2 { margin: 0; font-size: 26px; }
@@ -399,7 +401,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
   .nav-add-icon { display: grid; place-items: center; width: 58px; height: 58px; margin-top: -30px; border-radius: 50%; background: #b4532f; color: #fff; border: 4px solid #fff; box-shadow: 0 6px 16px rgba(180, 83, 47, .4); }
   .nav-add-icon svg { width: 28px; height: 28px; }
   .sheet-backdrop { align-items: flex-end; padding: 0; }
-  .sheet { max-width: none; max-height: 92vh; border-radius: 28px 28px 0 0; padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+  .sheet { max-width: none; max-height: calc(92vh / var(--text-zoom, 1)); border-radius: 28px 28px 0 0; padding-bottom: max(24px, env(safe-area-inset-bottom)); }
   .sheet-handle { display: block; }
 }
 
@@ -647,7 +649,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 }
 
 /* "Nova verzija je dostupna": floats above the content, and above the bottom navigation on phones. */
-.update-banner { position: fixed; left: 50%; bottom: 20px; z-index: 15; transform: translateX(-50%); width: min(420px, calc(100vw - 32px)); display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; background: #fff; border: 1px solid #eadfd2; border-radius: 16px; box-shadow: 0 12px 32px rgba(45, 32, 22, .16); }
+.update-banner { position: fixed; left: 50%; bottom: 20px; z-index: 15; transform: translateX(-50%); width: min(420px, calc(100vw / var(--text-zoom, 1) - 32px)); display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; background: #fff; border: 1px solid #eadfd2; border-radius: 16px; box-shadow: 0 12px 32px rgba(45, 32, 22, .16); }
 .update-banner-icon { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #fdf0e9; color: #b4532f; }
 .update-banner p { flex: 1; min-width: 0; margin: 0; display: flex; flex-direction: column; line-height: 1.3; }
 .update-banner p span { color: #5f5750; font-size: 14px; }
@@ -658,7 +660,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 
 /* No connection: a bar like the update banner (they never show together, the update check needs
    the network); in the app opened without the internet it sits at the top of the page. */
-.offline-banner { position: fixed; left: 50%; bottom: 20px; z-index: 15; transform: translateX(-50%); width: min(520px, calc(100vw - 32px)); display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: #fff6e7; color: #5c3d12; border: 1px solid #ecd6ad; border-radius: 16px; box-shadow: 0 12px 32px rgba(45, 32, 22, .16); }
+.offline-banner { position: fixed; left: 50%; bottom: 20px; z-index: 15; transform: translateX(-50%); width: min(520px, calc(100vw / var(--text-zoom, 1) - 32px)); display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: #fff6e7; color: #5c3d12; border: 1px solid #ecd6ad; border-radius: 16px; box-shadow: 0 12px 32px rgba(45, 32, 22, .16); }
 .offline-banner > svg { flex: none; }
 .offline-banner p { flex: 1; min-width: 0; margin: 0; display: flex; flex-direction: column; line-height: 1.3; }
 .offline-banner p span { font-size: 14px; }
@@ -743,12 +745,12 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .duration-left { margin-left: 4px; padding-left: 6px; border-left: 1px solid rgba(255, 255, 255, .5); font-variant-numeric: tabular-nums; }
 /* One panel: the most urgent timer, unfolding to the others. Phones: full width above the
    navigation; computers: the bottom right corner. */
-.timers-floating { position: fixed; right: 16px; bottom: 20px; z-index: 16; width: min(360px, calc(100vw - 32px)); }
+.timers-floating { position: fixed; right: 16px; bottom: 20px; z-index: 16; width: min(360px, calc(100vw / var(--text-zoom, 1) - 32px)); }
 body.cooking-open .timers-floating { display: none; }
 body:has(.update-banner) .timers-floating, body:has(.app-shell > .offline-banner) .timers-floating { bottom: 100px; }
 body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .timer-panel { display: grid; gap: 8px; }
-.timers-floating.timer-panel { max-height: calc(100vh - 220px); overflow-y: auto; }
+.timers-floating.timer-panel { max-height: calc(100vh / var(--text-zoom, 1) - 220px); overflow-y: auto; }
 .timer-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .cooking-timers { max-width: 760px; width: 100%; margin: 0 auto 12px; }
 .timer { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; background: #fff; border: 1.5px solid transparent; border-radius: 16px; box-shadow: 0 10px 28px rgba(45, 32, 22, .14); color: #2f5952; }
@@ -829,11 +831,13 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .menu-add { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 4px; padding: 0 12px; border: 1.5px dashed #d9ccbd; border-radius: 12px; background: transparent; color: #9a4527; font-weight: 700; }
 .menu-to-shopping { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; margin-top: 16px; }
 
-.picker { max-height: min(640px, calc(100vh - 32px)); display: flex; flex-direction: column; }
+.picker { max-height: min(640px, calc(100vh / var(--text-zoom, 1) - 32px)); display: flex; flex-direction: column; overflow-y: auto; }
 .picker-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .picker-head h2 { margin: 0; }
 .picker label { margin-bottom: 10px; }
 .picker-results { list-style: none; margin: 0; padding: 0; overflow-y: auto; }
+/* Keep one thumbnail row reachable even when the search and pagination fill a short screen. */
+.picker-results:not(:empty) { min-height: 64px; }
 .picker .pagination { flex: none; margin-top: 12px; }
 .picker .day-picker-note { margin: 0 0 8px; font-weight: 700; }
 /* Scrolls inside the dialog on a short screen; the padding keeps the focus outline from being cut. */
@@ -925,9 +929,11 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 @media print { .app-footer { display: none; } }
 
 /* "Šta je novo" by release; the footer's version opens all of them. */
-.whats-new { max-height: min(88vh, 720px); overflow-y: auto; }
+.whats-new { max-height: min(calc(88vh / var(--text-zoom, 1)), 720px); overflow-y: auto; }
 /* Chromium does not clip a scrollbar to rounded corners: keep the track clear of them. */
 .whats-new::-webkit-scrollbar-track, .sheet::-webkit-scrollbar-track { margin-block: 28px; }
+/* Focused when the window opens, so reading starts here; it is not a control. */
+.whats-new h2:focus { outline: none; }
 .whats-new section + section { margin-top: 20px; padding-top: 16px; border-top: 1px solid #f1e8dd; }
 .whats-new h3 { margin: 0 0 12px; font-family: 'Nunito Variable', sans-serif; font-size: 15px; font-weight: 800; color: #5f5750; }
 .whats-new-actions button:only-child { grid-column: 1 / -1; }

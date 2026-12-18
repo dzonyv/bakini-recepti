@@ -25,6 +25,35 @@ export type WhatsNewRelease = {
  */
 export const WHATS_NEW: WhatsNewRelease[] = [
   {
+    version: "1.6.0",
+    items: [
+      {
+        icon: "share",
+        title: "Pošaljite recept bilo kome",
+        text: "„Podeli” sada šalje link koji se otvara i bez naloga. Ko ga dobije vidi samo taj recept, i to 30 dana, a deljenje možete da prekinete i ranije.",
+        topic: "deljenje",
+      },
+      {
+        icon: "user",
+        title: "Od koga je recept",
+        text: "Upišite uz recept čiji je, na primer „Baka Mila”. Ime stoji ispod naziva, a recepte možete i da pretražujete po njemu.",
+        topic: "dodavanje",
+      },
+      {
+        icon: "calendar",
+        title: "Jelovnik zna za koliko osoba kuvate",
+        text: "Izaberite broj porcija za svaki dan, a sastojci idu na spisak za kupovinu već preračunati.",
+        topic: "jelovnik",
+      },
+      {
+        icon: "home",
+        title: "Aplikacija na početnom ekranu",
+        text: "Instaliranje na telefon ponovo radi, sa pravom ikonicom. Ako već imate staru prečicu, obrišite je i dodajte ponovo.",
+        topic: "pocetni-ekran",
+      },
+    ],
+  },
+  {
     version: "1.5.1",
     items: [
       {
