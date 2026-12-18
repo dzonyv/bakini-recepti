@@ -75,6 +75,9 @@ fotografije, jednostavan prikaz i uputstvo. Preostale faze su na kraju dokumenta
 - Demo fotografije su statičke datoteke u `public/demo-images/` (JPEG, oko 240 KB), van
   Git LFS-a da hosting ne bi zavisio od LFS podrške; seed ih dodeljuje demo receptima i dopunjuje
   ranije seed-ovane. Posle ažuriranja pokrenuti `pnpm convex:seed`.
+- Ikonice aplikacije (`public/icons/`) su iz istog razloga van Git LFS-a: Vercel bi umesto slika
+  objavio LFS pokazivače, pa aplikacija ne bi mogla da se instalira. Novi binarni fajl u `public/`
+  mora da se izuzme u `.gitattributes`; to proverava `scripts/public-files.test.mjs`.
 - Ostava (`convex/pantry.ts`, tabela `pantry`) je privatna i beleži samo da li član ima
   sastojak, bez količina. Predlozi rangiraju recepte (u memoriji, do 2000) po udelu različitih
   sastojaka koji su u ostavi, pa po najmanje nedostajućih, pa po nazivu; predlažu se samo
