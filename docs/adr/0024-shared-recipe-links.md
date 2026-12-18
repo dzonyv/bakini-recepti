@@ -19,7 +19,8 @@ svaka funkcija koja vraća porodične podatke tražila odobren nalog (`requireUs
   dozvoljavaju meni samo tada, a posle deljenja aplikacija često ode u pozadinu, gde čuvanje može da
   izostane. Ko zatvori meni bez deljenja, ostavlja sačuvan link koji niko nema i koji ne može da se
   pogodi. Postojeći link se produžava tek posle deljenja ili kopiranja, i samo ako još važi, pa
-  zakasnelo produženje ne vraća prekinut link.
+  zakasnelo produženje ne vraća prekinut link. Ako je link istekao dok je recept bio otvoren (ili
+  ističe za manje od pet minuta), „Podeli” pravi nov.
 - Svaki aktivan član može da podeli svaki recept, jer ga ionako može pročitati i odštampati. Link
   važi 30 dana. Ponovno deljenje šalje isti link i produžava ga. Prekidaju ga onaj ko ga je
   napravio, autor recepta i administrator. Link prestaje i kada se recept obriše ili kada nalog

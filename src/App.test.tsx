@@ -1097,7 +1097,7 @@ describe("cooking helpers", () => {
     expect(create).not.toHaveBeenCalled()
 
     const token = "abcdefghijklmnopqrst_1"
-    results["shares:active"] = { token, expiresAt: Date.now() + 60000, canStop: false }
+    results["shares:active"] = { token, expiresAt: Date.now() + 24 * 60 * 60 * 1000, canStop: false }
     rerender(<SignedInApp />)
     await userEvent.click(screen.getByRole("button", { name: "Podeli" }))
     expect(writeText).toHaveBeenCalledWith(expect.stringContaining(token))
@@ -1122,8 +1122,37 @@ describe("cooking helpers", () => {
     expect(order).toEqual(["save", "menu"])
   })
 
+  it("sends a new link when the old one expired while the recipe stayed open", async () => {
+    const start = Date.now()
+    const old = "abcdefghijklmnopqrst_1"
+    results["shares:active"] = { token: old, expiresAt: start + 24 * 60 * 60 * 1000, canStop: true }
+    const share = vi.fn((_data: { url: string }) => Promise.resolve())
+    Object.defineProperty(navigator, "share", { value: share, configurable: true })
+    const create = vi.fn((_args: { token: string; mode: string }) => Promise.resolve())
+    mutations["shares:create"] = create
+    render(<SignedInApp />)
+    const user = userEvent.setup()
+
+    await user.click(screen.getByRole("button", { name: "Podeli" }))
+    expect(LINK.exec(share.mock.calls[0][0].url)![1]).toBe(old)
+    expect(create).toHaveBeenLastCalledWith({ recipeId: "r1", token: old, mode: "renew" })
+
+    // The query result stays the same; only time passes.
+    vi.spyOn(Date, "now").mockReturnValue(start + 25 * 60 * 60 * 1000)
+    await user.click(screen.getByRole("button", { name: "Podeli" }))
+
+    const token = LINK.exec(share.mock.calls[1][0].url)![1]
+    expect(token).not.toBe(old)
+    expect(create).toHaveBeenLastCalledWith({ recipeId: "r1", token, mode: "create" })
+    expect(await screen.findByText(/važi 30 dana/)).toBeInTheDocument()
+  })
+
   it("says when a working link could not be extended", async () => {
-    results["shares:active"] = { token: "abcdefghijklmnopqrst_1", expiresAt: Date.now() + 60000, canStop: false }
+    results["shares:active"] = {
+      token: "abcdefghijklmnopqrst_1",
+      expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+      canStop: false,
+    }
     Object.defineProperty(navigator, "share", { value: () => Promise.resolve(), configurable: true })
     mutations["shares:create"] = vi.fn(() =>
       Promise.reject(new ConvexError({ code: "CONFLICT", message: "Link više ne važi. Podelite recept ponovo." })),
@@ -1138,7 +1167,11 @@ describe("cooking helpers", () => {
 
   it.each([false, true])("says nothing when the share menu is closed (existing link: %s)", async (existing) => {
     if (existing)
-      results["shares:active"] = { token: "abcdefghijklmnopqrst_1", expiresAt: Date.now() + 60000, canStop: false }
+      results["shares:active"] = {
+        token: "abcdefghijklmnopqrst_1",
+        expiresAt: Date.now() + 24 * 60 * 60 * 1000,
+        canStop: false,
+      }
     const create = vi.fn(() => Promise.resolve())
     mutations["shares:create"] = create
     const share = vi.fn(() => Promise.reject(new DOMException("closed", "AbortError")))
