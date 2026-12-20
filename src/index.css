@@ -691,6 +691,8 @@ body:has(.update-banner) .app-content, body:has(.app-shell > .offline-banner) .a
   body:has(.timers-floating, .update-banner, .app-shell > .offline-banner) :is(.app-header, .simple-header) { position: static; z-index: auto; }
 }
 @media (width > 600px) and (max-height: 500px) {
+  /* Still above the navigation and the page: the account menu opens from the header over them. */
+  body:has(.timers-floating, .update-banner, .app-shell > .offline-banner) .app-header { position: relative; z-index: 20; }
   body:has(.timers-floating, .update-banner, .app-shell > .offline-banner) .app-nav { position: relative; top: auto; }
 }
 /* Keep the banner beside the timer. Below 480px even the compact pair cannot fit, so the
