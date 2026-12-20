@@ -12,7 +12,8 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 - Na telefonu kartica „Niste povezani na internet” više nije zalepljena za sliku recepta: između njih je isti razmak kao na ostalim stranicama.
 - Tajmer više ne prekriva traku „Niste povezani na internet”, a ta traka i „Nova verzija je dostupna” više ne prekrivaju kraj stranice, dugmad za čuvanje recepta ni izbor recepata za porodični kuvar.
 - Tajmer više ne prekriva „Napravi knjižicu” u porodičnom kuvaru ni „Odustani” u formi za recept na računaru.
-- Na telefonu okrenutom vodoravno tajmer ostaje vidljiv i može da se zaustavi i sa najvećim slovima: traka i tajmer stoje jedno pored drugog.
+- Na malim ekranima i sa najvećim slovima tajmer može da se zaustavi, a tekst obaveštenja o novoj verziji ostaje čitljiv pored dugmeta „Osveži”.
+- Kada nema dovoljno mesta za izbor recepata uz tajmere i obaveštenje, dugme „Napravi knjižicu” čeka na kraju spiska.
 - U jednostavnom prikazu, bez interneta i na podeljenom receptu trake i tajmeri stoje pri dnu ekrana umesto da lebde iznad praznog mesta.
 - Slika recepta na telefonu počinje odmah ispod zaglavlja, tekst pri učitavanju recepta više nije uz samu ivicu ekrana, a opis recepta je odvojen od dugmeta „Kuvaj korak po korak”.
 
