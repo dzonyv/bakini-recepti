@@ -175,7 +175,7 @@ button:not(:disabled):active { transform: translateY(0); }
 .brand:hover { background: transparent; color: #254b45; transform: none; }
 /* The shell spans the window; header and navigation keep their content in line with the page
    (the same width as .app-content), so the left edge does not jump between the bars and the page. */
-.app-shell { --page: 950px; --page-pad: 24px; --bar-pad: max(var(--page-pad), calc((100% - var(--page)) / 2 + var(--page-pad))); min-height: 100%; background: linear-gradient(180deg, #fffdf9 0, #fdf8f3 38rem); }
+.app-shell { --page: 950px; --page-pad: 24px; --page-top: 32px; --bar-pad: max(var(--page-pad), calc((100% - var(--page)) / 2 + var(--page-pad))); min-height: 100%; background: linear-gradient(180deg, #fffdf9 0, #fdf8f3 38rem); }
 /* A fixed height, so the navigation sticks exactly under it; both bars hide what scrolls beneath. */
 .app-header { height: 72px; padding-block: 0; padding-inline: var(--bar-pad); background: #fffdf9f5; backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 20; }
 .greeting { color: #66615d; font-weight: 700; font-size: 14px; }
@@ -184,7 +184,7 @@ button:not(:disabled):active { transform: translateY(0); }
 .app-nav button:hover { color: #995133; background: #fdf0e9; border-color: transparent; }
 .app-nav button[aria-current] { box-shadow: inset 0 -2px #e88d67; }
 .app-nav svg { flex: 0 0 auto; }
-.app-content { padding-top: 32px; }
+.app-content { padding-top: var(--page-top); }
 .welcome { background: radial-gradient(circle at 93% 18%, #f8d9c8 0, transparent 23%), linear-gradient(135deg, #f6e8dd, #f9f3e9); border: 1px solid #ead8c9; box-shadow: 0 8px 25px #5a41300d; }
 .panel { box-shadow: 0 5px 20px #4f38270a; }
 .recipe-card { transition: transform .2s ease, box-shadow .2s ease; }
@@ -424,7 +424,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .stat-tiles div + div { border-left: 1px solid #eadfd2; }
 .stat-tiles dd { margin: 0; font-size: 20px; font-weight: 800; }
 .stat-tiles dt { font-size: 15px; color: #5f5750; }
-.detail-description { font-size: 18px; }
+.detail-description { margin-bottom: 16px; font-size: 18px; }
 .detail-actions { margin-top: 8px; }
 .ingredient-table { list-style: none; margin: 0; padding: 0; }
 .ingredient-table li { display: grid; grid-template-columns: minmax(96px, 30%) 1fr; gap: 12px; padding: 13px 0; border-bottom: 1px solid #f1e8dd; font-size: 18px; }
@@ -434,7 +434,10 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .step-cards li { display: flex; gap: 14px; border-radius: 18px; font-size: 18px; line-height: 1.6; }
 .step-number { flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; background: #b4532f; color: #fff; display: grid; place-items: center; font-weight: 800; }
 @media (max-width: 600px) {
-  .recipe-page { margin: -20px -16px 0; }
+  /* The photo starts right under the header and reaches both edges. While the recipe loads there is
+     no photo, so the page keeps its padding; under the offline bar it keeps the gap above. */
+  .recipe-page:has(.detail) { margin: calc(-1 * var(--page-top)) -16px 0; }
+  .offline-banner + .recipe-page:has(.detail) { margin-top: 0; }
   .detail-hero { border-radius: 0; }
   /* On phones the text rises over the photo as a rounded sheet. */
   .detail-body { margin-top: -24px; padding: 22px 16px 0; border-radius: 24px 24px 0 0; background: #fdf8f3; }
@@ -483,7 +486,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
    still lead away, with the unsaved-changes question), so the save bar sits at the very bottom. */
 @media (max-width: 600px) {
   .app-shell:has(.form-page) .app-nav { display: none; }
-  .app-shell:has(.form-page) .app-content { padding-bottom: 24px; }
+  .app-shell:has(.form-page) .app-content { padding-bottom: calc(24px + var(--banner-room)); }
   .app-shell:has(.form-page) .form-savebar { bottom: 0; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
 }
 @media (max-width: 600px) {
@@ -648,19 +651,34 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
   .dialog { width: 100%; border-radius: 24px 24px 0 0; padding-bottom: max(22px, env(safe-area-inset-bottom)); }
 }
 
+/* What floats at the bottom of the screen: a banner at --float-bottom, timers and the cookbook bar
+   above it by --banner-room (the banner's height and a gap), and the page ends above them all, so
+   nothing is covered for good. The offline text wraps to more lines on phones. */
+body { --float-bottom: 20px; --banner-room: 0px; }
+body:has(.update-banner), body:has(.app-shell > .offline-banner) { --banner-room: 92px; }
+body:has(.update-banner) .app-content, body:has(.app-shell > .offline-banner) .app-content { padding-bottom: calc(var(--float-bottom) + var(--banner-room)); }
+@media (max-width: 600px) {
+  /* Above the bottom navigation; simple mode, the offline app and a shared recipe have none. */
+  body { --float-bottom: calc(92px + env(safe-area-inset-bottom)); }
+  body:not(:has(.app-nav)) { --float-bottom: calc(16px + env(safe-area-inset-bottom)); }
+  body:has(.app-shell > .offline-banner) { --banner-room: 140px; }
+}
+/* The largest text on the narrowest phones adds one more line. */
+@media (max-width: 360px) {
+  html[data-text-size="largest"] body:has(.update-banner) { --banner-room: 118px; }
+  html[data-text-size="largest"] body:has(.app-shell > .offline-banner) { --banner-room: 154px; }
+}
+
 /* "Nova verzija je dostupna": floats above the content, and above the bottom navigation on phones. */
-.update-banner { position: fixed; left: 50%; bottom: 20px; z-index: 15; transform: translateX(-50%); width: min(420px, calc(100vw / var(--text-zoom, 1) - 32px)); display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; background: #fff; border: 1px solid #eadfd2; border-radius: 16px; box-shadow: 0 12px 32px rgba(45, 32, 22, .16); }
+.update-banner { position: fixed; left: 50%; bottom: var(--float-bottom); z-index: 15; transform: translateX(-50%); width: min(420px, calc(100vw / var(--text-zoom, 1) - 32px)); display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; background: #fff; border: 1px solid #eadfd2; border-radius: 16px; box-shadow: 0 12px 32px rgba(45, 32, 22, .16); }
 .update-banner-icon { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #fdf0e9; color: #b4532f; }
 .update-banner p { flex: 1; min-width: 0; margin: 0; display: flex; flex-direction: column; line-height: 1.3; }
 .update-banner p span { color: #5f5750; font-size: 14px; }
 .update-banner button { flex: none; padding: 0 18px; }
-@media (max-width: 600px) {
-  .update-banner { bottom: calc(92px + env(safe-area-inset-bottom)); }
-}
 
 /* No connection: a bar like the update banner (they never show together, the update check needs
    the network); in the app opened without the internet it sits at the top of the page. */
-.offline-banner { position: fixed; left: 50%; bottom: 20px; z-index: 15; transform: translateX(-50%); width: min(520px, calc(100vw / var(--text-zoom, 1) - 32px)); display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: #fff6e7; color: #5c3d12; border: 1px solid #ecd6ad; border-radius: 16px; box-shadow: 0 12px 32px rgba(45, 32, 22, .16); }
+.offline-banner { position: fixed; left: 50%; bottom: var(--float-bottom); z-index: 15; transform: translateX(-50%); width: min(520px, calc(100vw / var(--text-zoom, 1) - 32px)); display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: #fff6e7; color: #5c3d12; border: 1px solid #ecd6ad; border-radius: 16px; box-shadow: 0 12px 32px rgba(45, 32, 22, .16); }
 .offline-banner > svg { flex: none; }
 .offline-banner p { flex: 1; min-width: 0; margin: 0; display: flex; flex-direction: column; line-height: 1.3; }
 .offline-banner p span { font-size: 14px; }
@@ -668,9 +686,6 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .offline-banner.is-back { background: #eef6f3; color: #2f5952; border-color: #cfe3dc; }
 .offline-app .offline-banner { position: static; transform: none; width: auto; margin: 0 0 20px; box-shadow: none; }
 .offline-note { color: #5c3d12; }
-@media (max-width: 600px) {
-  .offline-banner { bottom: calc(92px + env(safe-area-inset-bottom)); }
-}
 
 /* Recipe detail: cooking tools, servings stepper and tickable ingredients and steps. */
 .detail-tools { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 8px; }
@@ -745,12 +760,11 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .duration-left { margin-left: 4px; padding-left: 6px; border-left: 1px solid rgba(255, 255, 255, .5); font-variant-numeric: tabular-nums; }
 /* One panel: the most urgent timer, unfolding to the others. Phones: full width above the
    navigation; computers: the bottom right corner. */
-.timers-floating { position: fixed; right: 16px; bottom: 20px; z-index: 16; width: min(360px, calc(100vw / var(--text-zoom, 1) - 32px)); }
+.timers-floating { position: fixed; right: 16px; bottom: calc(var(--float-bottom) + var(--banner-room)); z-index: 16; width: min(360px, calc(100vw / var(--text-zoom, 1) - 32px)); }
 body.cooking-open .timers-floating { display: none; }
-body:has(.update-banner) .timers-floating, body:has(.app-shell > .offline-banner) .timers-floating { bottom: 100px; }
-body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
+body:has(.timers-floating .timer) .app-content { padding-bottom: calc(var(--float-bottom) + var(--banner-room) + 128px); }
 .timer-panel { display: grid; gap: 8px; }
-.timers-floating.timer-panel { max-height: calc(100vh / var(--text-zoom, 1) - 220px); overflow-y: auto; }
+.timers-floating.timer-panel { max-height: calc(100vh / var(--text-zoom, 1) - 220px - var(--banner-room)); overflow-y: auto; }
 .timer-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .cooking-timers { max-width: 760px; width: 100%; margin: 0 auto 12px; }
 .timer { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; background: #fff; border: 1.5px solid transparent; border-radius: 16px; box-shadow: 0 10px 28px rgba(45, 32, 22, .14); color: #2f5952; }
@@ -768,10 +782,7 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 @keyframes timer-flash { to { box-shadow: 0 0 0 6px rgba(91, 140, 133, .45); } }
 @media (prefers-reduced-motion: reduce) { .timer.is-done, .timer.is-flashed { animation: none; } }
 @media (max-width: 600px) {
-  .timers-floating { left: 16px; right: 16px; width: auto; bottom: calc(92px + env(safe-area-inset-bottom)); }
-  /* With a new version waiting, the banner takes the spot above the navigation. */
-  body:has(.update-banner) .timers-floating, body:has(.app-shell > .offline-banner) .timers-floating { bottom: calc(168px + env(safe-area-inset-bottom)); }
-  body:has(.timers-floating .timer) .app-content { padding-bottom: 220px; }
+  .timers-floating { left: 16px; right: 16px; width: auto; }
 }
 
 /* "Štampaj" is for computers; printing a recipe gives one clean page without the app around it. */
@@ -952,7 +963,8 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .not-found h1 { margin: 28px 0 18px; font-family: 'Nunito Variable', sans-serif; font-size: 18px; font-weight: 600; color: #6b6b6b; }
 
 /* Simple mode: one column, large buttons with words, high contrast and nothing that needs hover. */
-.simple-app .app-content { max-width: 640px; padding: 20px 16px 0; }
+.simple-app { --page-top: 20px; }
+.simple-app .app-content { max-width: 640px; padding: var(--page-top) 16px 0; }
 /* The footer closes the screen flush with its bottom edge; on short screens it sits at the very bottom. */
 .simple-app .app-footer { margin-top: 32px; padding: 14px 0 max(14px, env(safe-area-inset-bottom)); font-size: 14px; }
 .simple-app h1 { font-size: 30px; margin: 8px 0 18px; }
@@ -1070,10 +1082,10 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: 130px; }
 .cookbook-thumb { flex: none; width: 52px; height: 52px; border-radius: 12px; object-fit: cover; }
 .cookbook-thumb.image-fallback { display: grid; place-items: center; background: #f6efe8; color: #b9aa9b; }
 .cookbook-thumb.image-fallback svg { width: 26px; height: 26px; }
-.cookbook-bar { position: sticky; bottom: 12px; z-index: 5; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; margin-top: 12px; padding: 12px 16px; border-radius: 18px; background: #fffdf9; box-shadow: 0 4px 18px rgba(60, 40, 20, .16); }
+.cookbook-bar { position: sticky; bottom: calc(12px + var(--banner-room)); z-index: 5; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; margin-top: 12px; padding: 12px 16px; border-radius: 18px; background: #fffdf9; box-shadow: 0 4px 18px rgba(60, 40, 20, .16); }
 .cookbook-bar p { margin: 0; font-weight: 700; }
-@media (max-width: 600px) { .cookbook-bar { bottom: calc(88px + env(safe-area-inset-bottom)); } .cookbook-bar .primary { width: 100%; } }
-.simple-app .cookbook-bar { bottom: 12px; }
+@media (max-width: 600px) { .cookbook-bar { bottom: calc(88px + env(safe-area-inset-bottom) + var(--banner-room)); } .cookbook-bar .primary { width: 100%; } }
+.simple-app .cookbook-bar { bottom: calc(12px + var(--banner-room)); }
 .cookbook-settings { display: grid; gap: 14px; margin: 8px 0 16px; }
 .cookbook-settings label { display: grid; gap: 6px; margin: 0; font-weight: 700; }
 .cookbook-settings .cookbook-check { display: flex; flex-direction: row; align-items: center; gap: 10px; }
