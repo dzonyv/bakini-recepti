@@ -651,10 +651,15 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
   .dialog { width: 100%; border-radius: 24px 24px 0 0; padding-bottom: max(22px, env(safe-area-inset-bottom)); }
 }
 
-/* What floats at the bottom of the screen: a banner at --float-bottom, timers and the cookbook bar
-   above it by --banner-room (the banner's height and a gap), and the page ends above them all, so
+/* What floats at the bottom of the screen: a banner at --float-bottom, timers above it by
+   --banner-room (the banner's height and a gap), the cookbook bar above both by --timer-room (one
+   timer, or one and the button that unfolds the others), and the page ends above them all, so
    nothing is covered for good. The offline text wraps to more lines on phones. */
-body { --float-bottom: 20px; --banner-room: 0px; }
+body { --float-bottom: 20px; --banner-room: 0px; --timer-room: 0px; }
+body:has(.timers-floating .timer) { --timer-room: 84px; }
+body:has(.timers-floating .timer-toggle) { --timer-room: 132px; }
+/* Above the recipe form's save bar, which sticks to the bottom of the screen. */
+body:has(.form-page) { --float-bottom: 104px; }
 body:has(.update-banner), body:has(.app-shell > .offline-banner) { --banner-room: 92px; }
 body:has(.update-banner) .app-content, body:has(.app-shell > .offline-banner) .app-content { padding-bottom: calc(var(--float-bottom) + var(--banner-room)); }
 @media (max-width: 600px) {
@@ -667,6 +672,20 @@ body:has(.update-banner) .app-content, body:has(.app-shell > .offline-banner) .a
 @media (max-width: 360px) {
   html[data-text-size="largest"] body:has(.update-banner) { --banner-room: 118px; }
   html[data-text-size="largest"] body:has(.app-shell > .offline-banner) { --banner-room: 154px; }
+}
+
+/* Low screens (a phone on its side): the form's save bar and the cookbook bar wait at the end of
+   the page instead of covering it. */
+@media (max-height: 500px) {
+  body:has(.form-page) { --float-bottom: calc(16px + env(safe-area-inset-bottom)); }
+  .form-page .form-savebar, .cookbook-page .cookbook-bar { position: static; }
+}
+/* A banner with timers above it does not fit either: they stand side by side, the banner on the left
+   and only with its title. */
+@media (min-width: 560px) and (max-height: 500px) {
+  body:has(.timers-floating .timer) .app-shell > .offline-banner p span { display: none; }
+  body:has(.timers-floating .timer) :is(.update-banner, .app-shell > .offline-banner) { left: 16px; transform: none; width: calc(50vw / var(--text-zoom, 1) - 22px); }
+  body:has(:is(.update-banner, .app-shell > .offline-banner)) .timers-floating { left: auto; bottom: var(--float-bottom); width: calc(50vw / var(--text-zoom, 1) - 22px); }
 }
 
 /* "Nova verzija je dostupna": floats above the content, and above the bottom navigation on phones. */
@@ -764,7 +783,8 @@ body:has(.update-banner) .app-content, body:has(.app-shell > .offline-banner) .a
 body.cooking-open .timers-floating { display: none; }
 body:has(.timers-floating .timer) .app-content { padding-bottom: calc(var(--float-bottom) + var(--banner-room) + 128px); }
 .timer-panel { display: grid; gap: 8px; }
-.timers-floating.timer-panel { max-height: calc(100vh / var(--text-zoom, 1) - 220px - var(--banner-room)); overflow-y: auto; }
+/* Never lower than one timer with the button under it, so a timer can always be read and stopped. */
+.timers-floating.timer-panel { max-height: max(120px, calc(100vh / var(--text-zoom, 1) - 220px - var(--banner-room))); overflow-y: auto; }
 .timer-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .cooking-timers { max-width: 760px; width: 100%; margin: 0 auto 12px; }
 .timer { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; background: #fff; border: 1.5px solid transparent; border-radius: 16px; box-shadow: 0 10px 28px rgba(45, 32, 22, .14); color: #2f5952; }
@@ -1082,10 +1102,12 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: calc(var(--floa
 .cookbook-thumb { flex: none; width: 52px; height: 52px; border-radius: 12px; object-fit: cover; }
 .cookbook-thumb.image-fallback { display: grid; place-items: center; background: #f6efe8; color: #b9aa9b; }
 .cookbook-thumb.image-fallback svg { width: 26px; height: 26px; }
-.cookbook-bar { position: sticky; bottom: calc(12px + var(--banner-room)); z-index: 5; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; margin-top: 12px; padding: 12px 16px; border-radius: 18px; background: #fffdf9; box-shadow: 0 4px 18px rgba(60, 40, 20, .16); }
+.cookbook-bar { position: sticky; bottom: calc(12px + var(--banner-room) + var(--timer-room)); z-index: 5; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; margin-top: 12px; padding: 12px 16px; border-radius: 18px; background: #fffdf9; box-shadow: 0 4px 18px rgba(60, 40, 20, .16); }
 .cookbook-bar p { margin: 0; font-weight: 700; }
-@media (max-width: 600px) { .cookbook-bar { bottom: calc(88px + env(safe-area-inset-bottom) + var(--banner-room)); } .cookbook-bar .primary { width: 100%; } }
-.simple-app .cookbook-bar { bottom: calc(12px + var(--banner-room)); }
+@media (max-width: 600px) { .cookbook-bar { bottom: calc(88px + env(safe-area-inset-bottom) + var(--banner-room) + var(--timer-room)); } .cookbook-bar .primary { width: 100%; } }
+.simple-app .cookbook-bar { bottom: calc(12px + var(--banner-room) + var(--timer-room)); }
+/* Too low to stack a banner, timers and the bar: it waits at the end of the list. */
+@media (max-height: 700px) { body:has(.timers-floating .timer) .cookbook-bar { position: static; } }
 .cookbook-settings { display: grid; gap: 14px; margin: 8px 0 16px; }
 .cookbook-settings label { display: grid; gap: 6px; margin: 0; font-weight: 700; }
 .cookbook-settings .cookbook-check { display: flex; flex-direction: row; align-items: center; gap: 10px; }
