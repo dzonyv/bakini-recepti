@@ -830,8 +830,19 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: calc(var(--floa
 /* A low window has no room for the offline banner and timers stacked above the save bar. */
 @media (width > 600px) and (500px < height <= 625px) {
   body:has(.form-page):has(.timers-floating) .app-shell > .offline-banner { left: 16px; transform: none; width: calc(50vw / var(--text-zoom, 1) - 22px); }
+  /* The spacer only reserves the timer's height. Keep the adjacent banner within one timer row. */
+  body:has(.form-page):has(.timers-floating) .app-shell > .offline-banner p span { display: none; }
   body:has(.form-page .recipe-form):has(.timers-floating):has(.app-shell > .offline-banner) :is(.app-content, .timers-floating) { --banner-room: 0px; }
   body:has(.form-page):has(.app-shell > .offline-banner) .timers-floating { width: min(360px, calc(50vw / var(--text-zoom, 1) - 22px)); }
+}
+/* On desktop leave 328px for both top bars, the last step button, gaps and the save bar.
+   With a banner and one timer row plus its toggle this needs (328 + 92 + 120) × 1.25 = 675px.
+   In short windows let both bars scroll away together, even when the last timer stops. */
+@media (width > 600px) and (500px < height <= 675px) {
+  body:has(.form-page) :is(.app-header, .app-nav) { position: relative; top: auto; }
+}
+@media (width > 600px) and (height > 675px) {
+  body:has(.form-page) :is(.app-content, .timers-floating) { --timer-limit: max(120px, calc(100dvh / var(--text-zoom, 1) - 328px - var(--banner-room))); }
 }
 .timer-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .cooking-timers { max-width: 760px; width: 100%; margin: 0 auto 12px; }
