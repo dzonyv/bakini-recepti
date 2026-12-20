@@ -816,6 +816,23 @@ body.cooking-open .timers-floating { display: none; }
 }
 body:has(.timers-floating .timer) .app-content { padding-bottom: calc(var(--float-bottom) + var(--banner-room) + min(var(--timer-room), var(--timer-limit))); }
 .timers-floating.timer-panel { container-type: inline-size; max-height: var(--timer-limit); overflow-y: auto; }
+/* The recipe form keeps its save bar at the bottom of the screen to the very end: the room for what
+   floats above the bar goes between the last field and the bar, and the footer steps aside. */
+@media (height > 500px) {
+  body:has(.form-page) :is(.app-content, .timers-floating) { --timer-limit: max(120px, calc(100dvh / var(--text-zoom, 1) - 260px - var(--banner-room))); }
+  body:has(.form-page):has(.timers-floating, .app-shell > .offline-banner) .app-content { padding-bottom: 0; }
+  body:has(.form-page):has(.timers-floating, .app-shell > .offline-banner) .app-footer { display: none; }
+  body:has(.form-page):has(.timers-floating, .app-shell > .offline-banner) .recipe-form { margin-bottom: 0; }
+  /* A spacer, not a margin: a sticky bar cannot rise above its own margin at the top of the form. */
+  body:has(.form-page):has(.timers-floating, .app-shell > .offline-banner) .recipe-form > fieldset::after { content: ''; order: 1; height: calc(6px + var(--banner-room) + min(var(--timer-room), var(--timer-limit))); }
+  body:has(.form-page):has(.timers-floating, .app-shell > .offline-banner) .form-savebar { order: 2; }
+}
+/* A low window has no room for the offline banner and timers stacked above the save bar. */
+@media (width > 600px) and (500px < height <= 625px) {
+  body:has(.form-page):has(.timers-floating) .app-shell > .offline-banner { left: 16px; transform: none; width: calc(50vw / var(--text-zoom, 1) - 22px); }
+  body:has(.form-page .recipe-form):has(.timers-floating):has(.app-shell > .offline-banner) :is(.app-content, .timers-floating) { --banner-room: 0px; }
+  body:has(.form-page):has(.app-shell > .offline-banner) .timers-floating { width: min(360px, calc(50vw / var(--text-zoom, 1) - 22px)); }
+}
 .timer-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .cooking-timers { max-width: 760px; width: 100%; margin: 0 auto 12px; }
 .timer { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; background: #fff; border: 1.5px solid transparent; border-radius: 16px; box-shadow: 0 10px 28px rgba(45, 32, 22, .14); color: #2f5952; }
