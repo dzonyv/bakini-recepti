@@ -495,6 +495,15 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
   .form-savebar button { white-space: normal; line-height: 1.2; }
   .choice-grid.three button { font-size: 16px; padding: 0 4px; }
 }
+/* Narrow phones: less padding keeps "Sačuvaj" and "Čuvanje…" in one piece with larger text, and
+   the bar no taller than the room the timers leave for it. */
+@media (max-width: 430px) {
+  .form-savebar button, .form-savebar button:not(.primary) { padding: 0 8px; }
+}
+@media (max-width: 359px) {
+  html[data-text-size="largest"] .form-savebar { gap: 8px; }
+  html[data-text-size="largest"] .form-savebar button { font-size: 16px; }
+}
 
 /* Administration: tabs, pending approvals card, member rows, compact catalog rows. */
 .admin-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; margin-bottom: 18px; background: #f1e8dd; border-radius: 16px; }

@@ -15,6 +15,8 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 - Na malim ekranima i sa najvećim slovima tajmer može da se zaustavi, a tekst obaveštenja o novoj verziji ostaje čitljiv pored dugmeta „Osveži”.
 - Kada nema dovoljno mesta za izbor recepata uz tajmere i obaveštenje, dugme „Napravi knjižicu” čeka na kraju spiska.
 - U formi za recept dugmad „Sačuvaj recept” i „Odustani” ostaju pri dnu ekrana i kada rade tajmeri ili nema interneta; ranije su pri kraju forme mogla da nestanu.
+- Na uskim telefonima sa velikim slovima natpisi „Sačuvaj recept” i „Čuvanje…” se više ne lome usred reči.
+- U niskom prozoru na računaru zaglavlje i navigacija se u formi za recept pomeraju sa stranicom, pa ostaje više mesta za polja.
 - U niskom prozoru dugme „Dodaj korak” ostaje vidljivo na kraju forme i kada se uz tajmer prikaže obaveštenje o prekidu veze.
 - U jednostavnom prikazu, bez interneta i na podeljenom receptu trake i tajmeri stoje pri dnu ekrana umesto da lebde iznad praznog mesta.
 - Slika recepta na telefonu počinje odmah ispod zaglavlja, tekst pri učitavanju recepta više nije uz samu ivicu ekrana, a opis recepta je odvojen od dugmeta „Kuvaj korak po korak”.
