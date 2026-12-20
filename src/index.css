@@ -651,13 +651,15 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
   .dialog { width: 100%; border-radius: 24px 24px 0 0; padding-bottom: max(22px, env(safe-area-inset-bottom)); }
 }
 
-/* What floats at the bottom of the screen: a banner at --float-bottom, timers above it by
-   --banner-room (the banner's height and a gap), the cookbook bar above both by --timer-room (one
-   timer, or one and the button that unfolds the others), and the page ends above them all, so
-   nothing is covered for good. The offline text wraps to more lines on phones. */
+/* The page ends above the banner and the visible part of the timer panel. A collapsed
+   panel shows one timer and its toggle. Each extra row adds 66px and an 8px gap. */
 body { --float-bottom: 20px; --banner-room: 0px; --timer-room: 0px; }
 body:has(.timers-floating .timer) { --timer-room: 84px; }
 body:has(.timers-floating .timer-toggle) { --timer-room: 132px; }
+body:has(.timers-floating .timer:nth-child(2)) { --timer-room: 206px; }
+body:has(.timers-floating .timer:nth-child(3)) { --timer-room: 280px; }
+body:has(.timers-floating .timer:nth-child(4)) { --timer-room: 354px; }
+body:has(.timers-floating .timer:nth-child(5)) { --timer-room: 428px; }
 /* Above the recipe form's save bar, which sticks to the bottom of the screen. */
 body:has(.form-page) { --float-bottom: 104px; }
 body:has(.update-banner), body:has(.app-shell > .offline-banner) { --banner-room: 92px; }
@@ -804,13 +806,14 @@ body:has(.update-banner) .app-content, body:has(.app-shell > .offline-banner) .a
    navigation; computers: the bottom right corner. */
 .timers-floating { position: fixed; right: 16px; bottom: calc(var(--float-bottom) + var(--banner-room)); z-index: 16; width: min(360px, calc(100vw / var(--text-zoom, 1) - 32px)); }
 body.cooking-open .timers-floating { display: none; }
-body:has(.timers-floating .timer) .app-content { padding-bottom: calc(var(--float-bottom) + var(--banner-room) + 128px); }
 .timer-panel { display: grid; gap: 8px; }
-/* Leave room to scroll the page above the panel, even if the toggle must scroll into view. */
-.timers-floating.timer-panel { container-type: inline-size; max-height: max(120px, calc(100dvh / var(--text-zoom, 1) - 220px - var(--banner-room))); overflow-y: auto; }
+/* Use the same limit for the scrollable panel and the space at the end of the page. */
+.app-content, .timers-floating { --timer-limit: max(120px, calc(100dvh / var(--text-zoom, 1) - 220px - var(--banner-room))); }
 @media (max-height: 500px) {
-  .timers-floating.timer-panel { max-height: clamp(76px, calc(100dvh / var(--text-zoom, 1) - var(--float-bottom) - 64px), 120px); }
+  .app-content, .timers-floating { --timer-limit: clamp(76px, calc(100dvh / var(--text-zoom, 1) - var(--float-bottom) - 64px), 120px); }
 }
+body:has(.timers-floating .timer) .app-content { padding-bottom: calc(var(--float-bottom) + var(--banner-room) + min(var(--timer-room), var(--timer-limit))); }
+.timers-floating.timer-panel { container-type: inline-size; max-height: var(--timer-limit); overflow-y: auto; }
 .timer-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .cooking-timers { max-width: 760px; width: 100%; margin: 0 auto 12px; }
 .timer { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; background: #fff; border: 1.5px solid transparent; border-radius: 16px; box-shadow: 0 10px 28px rgba(45, 32, 22, .14); color: #2f5952; }
@@ -1142,8 +1145,8 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: calc(var(--floa
 .cookbook-bar p { margin: 0; font-weight: 700; }
 @media (max-width: 600px) { .cookbook-bar { bottom: calc(88px + env(safe-area-inset-bottom) + var(--banner-room) + var(--timer-room)); } .cookbook-bar .primary { width: 100%; } }
 .simple-app .cookbook-bar { bottom: calc(12px + var(--banner-room) + var(--timer-room)); }
-/* Expanded timers exceed the space reserved for the collapsed panel. At 125% zoom it
-   takes 875 screen pixels to provide the same 700px of layout height. */
+/* Let the bar scroll with the list when the panel is open or space is tight. At 125% zoom
+   it takes 875 screen pixels to provide the same 700px of layout height. */
 body:has(.timers-floating [aria-expanded="true"]) .cookbook-bar { position: static; }
 @media (max-height: 625px) { body:has(.update-banner, .app-shell > .offline-banner) .cookbook-bar { position: static; } }
 @media (max-height: 700px) { body:has(.timers-floating .timer) .cookbook-bar { position: static; } }
