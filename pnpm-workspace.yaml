@@ -3,5 +3,5 @@ allowBuilds:
   esbuild: true
 
 overrides:
-  # convex pins ws 8.21.0, which has GHSA-37g9-w4hg-h9qr (fixed in 8.23.0). Remove once convex ships a newer ws.
-  ws: ^8.23.0
+  # convex pins ws 8.21.0, which has GHSA-8862-65x6-997w and others (fixed in 8.23.4). Remove once convex ships a newer ws.
+  ws: ^8.23.4
