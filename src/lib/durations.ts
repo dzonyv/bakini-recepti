@@ -35,14 +35,45 @@ const FRACTION = String.raw`\d+${SLASH}\d+`
 // whole, so the "2" of "1/2 sata" never becomes a timer of its own.
 const NUMBER = String.raw`\d+${GAP}+${FRACTION}|\d+${GAP}*[½¼¾]|${FRACTION}|[½¼¾]|\d+(?:[.,]\d+)?`
 
-// "40 minuta", "20-25 min", "1,5 sat", "1/2 sata", plus the spoken "pola sata" and "sat vremena".
-// A range counts to its upper bound: the cook checks early, the timer reminds at the latest.
-// A number never starts right after a digit or after a slash, even one followed by spaces: a
-// fraction the pattern does not read stays plain text instead of timing its denominator.
-const DURATION = new RegExp(
-  String.raw`(?<!\d)(?<![/⁄∕]\s*)(${NUMBER})(?:\s*[-–]\s*(${NUMBER}))?\s*(sekundi|sekunde|sekunda|sekund|sek\.?|minuta|minute|minuti|minut|min\.?|sata|sati|sat|h)(?![\p{L}\d])|\b(pola sata|sat vremena)(?![\p{L}])`,
-  "giu",
-)
+const HOUR = String.raw`(?:sata|sati|sat|h)`
+const MINUTE = String.raw`(?:minuta|minute|minuti|minut|min\.?)`
+const SECOND = String.raw`(?:sekundi|sekunde|sekunda|sekund|sek\.?)`
+
+// The number in front of a later part: "20", "20-30", "1/2".
+const COUNT = String.raw`(?:${NUMBER})(?:${GAP}*[-–]${GAP}*(?:${NUMBER}))?${GAP}*`
+
+// Whole units after the hours: the "min" of "20 min" and of "20min30sek", not of "20 mineralnih".
+const MINUTES_END = String.raw`${MINUTE}(?:${COUNT}${SECOND})?(?![\p{L}\d])`
+const SECONDS_END = String.raw`${SECOND}(?![\p{L}\d])`
+
+// "sat i po", "2 sata ipo". Written apart, "i po" counts only before punctuation, the end of the
+// line or a small word: "1 sat i po potrebi doliti vodu" is one hour.
+const HALF = String.raw`${GAP}+(?:ipo(?!\p{L})|i${GAP}+po(?=${GAP}*(?:$|[\n.,;:!?()–—-])|${GAP}+(?:na|u|pod|dok|da|pa|i|ili|do|uz|sa|bez|od)(?!\p{L})))`
+
+// "40 minuta", "20-25 min", "1,5 sat", "1/2 sata", "2 sata i po". A number never starts right after
+// a digit or after a slash, even one followed by spaces: a fraction the pattern does not read stays
+// plain text instead of timing its denominator. Only minutes or seconds may follow without a space,
+// as in "1h20min".
+const COUNTED = String.raw`(?<!\d)(?<![/⁄∕]\s*)(?<from>${NUMBER})(?:\s*[-–]\s*(?<to>${NUMBER}))?\s*(?<unit>${SECOND}|${MINUTE}|${HOUR})(?!\p{L}|(?=\d)(?!${COUNT}(?:${MINUTES_END}|${SECONDS_END})))(?<half>${HALF})?`
+
+const PHRASE = String.raw`(?<!\p{L})(?<phrase>pola sata|sat vremena)(?!\p{L})`
+
+// "sat" and "minut" without a number count as one, but only in "sat i po" or in front of the rest of
+// a longer duration, as in "sat i 20 minuta": alone they are ordinary words.
+const REST = String.raw`${GAP}+i${GAP}+${COUNT}`
+const SINGLE = String.raw`(?<![\p{L}\p{N}]|\p{N}${GAP}*)(?:(?<one>sat|minut)${HALF}|(?<head>sat(?=${REST}${MINUTES_END})|minut(?=${REST}${SECONDS_END})))`
+
+const DURATION = new RegExp(`${COUNTED}|${PHRASE}|${SINGLE}`, "giu")
+
+// What may stand between the parts of "1 sat i 20 minuta", "2 h 30 min" and "1h20min".
+const JOINED = new RegExp(`^(?:${GAP}+i${GAP}+|${GAP}*)$`, "iu")
+
+// "dva sata i 20 minuta": the hours were not read, so the minutes alone would be a wrong timer.
+// Keyed by the unit of the part that was read.
+const UNREAD_HEAD: Record<number, RegExp> = {
+  60: new RegExp(String.raw`(?<!\p{L})${HOUR}${GAP}+i${GAP}+$`, "iu"),
+  1: new RegExp(String.raw`(?<!\p{L})${MINUTE}${GAP}+i${GAP}+$`, "iu"),
+}
 
 const FRACTIONS: Record<string, number> = { "½": 0.5, "¼": 0.25, "¾": 0.75 }
 
@@ -63,23 +94,68 @@ function parseNumber(value: string) {
 
 const MAX_SECONDS = 24 * 3600
 
+type Duration = {
+  start: number
+  end: number
+  unit: number
+
+  /** NaN when the duration cannot be read; whatever joins it cannot be read either. */
+  seconds: number
+
+  /** "sat" or "minut" without a number, which is a duration only once the rest joins it. */
+  open: boolean
+}
+
+/** Reads one part; a range counts to its upper bound: the timer reminds at the latest. */
+function readDuration(match: RegExpMatchArray): Duration {
+  const { from, to, unit, half, phrase, one, head } = match.groups!
+  const start = match.index!
+  const end = start + match[0].length
+  if (phrase) {
+    // Nothing joins half an hour (unit 0): "pola sata i 10 minuta" stays two timers.
+    const [size, seconds] = phrase.toLowerCase() === "pola sata" ? [0, 1800] : [3600, 3600]
+    return { start, end, unit: size, seconds, open: false }
+  }
+  const size = UNITS[(unit ?? one ?? head).toLowerCase().replace(".", "")]
+  const count = from ? parseNumber(to ?? from) : 1
+  const seconds = Math.round((count + (half || one ? 0.5 : 0)) * size)
+  // A range that falls ("1-1/2 sata" meant as one and a half) is not read at all.
+  const falls = to && parseNumber(to) < parseNumber(from)
+  return { start, end, unit: size, seconds: falls || !Number.isFinite(seconds) ? NaN : seconds, open: Boolean(head) }
+}
+
 /** Splits a step into plain text and durations; durations over a day stay plain text. */
 export function splitDurations(text: string): StepPart[] {
+  const found: Duration[] = []
+  let read = 0
+  for (const match of text.matchAll(DURATION)) {
+    const next = readDuration(match)
+    const between = text.slice(read, next.start)
+    read = next.end
+    if (UNREAD_HEAD[next.unit]?.test(between)) next.seconds = NaN
+    const before = found.at(-1)
+    // "1 sat i 20 minuta": hours and minutes side by side on one line are one duration.
+    if (
+      before &&
+      before.unit === next.unit * 60 &&
+      !(next.seconds >= before.unit) &&
+      JOINED.test(between) &&
+      !text.slice(before.start, next.end).includes("\n")
+    ) {
+      before.end = next.end
+      before.unit = next.unit
+      before.seconds += next.seconds
+      before.open = false
+    } else found.push(next)
+  }
+
   const parts: StepPart[] = []
   let last = 0
-  for (const match of text.matchAll(DURATION)) {
-    const [whole, from, to, unit, phrase] = match
-    // A range that falls ("1-1/2 sata" meant as one and a half) is not read at all.
-    if (to && parseNumber(to) < parseNumber(from)) continue
-    const seconds = phrase
-      ? phrase.toLowerCase() === "pola sata"
-        ? 1800
-        : 3600
-      : Math.round(parseNumber(to ?? from) * UNITS[unit.toLowerCase().replace(".", "")])
-    if (!seconds || seconds > MAX_SECONDS) continue
-    if (match.index > last) parts.push({ text: text.slice(last, match.index) })
-    parts.push({ text: whole, seconds })
-    last = match.index + whole.length
+  for (const { start, end, seconds, open } of found) {
+    if (open || !seconds || seconds > MAX_SECONDS) continue
+    if (start > last) parts.push({ text: text.slice(last, start) })
+    parts.push({ text: text.slice(start, end), seconds })
+    last = end
   }
   if (last < text.length) parts.push({ text: text.slice(last) })
   return parts
