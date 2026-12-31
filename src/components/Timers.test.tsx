@@ -46,6 +46,23 @@ describe("step timers", () => {
   })
 })
 
+describe("joined durations", () => {
+  it("starts one timer for an hour and 20 minutes", async () => {
+    const user = userEvent.setup()
+    render(
+      <TimerProvider>
+        <StepText text="Kuvati sat i 20 minuta." recipeId="r1" title="Pasulj" step={1} />
+      </TimerProvider>,
+    )
+
+    expect(screen.getAllByRole("button")).toHaveLength(1)
+    await user.click(screen.getByRole("button", { name: "Pokreni tajmer: sat i 20 minuta" }))
+
+    expect(screen.getByRole("timer")).toHaveTextContent("1:20:00")
+    expect(screen.getByText("Korak 1 · sat i 20 minuta")).toBeInTheDocument()
+  })
+})
+
 describe("cooking mode", () => {
   it("stays on an existing step when the recipe loses steps", async () => {
     const user = userEvent.setup()

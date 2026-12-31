@@ -64,6 +64,86 @@ describe("splitDurations", () => {
     expect(timers("Krčkati 1-1/2 sata.")).toEqual([])
   })
 
+  it("reads hours and minutes side by side as one duration", () => {
+    expect(timers("Kuvati sat i 20 minuta.")).toEqual([["sat i 20 minuta", 4800]])
+    expect(timers("SAT I 20 MINUTA")).toEqual([["SAT I 20 MINUTA", 4800]])
+    expect(timers("Kuvati 1 sat i 20 minuta.")).toEqual([["1 sat i 20 minuta", 4800]])
+    expect(timers("Peći sat vremena i 20 min")).toEqual([["sat vremena i 20 min", 4800]])
+    expect(timers("Peći 2 h 30 min")).toEqual([["2 h 30 min", 9000]])
+    expect(timers("Peći 1h20min")).toEqual([["1h20min", 4800]])
+    expect(timers("Mutiti minut i 30 sekundi")).toEqual([["minut i 30 sekundi", 90]])
+    expect(timers("Mutiti 2 min 15 sek.")).toEqual([["2 min 15 sek.", 135]])
+    expect(timers("sat i 20 minuta i 30 sekundi")).toEqual([["sat i 20 minuta i 30 sekundi", 4830]])
+    expect(timers("1h20min30sek")).toEqual([["1h20min30sek", 4830]])
+    expect(timers("sat i 20min30sek")).toEqual([["sat i 20min30sek", 4830]])
+  })
+
+  it("counts ranges inside a joined duration to their upper bound", () => {
+    expect(timers("Peći sat i 10-20 minuta")).toEqual([["sat i 10-20 minuta", 4800]])
+    expect(timers("Peći 1-2 sata i 30 minuta")).toEqual([["1-2 sata i 30 minuta", 9000]])
+    expect(timers("Peći 1h20-30min")).toEqual([["1h20-30min", 5400]])
+    expect(timers("Peći 1h20min30-40sek")).toEqual([["1h20min30-40sek", 4840]])
+    expect(timers("Peći 1h30-20min")).toEqual([])
+    expect(timers("Peći sat do sat i 20 minuta")).toEqual([["sat i 20 minuta", 4800]])
+  })
+
+  it("reads an hour and a half in words", () => {
+    expect(timers("Krčkati sat i po.")).toEqual([["sat i po", 5400]])
+    expect(timers("Krčkati sat ipo")).toEqual([["sat ipo", 5400]])
+    expect(timers("Krčkati 2 sata i po na tihoj vatri")).toEqual([["2 sata i po", 9000]])
+    expect(timers("Peći 1 sat i po pod folijom")).toEqual([["1 sat i po", 5400]])
+    expect(timers("Peći 1 sat i po – zatim ohladiti")).toEqual([["1 sat i po", 5400]])
+    expect(timers("Mutiti minut i po")).toEqual([["minut i po", 90]])
+  })
+
+  it("does not take every i po for a half", () => {
+    expect(timers("Kuvati 1 sat i po potrebi doliti vodu")).toEqual([["1 sat", 3600]])
+    expect(timers("Peći 1 sat i po vrhu posuti sir")).toEqual([["1 sat", 3600]])
+    expect(timers("Kuvati sat i po ukusu posoliti")).toEqual([])
+  })
+
+  it("keeps separate durations apart", () => {
+    const hourThenMinutes = [
+      ["1 sat", 3600],
+      ["20 minuta", 1200],
+    ]
+    expect(timers("Peći 1 sat, pa 20 minuta")).toEqual(hourThenMinutes)
+    expect(timers("Peći 1 sat i još 20 minuta")).toEqual(hourThenMinutes)
+    expect(timers("Peći 1 sat i\n20 minuta")).toEqual(hourThenMinutes)
+    expect(timers("20 minuta i 1 sat")).toEqual([...hourThenMinutes].reverse())
+    expect(timers("1 sat i 20\nminuta")).toEqual([
+      ["1 sat", 3600],
+      ["20\nminuta", 1200],
+    ])
+    expect(timers("1 sat i 90 minuta")).toEqual([
+      ["1 sat", 3600],
+      ["90 minuta", 5400],
+    ])
+    expect(timers("pola sata i 10 minuta")).toEqual([
+      ["pola sata", 1800],
+      ["10 minuta", 600],
+    ])
+  })
+
+  it("never times a part of a duration it cannot read", () => {
+    expect(timers("Kuvati dva sata i 20 minuta")).toEqual([])
+    expect(timers("Mutiti dva minuta i 30 sekundi")).toEqual([])
+    expect(timers("1/2/3 sata i 20 minuta")).toEqual([])
+    expect(timers("1/0 sata i 20 minuta")).toEqual([])
+    expect(timers("1 sat i 1/0 minuta")).toEqual([])
+    expect(timers("sat i 20-10 minuta")).toEqual([])
+    expect(timers("24 h 1 min")).toEqual([])
+    expect(timers("dva sata i 1 sat")).toEqual([["1 sat", 3600]])
+  })
+
+  it("takes sat and minut without a number for ordinary words", () => {
+    expect(timers("Pogledaj sat.")).toEqual([])
+    expect(timers("Kuvati sat i dodati 20 g putera")).toEqual([])
+    expect(timers("sat i 20 mineralnih voda")).toEqual([])
+    expect(timers("minut i 30 sektora")).toEqual([])
+    expect(timers("1h20minerala")).toEqual([])
+  })
+
   it("leaves other numbers and words alone", () => {
     expect(timers("Zagrejati rernu na 200 °C i dodati 3 jaja.")).toEqual([])
     expect(timers("Iseći satarom 2 komada.")).toEqual([])
@@ -71,12 +151,16 @@ describe("splitDurations", () => {
   })
 
   it("keeps the whole text in order", () => {
-    const text = "Peći 40 minuta na 200 °C."
-    expect(
-      splitDurations(text)
-        .map((part) => part.text)
-        .join(""),
-    ).toBe(text)
+    for (const text of [
+      "Peći 40 minuta na 200 °C.",
+      "Kuvati Sat  i 20 minuta, pa dva sata i 10 min.\nJoš 1 sat i po.",
+    ]) {
+      expect(
+        splitDurations(text)
+          .map((part) => part.text)
+          .join(""),
+      ).toBe(text)
+    }
   })
 
   it("ignores durations longer than a day", () => {
