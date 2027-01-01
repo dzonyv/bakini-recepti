@@ -77,6 +77,32 @@ describe("splitDurations", () => {
     expect(timers("Krčkati 2-2 sata.")).toEqual([["2-2 sata", 7200]])
   })
 
+  it("reads a range written with any dash", () => {
+    // Hyphen, non-breaking hyphen, figure dash, en dash, minus sign, em dash.
+    for (const dash of ["-", "\u2011", "\u2012", "–", "\u2212", "—"]) {
+      expect(timers(`Peći 20${dash}30 minuta`)).toEqual([[`20${dash}30 minuta`, 1800]])
+      expect(timers(`Peći sat i 10${dash}20 minuta`)).toEqual([[`sat i 10${dash}20 minuta`, 4800]])
+      expect(timers(`Krčkati 0/0${dash}2 sata`)).toEqual([])
+      expect(timers(`Krčkati 1${dash}1/2 sata`)).toEqual([])
+    }
+    expect(timers("Peći 20 \u2212 30 minuta")).toEqual([["20 \u2212 30 minuta", 1800]])
+  })
+
+  it("takes an em dash between spaces for punctuation, not for a range", () => {
+    expect(timers("Rernu zagrejati na 180 — 20 minuta peći")).toEqual([["20 minuta", 1200]])
+  })
+
+  it("never times the end of a range that starts with a broken fraction", () => {
+    expect(timers("Krčkati 1/2/3-4 sata.")).toEqual([])
+    expect(timers("Krčkati 1/2/3—4 sata.")).toEqual([])
+    expect(timers("Krčkati 1 / 2 / 3 - 4 sata.")).toEqual([])
+    expect(timers("Krčkati 1/2/3-4 1/2 sata.")).toEqual([])
+    expect(timers("Krčkati 1/2/3-4 sata i 20 minuta.")).toEqual([])
+    expect(timers("Krčkati 1/2/3-4h20min.")).toEqual([])
+    // A slash after a word is not part of a number.
+    expect(timers("Peći na 180 °C/20-30 minuta")).toEqual([["30 minuta", 1800]])
+  })
+
   it("reads hours and minutes side by side as one duration", () => {
     expect(timers("Kuvati sat i 20 minuta.")).toEqual([["sat i 20 minuta", 4800]])
     expect(timers("SAT I 20 MINUTA")).toEqual([["SAT I 20 MINUTA", 4800]])
@@ -146,6 +172,13 @@ describe("splitDurations", () => {
     expect(timers("1 sat i 1/0 minuta")).toEqual([])
     expect(timers("sat i 20-10 minuta")).toEqual([])
     expect(timers("24 h 1 min")).toEqual([])
+    expect(timers("0/0-2 sata i 20 sekundi")).toEqual([])
+    expect(timers("1 sat i 0/0-20 sekundi")).toEqual([])
+    expect(timers("1 sat i 20 sekundi")).toEqual([
+      ["1 sat", 3600],
+      ["20 sekundi", 20],
+    ])
+    expect(timers("0/0 sata, pa 20 sekundi")).toEqual([["20 sekundi", 20]])
     expect(timers("dva sata i 1 sat")).toEqual([["1 sat", 3600]])
   })
 
