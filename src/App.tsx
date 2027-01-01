@@ -529,6 +529,7 @@ function FamilyApp() {
           onCookbook={() => setScreen({ kind: "cookbook" })}
         />
       </header>
+      {/* On phones the sliding pill in src/index.css finds the current item by its place here. */}
       <nav className="app-nav" aria-label="Glavna navigacija">
         <button type="button" aria-current={navCurrent("list")} onClick={() => setScreen({ kind: "list" })}>
           <Icon name="book" size={24} />

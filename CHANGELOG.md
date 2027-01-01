@@ -7,8 +7,21 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ## [Unreleased]
 
+### Changed
+
+- Na telefonu je donja navigacija sada kapsula koja lebdi iznad sadržaja: stranica se vidi i može da se dodirne oko nje, a obojena pločica klizi do izabrane stavke. Natpisi su ostali, a „Dodaj” je sada u istom redu sa ostalim stavkama. Na računaru se navigacija ne menja.
+
 ### Fixed
 
+- Sa najvećim slovima na manjim telefonima ekran za kuvanje više ne izlazi van ivice: vide se dugme za zatvaranje i „Počni”, „Sledeći” i „Gotovo”. Dugačak naziv recepta tu zauzima najviše dva reda, pa ostaje više mesta za korak.
+- U administraciji duga adresa e-pošte prelazi u novi red, pa dugmad „Odbij” i „Onemogući” ostaju na ekranu. Nazivi kartica se sa velikim slovima više ne preklapaju.
+- U jelovniku su dugmad za broj porcija pune veličine i sa velikim slovima; ranije su bila preuska, a „+” je mogao da bude odsečen.
+- U prozoru za potvrdu, na primer pri brisanju recepta, dugmad su uvek vidljiva, a dugačak tekst se pomera iznad njih, sa senkom na ivici kada ima još da se pročita.
+- Dugme sa vremenom u koraku recepta je više, pa se lakše pogađa prstom i ređe se greškom označi korak umesto da se pokrene tajmer.
+- Na ekranu „Nalog” sa velikim slovima strelice i broj zahteva koji čekaju više ne izlaze iz okvira.
+- Brojač zahteva na čekanju i tekst označenih sastojaka, koraka i kupljenih stavki imaju jači kontrast.
+- Recept bez slike u jelovniku i ostavi ima sličicu prave veličine, na sredini polja. Sastojak bez količine u prikazu za kuvanje poravnat je sa ostalima.
+- Pri učitavanju na telefonu naziv aplikacije više ne skače u stranu.
 - Na telefonu kartica „Niste povezani na internet” više nije zalepljena za sliku recepta: između njih je isti razmak kao na ostalim stranicama.
 - Tajmer više ne prekriva traku „Niste povezani na internet”, a ta traka i „Nova verzija je dostupna” više ne prekrivaju kraj stranice, dugmad za čuvanje recepta ni izbor recepata za porodični kuvar.
 - Tajmer više ne prekriva „Napravi knjižicu” u porodičnom kuvaru ni „Odustani” u formi za recept na računaru.

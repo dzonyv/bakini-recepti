@@ -56,12 +56,15 @@ export default function AppSkeleton() {
             <Icon name="leaf" size={25} />
             <span>BakiniRecepti</span>
           </span>
-          <div className="skeleton skeleton-avatar" />
+          <div className="skeleton skeleton-avatar desktop-only" />
         </header>
         <div className="app-nav">
           <div className="skeleton skeleton-pill" />
           <div className="skeleton skeleton-pill" />
           <div className="skeleton skeleton-pill" />
+          {/* The phone capsule has five places. */}
+          <span className="skeleton skeleton-pill mobile-only" />
+          <span className="skeleton skeleton-pill mobile-only" />
         </div>
         <main className="app-content">
           <div className="welcome skeleton-welcome">
