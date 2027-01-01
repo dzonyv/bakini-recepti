@@ -39,8 +39,20 @@ const HOUR = String.raw`(?:sata|sati|sat|h)`
 const MINUTE = String.raw`(?:minuta|minute|minuti|minut|min\.?)`
 const SECOND = String.raw`(?:sekundi|sekunde|sekunda|sekund|sek\.?)`
 
+// Dashes that make a range only without spaces around them: the other hyphens, the figure dash, the
+// em dash and the minus sign. Between spaces they are punctuation, as in "na 180 — 20 minuta".
+const TIGHT_DASH = String.raw`[\u2010-\u2012—\u2212]`
+
+const RANGE = String.raw`(?:${GAP}*[-–]${GAP}*|${TIGHT_DASH})`
+
 // The number in front of a later part: "20", "20-30", "1/2".
-const COUNT = String.raw`(?:${NUMBER})(?:${GAP}*[-–]${GAP}*(?:${NUMBER}))?${GAP}*`
+const COUNT = String.raw`(?:${NUMBER})(?:${RANGE}(?:${NUMBER}))?${GAP}*`
+
+// The start of a fraction that cannot be read, up to its last slash: "1/2/" in "1/2/3-4 sata", "½/" in
+// "½/3 sata". It is not one when a readable fraction follows ("na 180/200 1/2 sata" is half an hour)
+// or when the line ends after it. The number of slashes is limited to keep matching fast.
+const PIECE_OF_BROKEN = String.raw`(?:(?:\d+${GAP}*)?[½¼¾⅐-⅞]|\d+(?:[.,]\d+)?)`
+const BROKEN = String.raw`(?:\d+${GAP}+)?(?!${FRACTION}${GAP}+(?:${FRACTION}|[½¼¾]))${PIECE_OF_BROKEN}(?:${SLASH}${PIECE_OF_BROKEN}){0,8}${SLASH}(?!(?:${NUMBER})${GAP}*\n)`
 
 // Whole units after the hours: the "min" of "20 min" and of "20min30sek", not of "20 mineralnih".
 const MINUTES_END = String.raw`${MINUTE}(?:${COUNT}${SECOND})?(?![\p{L}\d])`
@@ -52,9 +64,10 @@ const HALF = String.raw`${GAP}+(?:ipo(?!\p{L})|i${GAP}+po(?=${GAP}*(?:$|[\n.,;:!
 
 // "40 minuta", "20-25 min", "1,5 sat", "1/2 sata", "2 sata i po". A number never starts right after
 // a digit or after a slash, even one followed by spaces: a fraction the pattern does not read stays
-// plain text instead of timing its denominator. Only minutes or seconds may follow without a space,
-// as in "1h20min".
-const COUNTED = String.raw`(?<!\d)(?<![/⁄∕]\s*)(?<from>${NUMBER})(?:\s*[-–]\s*(?<to>${NUMBER}))?\s*(?<unit>${SECOND}|${MINUTE}|${HOUR})(?!\p{L}|(?=\d)(?!${COUNT}(?:${MINUTES_END}|${SECONDS_END})))(?<half>${HALF})?`
+// plain text instead of timing its denominator. Such a fraction in front of a duration
+// ("1/2/3-4 sata") is matched with it as unread, tried only after the readable forms, so that no part
+// of it is timed on its own. Only minutes or seconds may follow without a space, as in "1h20min".
+const COUNTED = String.raw`(?<!\d)(?<![/⁄∕]\s*)(?<unread>${BROKEN})??(?<from>${NUMBER})(?:(?:\s*[-–]\s*|${TIGHT_DASH})(?<to>${NUMBER}))?\s*(?<unit>${SECOND}|${MINUTE}|${HOUR})(?!\p{L}|(?=\d)(?!${COUNT}(?:${MINUTES_END}|${SECONDS_END})))(?<half>${HALF})?`
 
 const PHRASE = String.raw`(?<!\p{L})(?<phrase>pola sata|sat vremena)(?!\p{L})`
 
@@ -79,7 +92,7 @@ const FRACTIONS: Record<string, number> = { "½": 0.5, "¼": 0.25, "¾": 0.75 }
 
 const PIECE = new RegExp(String.raw`${FRACTION}|[½¼¾]|\d+(?:[.,]\d+)?`, "gu")
 
-/** "1 1/2" → 1.5, "½" → 0.5, "1,5" → 1.5; a zero denominator gives Infinity, which is too long. */
+/** "1 1/2" → 1.5, "½" → 0.5, "1,5" → 1.5; a zero denominator gives Infinity or NaN ("0/0"). */
 function parseNumber(value: string) {
   let total = 0
   for (const [piece] of value.matchAll(PIECE)) {
@@ -108,7 +121,7 @@ type Duration = {
 
 /** Reads one part; a range counts to its upper bound: the timer reminds at the latest. */
 function readDuration(match: RegExpMatchArray): Duration {
-  const { from, to, unit, half, phrase, one, head } = match.groups!
+  const { unread, from, to, unit, half, phrase, one, head } = match.groups!
   const start = match.index!
   const end = start + match[0].length
   if (phrase) {
@@ -119,9 +132,16 @@ function readDuration(match: RegExpMatchArray): Duration {
   const size = UNITS[(unit ?? one ?? head).toLowerCase().replace(".", "")]
   const count = from ? parseNumber(to ?? from) : 1
   const seconds = Math.round((count + (half || one ? 0.5 : 0)) * size)
-  // A range that falls ("1-1/2 sata" meant as one and a half) is not read at all.
-  const falls = to && parseNumber(to) < parseNumber(from)
-  return { start, end, unit: size, seconds: falls || !Number.isFinite(seconds) ? NaN : seconds, open: Boolean(head) }
+  // A range is read only when its ends are in order: not "1-1/2 sata" meant as one and a half, nor
+  // "0/0-2 sata", whose lower end is NaN and compares false with everything.
+  const unordered = to && !(parseNumber(from) <= parseNumber(to))
+  return {
+    start,
+    end,
+    unit: size,
+    seconds: unread || unordered || !Number.isFinite(seconds) ? NaN : seconds,
+    open: Boolean(head),
+  }
 }
 
 /** Splits a step into plain text and durations; durations over a day stay plain text. */
@@ -134,10 +154,12 @@ export function splitDurations(text: string): StepPart[] {
     read = next.end
     if (UNREAD_HEAD[next.unit]?.test(between)) next.seconds = NaN
     const before = found.at(-1)
-    // "1 sat i 20 minuta": hours and minutes side by side on one line are one duration.
+    // "1 sat i 20 minuta": hours and minutes side by side on one line are one duration. Hours and
+    // seconds stay two timers, unless one of them cannot be read: then neither is.
     if (
       before &&
-      before.unit === next.unit * 60 &&
+      (before.unit === next.unit * 60 ||
+        (before.unit === next.unit * 3600 && Number.isNaN(before.seconds + next.seconds))) &&
       !(next.seconds >= before.unit) &&
       JOINED.test(between) &&
       !text.slice(before.start, next.end).includes("\n")
