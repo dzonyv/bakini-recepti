@@ -87,14 +87,16 @@ export default function ConfirmProvider({ children }: { children: ReactNode }) {
       {pending && (
         <div className="dialog-backdrop" onMouseDown={(event) => event.target === event.currentTarget && answer(false)}>
           <section
-            className="dialog"
+            className="dialog confirm"
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="confirm-title"
             aria-describedby={pending.message ? "confirm-message" : undefined}
           >
-            <h2 id="confirm-title">{pending.title}</h2>
-            {pending.message && <p id="confirm-message">{pending.message}</p>}
+            <div className="dialog-text">
+              <h2 id="confirm-title">{pending.title}</h2>
+              {pending.message && <p id="confirm-message">{pending.message}</p>}
+            </div>
             <div className="dialog-actions">
               <button
                 type="button"
