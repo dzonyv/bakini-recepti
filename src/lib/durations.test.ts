@@ -64,6 +64,19 @@ describe("splitDurations", () => {
     expect(timers("Krčkati 1-1/2 sata.")).toEqual([])
   })
 
+  it("leaves a range as plain text when either end has a zero denominator", () => {
+    expect(timers("Krčkati 0/0-2 sata.")).toEqual([])
+    expect(timers("Krčkati 0 / 0 – 2 sata.")).toEqual([])
+    expect(timers("Krčkati 1 0/0-2 sata.")).toEqual([])
+    expect(timers("Krčkati 1/0-2 sata.")).toEqual([])
+    expect(timers("Krčkati 1-0/0 sata.")).toEqual([])
+    expect(timers("Krčkati 0/0-2 sata i 20 minuta.")).toEqual([])
+    expect(timers("Krčkati sat i 0/0-20 minuta.")).toEqual([])
+    expect(timers("Krčkati 1h0/0-20min.")).toEqual([])
+    expect(timers("Krčkati 1/2-2 sata.")).toEqual([["1/2-2 sata", 7200]])
+    expect(timers("Krčkati 2-2 sata.")).toEqual([["2-2 sata", 7200]])
+  })
+
   it("reads hours and minutes side by side as one duration", () => {
     expect(timers("Kuvati sat i 20 minuta.")).toEqual([["sat i 20 minuta", 4800]])
     expect(timers("SAT I 20 MINUTA")).toEqual([["SAT I 20 MINUTA", 4800]])

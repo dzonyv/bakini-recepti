@@ -79,7 +79,7 @@ const FRACTIONS: Record<string, number> = { "½": 0.5, "¼": 0.25, "¾": 0.75 }
 
 const PIECE = new RegExp(String.raw`${FRACTION}|[½¼¾]|\d+(?:[.,]\d+)?`, "gu")
 
-/** "1 1/2" → 1.5, "½" → 0.5, "1,5" → 1.5; a zero denominator gives Infinity, which is too long. */
+/** "1 1/2" → 1.5, "½" → 0.5, "1,5" → 1.5; a zero denominator gives Infinity or NaN ("0/0"). */
 function parseNumber(value: string) {
   let total = 0
   for (const [piece] of value.matchAll(PIECE)) {
@@ -119,9 +119,16 @@ function readDuration(match: RegExpMatchArray): Duration {
   const size = UNITS[(unit ?? one ?? head).toLowerCase().replace(".", "")]
   const count = from ? parseNumber(to ?? from) : 1
   const seconds = Math.round((count + (half || one ? 0.5 : 0)) * size)
-  // A range that falls ("1-1/2 sata" meant as one and a half) is not read at all.
-  const falls = to && parseNumber(to) < parseNumber(from)
-  return { start, end, unit: size, seconds: falls || !Number.isFinite(seconds) ? NaN : seconds, open: Boolean(head) }
+  // A range is read only when its ends are in order: not "1-1/2 sata" meant as one and a half, nor
+  // "0/0-2 sata", whose lower end is NaN and compares false with everything.
+  const unordered = to && !(parseNumber(from) <= parseNumber(to))
+  return {
+    start,
+    end,
+    unit: size,
+    seconds: unordered || !Number.isFinite(seconds) ? NaN : seconds,
+    open: Boolean(head),
+  }
 }
 
 /** Splits a step into plain text and durations; durations over a day stay plain text. */
