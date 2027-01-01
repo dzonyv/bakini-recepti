@@ -49,9 +49,10 @@ const RANGE = String.raw`(?:${GAP}*[-–]${GAP}*|${TIGHT_DASH})`
 const COUNT = String.raw`(?:${NUMBER})(?:${RANGE}(?:${NUMBER}))?${GAP}*`
 
 // The start of a fraction that cannot be read, up to its last slash: "1/2/" in "1/2/3-4 sata", "½/" in
-// "½/3 sata", "1-2/3/" in "1-2/3/4 sata". The number of slashes is limited to keep matching fast.
+// "½/3 sata". It is not one when a readable fraction follows ("na 180/200 1/2 sata" is half an hour)
+// or when the line ends after it. The number of slashes is limited to keep matching fast.
 const PIECE_OF_BROKEN = String.raw`(?:(?:\d+${GAP}*)?[½¼¾⅐-⅞]|\d+(?:[.,]\d+)?)`
-const BROKEN = String.raw`(?:(?:${NUMBER})${RANGE})?(?:\d+${GAP}+)?${PIECE_OF_BROKEN}(?:${SLASH}${PIECE_OF_BROKEN}){0,8}${SLASH}`
+const BROKEN = String.raw`(?:\d+${GAP}+)?(?!${FRACTION}${GAP}+(?:${FRACTION}|[½¼¾]))${PIECE_OF_BROKEN}(?:${SLASH}${PIECE_OF_BROKEN}){0,8}${SLASH}(?!(?:${NUMBER})${GAP}*\n)`
 
 // Whole units after the hours: the "min" of "20 min" and of "20min30sek", not of "20 mineralnih".
 const MINUTES_END = String.raw`${MINUTE}(?:${COUNT}${SECOND})?(?![\p{L}\d])`
