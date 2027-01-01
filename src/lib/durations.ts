@@ -39,12 +39,19 @@ const HOUR = String.raw`(?:sata|sati|sat|h)`
 const MINUTE = String.raw`(?:minuta|minute|minuti|minut|min\.?)`
 const SECOND = String.raw`(?:sekundi|sekunde|sekunda|sekund|sek\.?)`
 
-// The dash of a range: a hyphen (also non-breaking), a figure or en dash or a minus sign, with or
-// without spaces around it. An em dash counts only without them: "na 180 — 20 minuta" is punctuation.
-const DASH = String.raw`[-\u2011\u2012–\u2212]`
+// Dashes that make a range only without spaces around them: the other hyphens, the figure dash, the
+// em dash and the minus sign. Between spaces they are punctuation, as in "na 180 — 20 minuta".
+const TIGHT_DASH = String.raw`[\u2010-\u2012—\u2212]`
+
+const RANGE = String.raw`(?:${GAP}*[-–]${GAP}*|${TIGHT_DASH})`
 
 // The number in front of a later part: "20", "20-30", "1/2".
-const COUNT = String.raw`(?:${NUMBER})(?:(?:${GAP}*${DASH}${GAP}*|—)(?:${NUMBER}))?${GAP}*`
+const COUNT = String.raw`(?:${NUMBER})(?:${RANGE}(?:${NUMBER}))?${GAP}*`
+
+// The start of a fraction that cannot be read, up to its last slash: "1/2/" in "1/2/3-4 sata", "½/" in
+// "½/3 sata", "1-2/3/" in "1-2/3/4 sata". The number of slashes is limited to keep matching fast.
+const PIECE_OF_BROKEN = String.raw`(?:(?:\d+${GAP}*)?[½¼¾⅐-⅞]|\d+(?:[.,]\d+)?)`
+const BROKEN = String.raw`(?:(?:${NUMBER})${RANGE})?(?:\d+${GAP}+)?${PIECE_OF_BROKEN}(?:${SLASH}${PIECE_OF_BROKEN}){0,8}${SLASH}`
 
 // Whole units after the hours: the "min" of "20 min" and of "20min30sek", not of "20 mineralnih".
 const MINUTES_END = String.raw`${MINUTE}(?:${COUNT}${SECOND})?(?![\p{L}\d])`
@@ -56,10 +63,10 @@ const HALF = String.raw`${GAP}+(?:ipo(?!\p{L})|i${GAP}+po(?=${GAP}*(?:$|[\n.,;:!
 
 // "40 minuta", "20-25 min", "1,5 sat", "1/2 sata", "2 sata i po". A number never starts right after
 // a digit or after a slash, even one followed by spaces: a fraction the pattern does not read stays
-// plain text instead of timing its denominator. The rest of such a fraction ("/3-4 sata" in
-// "1/2/3-4 sata") is matched as unread, so that the end of its range is not timed either.
-// Only minutes or seconds may follow without a space, as in "1h20min".
-const COUNTED = String.raw`(?:(?<unread>(?<=\d${GAP}*)[/⁄∕]${GAP}*)|(?<!\d)(?<![/⁄∕]\s*))(?<from>${NUMBER})(?:(?:\s*${DASH}\s*|—)(?<to>${NUMBER}))?\s*(?<unit>${SECOND}|${MINUTE}|${HOUR})(?!\p{L}|(?=\d)(?!${COUNT}(?:${MINUTES_END}|${SECONDS_END})))(?<half>${HALF})?`
+// plain text instead of timing its denominator. Such a fraction in front of a duration
+// ("1/2/3-4 sata") is matched with it as unread, tried only after the readable forms, so that no part
+// of it is timed on its own. Only minutes or seconds may follow without a space, as in "1h20min".
+const COUNTED = String.raw`(?<!\d)(?<![/⁄∕]\s*)(?<unread>${BROKEN})??(?<from>${NUMBER})(?:(?:\s*[-–]\s*|${TIGHT_DASH})(?<to>${NUMBER}))?\s*(?<unit>${SECOND}|${MINUTE}|${HOUR})(?!\p{L}|(?=\d)(?!${COUNT}(?:${MINUTES_END}|${SECONDS_END})))(?<half>${HALF})?`
 
 const PHRASE = String.raw`(?<!\p{L})(?<phrase>pola sata|sat vremena)(?!\p{L})`
 

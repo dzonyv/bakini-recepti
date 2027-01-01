@@ -34,7 +34,7 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 - U jednostavnom prikazu, bez interneta i na podeljenom receptu trake i tajmeri stoje pri dnu ekrana umesto da lebde iznad praznog mesta.
 - Slika recepta na telefonu počinje odmah ispod zaglavlja, tekst pri učitavanju recepta više nije uz samu ivicu ekrana, a opis recepta je odvojen od dugmeta „Kuvaj korak po korak”.
 - Tajmer iz koraka „Kuvati sat i 20 minuta” sada traje sat i 20 minuta, a ne samo 20 minuta. Sati i minuti napisani zajedno („1 sat i 20 minuta”, „2 h 30 min”, „1h20min”), kao i „sat i po” i „2 sata i po”, računaju se kao jedno trajanje i jedan tajmer. Za „dva sata i 20 minuta”, gde aplikacija ne ume da pročita broj sati, tajmer se više ne nudi umesto da traje samo 20 minuta.
-- Raspon sa neispravnim razlomkom, na primer „0/0-2 sata” ili „1/2/3-4 sata”, više ne nudi tajmer. Raspon napisan dugom crtom ili znakom minus („20—30 minuta”) čita se kao i onaj sa običnom crticom.
+- Raspon sa neispravnim razlomkom, na primer „0/0-2 sata” ili „1/2/3-4 sata”, više ne nudi tajmer. Raspon napisan dugom crtom ili znakom minus bez razmaka („20—30 minuta”) čita se kao i onaj sa običnom crticom.
 
 ### Security
 
