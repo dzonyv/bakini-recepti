@@ -198,6 +198,22 @@ describe("family app", () => {
     expect(within(nav).getByRole("button", { name: "Omiljeni" })).not.toHaveAttribute("aria-current")
   })
 
+  it("keeps the five navigation items in the order the phone capsule's sliding pill expects", () => {
+    results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }
+
+    render(<SignedInApp />)
+
+    // src/index.css moves the pill by position: :nth-child(2) to (5) of the navigation.
+    const nav = screen.getByRole("navigation", { name: "Glavna navigacija" })
+    expect([...nav.children].map((item) => item.getAttribute("aria-label") ?? item.textContent)).toEqual([
+      "Recepti",
+      "Omiljeni",
+      "Dodaj recept",
+      "Kuhinja",
+      "Nalog",
+    ])
+  })
+
   it("shows a Serbian message when a recipe no longer exists", async () => {
     results["users:me"] = { displayName: "Mira", status: "ACTIVE", role: "USER" }
     results["recipes:get:r1"] = new ConvexError({ code: "NOT_FOUND", message: "Recept ne postoji." })

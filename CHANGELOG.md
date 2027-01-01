@@ -7,6 +7,10 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ## [Unreleased]
 
+### Changed
+
+- Na telefonu je donja navigacija sada kapsula koja lebdi iznad sadržaja: stranica se vidi i može da se dodirne oko nje, a obojena pločica klizi do izabrane stavke. Natpisi su ostali, a „Dodaj” je sada u istom redu sa ostalim stavkama. Na računaru se navigacija ne menja.
+
 ### Fixed
 
 - Na telefonu kartica „Niste povezani na internet” više nije zalepljena za sliku recepta: između njih je isti razmak kao na ostalim stranicama.

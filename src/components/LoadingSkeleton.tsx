@@ -62,6 +62,9 @@ export default function AppSkeleton() {
           <div className="skeleton skeleton-pill" />
           <div className="skeleton skeleton-pill" />
           <div className="skeleton skeleton-pill" />
+          {/* The phone capsule has five places. */}
+          <span className="skeleton skeleton-pill mobile-only" />
+          <span className="skeleton skeleton-pill mobile-only" />
         </div>
         <main className="app-content">
           <div className="welcome skeleton-welcome">
