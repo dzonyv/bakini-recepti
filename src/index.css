@@ -260,7 +260,7 @@ input, select, textarea { max-width: 100%; min-width: 0; }
 @media (max-width: 640px) { .skeleton-pill { flex: 1; width: auto; } }
 
 /* Administration */
-.nav-badge { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #e88d67; color: white; font-size: 12px; font-weight: 800; display: inline-grid; place-items: center; }
+.nav-badge { flex: none; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #b4532f; color: white; font-size: 12px; font-weight: 800; display: inline-grid; place-items: center; }
 .admin-catalog { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; }
 .admin-catalog-row { padding: 14px; border: 1px solid #e5e0d8; border-radius: 12px; display: grid; gap: 8px; }
 .admin-catalog-row .actions { margin-top: 4px; }
@@ -363,11 +363,16 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .account-identity .muted { display: block; overflow-wrap: anywhere; }
 .account-avatar.large { width: 84px; height: 84px; flex-shrink: 0; display: grid; place-items: center; font-size: 30px; border-width: 4px; }
 .role-pill { display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 12px; background: #e2efec; color: #2f5952; font-size: 14px; font-weight: 800; }
-.settings-list { display: grid; margin-bottom: 20px; background: #fff; border: 1px solid #eadfd2; border-radius: 20px; overflow: hidden; }
+.settings-list { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); margin-bottom: 20px; background: #fff; border: 1px solid #eadfd2; border-radius: 20px; overflow: hidden; }
 .settings-list button { justify-content: flex-start; gap: 14px; min-height: 64px; padding: 0 16px; border: 0; border-bottom: 1px solid #f1e8dd; border-radius: 0; background: transparent; font-size: 18px; }
 .settings-list button:last-child { border-bottom: 0; }
 .settings-list button > span:not(.nav-badge) { flex: 1; text-align: left; }
 .settings-list button:not(:disabled):hover { background: #fbf4ee; transform: none; }
+/* Large text on a small phone: the counter moves under its label instead of pushing the arrow out. */
+@container (max-width: 290px) {
+  .settings-list button:has(.nav-badge) { flex-wrap: wrap; gap: 4px 10px; padding-block: 10px; }
+  .settings-list .nav-badge { order: 1; margin-left: 32px; }
+}
 /* Floated so the legend sits inside the card like other card titles, not on its border. */
 .text-size legend { float: left; width: 100%; margin-bottom: 12px; padding: 0; font-size: 18px; font-weight: 800; }
 .text-size .segmented { clear: both; }
@@ -440,7 +445,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .ingredient-table li { display: grid; grid-template-columns: minmax(96px, 30%) 1fr; gap: 12px; padding: 13px 0; border-bottom: 1px solid #f1e8dd; font-size: 18px; }
 .ingredient-table li:last-child { border-bottom: 0; }
 .ingredient-table strong { font-weight: 800; }
-.step-cards { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 4px; }
+.step-cards { list-style: none; margin: 0 0 24px; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .step-cards li { display: flex; gap: 14px; border-radius: 18px; font-size: 18px; line-height: 1.6; }
 .step-number { flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; background: #b4532f; color: #fff; display: grid; place-items: center; font-weight: 800; }
 @media (max-width: 600px) {
@@ -516,20 +521,22 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 }
 
 /* Administration: tabs, pending approvals card, member rows, compact catalog rows. */
-.admin-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; margin-bottom: 18px; background: #f1e8dd; border-radius: 16px; }
-.admin-tabs button { border: 0; background: transparent; border-radius: 12px; min-height: 52px; font-size: 17px; color: #5f5750; }
+.admin-tabs { container-type: inline-size; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; margin-bottom: 18px; background: #f1e8dd; border-radius: 16px; }
+.admin-tabs button { gap: 4px; padding-inline: 2px; border: 0; background: transparent; border-radius: 12px; min-height: 52px; font-size: 17px; color: #5f5750; }
+/* The counter needs its room too, so with large text on a small phone the words give way. */
+.admin-tabs:has(.nav-badge) button { font-size: clamp(13px, 5.6cqi, 17px); }
 .admin-tabs button[aria-selected=true] { background: #fff; color: #2b2622; font-weight: 800; box-shadow: 0 2px 6px rgba(43, 38, 34, .12); }
 .admin-tabs button:not(:disabled):hover { transform: none; background: #fffaf5; }
-.admin-users { display: grid; gap: 16px; }
+.admin-users { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .pending-card { padding: 16px; border-radius: 20px; background: #fbede5; }
 .pending-card h2, .member-list h2 { margin: 0 0 8px; font-size: 21px; }
 .member-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid #eadfd2; flex-wrap: wrap; }
 .pending-card .member-row { border-top-color: #efcdbb; }
 .member-row.is-disabled { opacity: .7; }
 .member-row .account-avatar { flex-shrink: 0; }
-.member-text { flex: 1; min-width: 160px; display: grid; }
+.member-text { flex: 1; min-width: min(160px, 100%); display: grid; grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
 .member-text strong { font-size: 18px; }
-.member-email { font-size: 14px; overflow-wrap: anywhere; }
+.member-email { font-size: 14px; }
 .member-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .catalog-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; padding: 4px 0; border-bottom: 1px solid #f1e8dd; font-size: 18px; }
 .catalog-row:last-child { border-bottom: 0; }
@@ -560,6 +567,7 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 .suggestion-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .suggestion { display: flex; flex-direction: column; overflow: hidden; background: #fff; border: 1px solid #eadfd2; border-radius: 20px; box-shadow: 0 2px 10px rgba(43, 38, 34, .06); }
 .suggestion-image { display: block; width: 100%; height: 170px; object-fit: cover; }
+.suggestion-image.image-fallback { display: grid; }
 .suggestion-body { display: grid; gap: 8px; padding: 14px 16px 16px; flex: 1; align-content: start; }
 .suggestion-body h3 { margin: 0; font-size: 20px; }
 .suggestion-body p { margin: 0; }
@@ -657,10 +665,11 @@ input, select, textarea { min-height: 52px; font-size: 17px; border-color: #d9cc
 
 /* The app's own confirmation dialog (replaces window.confirm). */
 .dialog-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(34, 27, 23, .55); }
-.dialog { width: min(440px, 100%); padding: 22px; border-radius: 22px; background: #fff; box-shadow: 0 20px 48px rgba(34, 27, 23, .3); }
+.dialog { width: min(440px, 100%); max-height: calc(100dvh / var(--text-zoom, 1) - 32px); overflow-y: auto; padding: 22px; border-radius: 22px; background: #fff; box-shadow: 0 20px 48px rgba(34, 27, 23, .3); }
 .dialog h2 { margin: 0 0 8px; font-size: 22px; line-height: 1.3; }
 .dialog p { margin: 0 0 4px; font-size: 17px; color: #5f5750; }
-.dialog-actions { display: grid; gap: 10px; margin-top: 18px; }
+/* A long question scrolls; the answers stay in view. */
+.dialog-actions { position: sticky; bottom: 0; display: grid; gap: 10px; margin-top: 8px; padding-top: 10px; background: #fff; }
 .dialog-actions button { min-height: 56px; font-size: 18px; }
 .danger-solid { background: #a52525; border-color: #a52525; color: #fff; }
 .danger-solid:not(:disabled):hover { background: #8a1f1f; border-color: #8a1f1f; color: #fff; }
@@ -772,22 +781,24 @@ body:has(.update-banner) .app-content, body:has(.app-shell > .offline-banner) .a
 .servings-note .link-button { display: inline; min-height: 0; padding: 0; font-size: inherit; }
 .ingredient-table li { display: block; padding: 0; }
 /* The amount column is as wide as a usual amount ("1,5 kašičica"), not a share of the page. */
-.ingredient-table label { display: grid; grid-template-columns: 26px min(30%, 8.5em) 1fr; align-items: center; gap: 12px; margin: 0; padding: 13px 0; font-weight: 400; cursor: pointer; }
+.ingredient-table label { display: grid; grid-template-columns: 26px min(30%, 8.5em) minmax(0, 1fr); overflow-wrap: anywhere; align-items: center; gap: 12px; margin: 0; padding: 13px 0; font-weight: 400; cursor: pointer; }
 .ingredient-table input { width: 24px; height: 24px; min-height: 0; margin: 0; padding: 0; accent-color: #5b8c85; }
-.ingredient-table .is-ticked strong, .ingredient-table .is-ticked label > span { color: #8a817a; text-decoration: line-through; }
+.ingredient-table .is-ticked strong, .ingredient-table .is-ticked label > span { color: #736a63; text-decoration: line-through; }
 .step-cards li { display: block; padding: 0; }
 /* Pulled out by its padding so the text lines up with the heading; the ticked background still has room. */
 .step-cards label { display: flex; flex-direction: row; gap: 14px; margin: 0 -12px; padding: 12px; font-weight: 400; cursor: pointer; border-radius: 18px; }
 .step-cards label:has(input:focus-visible) { outline: 3px solid #5b8c85; outline-offset: 3px; }
 .step-cards .is-ticked { background: #f6f3ef; }
 .step-cards .is-ticked .step-number { background: #5b8c85; }
-.step-cards .is-ticked .pre-wrap { color: #8a817a; }
+.step-cards .is-ticked .pre-wrap { color: #736a63; }
+.step-cards label > .pre-wrap { min-width: 0; }
 .tick-hint { margin: 0 0 4px; font-size: 15px; }
 
 /* Cooking mode: one step at a time in large text, over the whole screen. */
-.cooking { position: fixed; inset: 0; z-index: 70; display: grid; grid-template-rows: auto auto 1fr; grid-auto-rows: auto; background: #fdf8f3; padding: max(12px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom)); }
+.cooking { container-type: inline-size; position: fixed; inset: 0; z-index: 70; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr; grid-auto-rows: auto; background: #fdf8f3; padding: max(12px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom)); }
 .cooking-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 760px; width: 100%; margin: 0 auto; }
-.cooking-header p { margin: 0; font-family: 'Lora Variable', serif; font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+/* At most two lines, so a long name leaves the screen to the step. */
+.cooking-header p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin: 0; font-family: 'Lora Variable', serif; font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
 .cooking-close { flex: none; width: 52px; min-height: 52px; padding: 0; border-radius: 50%; }
 .cooking-progress { height: 6px; max-width: 760px; width: 100%; margin: 12px auto 0; border-radius: 3px; background: #eadfd2; overflow: hidden; }
 .cooking-progress span { display: block; height: 100%; background: #5b8c85; transition: width .2s ease; }
@@ -795,10 +806,18 @@ body:has(.update-banner) .app-content, body:has(.app-shell > .offline-banner) .a
 .cooking-page h2 { margin: 0 0 16px; color: #9a4527; font-size: 22px; }
 .cooking-step { margin: 0; font-size: clamp(24px, 6vw, 34px); line-height: 1.45; }
 .cooking-ingredients { list-style: none; margin: 0; padding: 0; font-size: 21px; }
-.cooking-ingredients li { display: grid; grid-template-columns: min(32%, 8.5em) 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid #eadfd2; }
+.cooking-ingredients li { display: grid; grid-template-columns: min(32%, 8.5em) minmax(0, 1fr); gap: 12px; padding: 12px 0; border-bottom: 1px solid #eadfd2; overflow-wrap: anywhere; }
+/* An ingredient without an amount still lines up with the other names. */
+.cooking-ingredients li > span { grid-column: 2; }
 .cooking-ingredients li:last-child { border-bottom: 0; }
 .cooking-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 12px; max-width: 760px; width: 100%; margin: 0 auto; }
 .cooking-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 64px; font-size: 20px; border-radius: 16px; }
+/* Large text on a small phone: the words matter more than the arrows. */
+@container (max-width: 310px) {
+  .cooking-actions { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .cooking-actions button { padding-inline: 8px; }
+  .cooking-actions svg { display: none; }
+}
 @media (prefers-reduced-motion: reduce) { .cooking-progress span { transition: none; } }
 
 /* Recipe form: suggestions right under the search field; administration counter clear of the first row. */
@@ -819,7 +838,9 @@ body:has(.update-banner) .app-content, body:has(.app-shell > .offline-banner) .a
 .recipe-photo > span.new-badge { position: absolute; left: 10px; bottom: 12px; padding: 4px 10px; border-radius: 20px; background: #b4532f; color: #fff; font-size: 13px; font-weight: 800; }
 
 /* Timers: durations in steps are buttons; running timers float above the bottom navigation. */
-.duration { display: inline-flex; align-items: center; gap: 4px; min-height: 0; padding: 1px 8px; margin: 0 1px; border: 1.5px solid transparent; border-radius: 10px; background: #dcebe7; color: #2f5952; font: inherit; font-weight: 800; line-height: 1.4; vertical-align: baseline; }
+.duration { position: relative; max-width: 100%; display: inline-flex; align-items: center; gap: 4px; min-height: 0; padding: 1px 8px; margin: 0 1px; border: 1.5px solid transparent; border-radius: 10px; background: #dcebe7; color: #2f5952; font: inherit; font-weight: 800; line-height: 1.4; vertical-align: baseline; }
+/* The pill is one line high; a near miss would tick the step instead of starting the timer. */
+.duration::after { content: ''; position: absolute; inset: -8px 0; }
 .duration:not(:disabled):hover { background: #c9e0da; }
 .duration.is-running { background: #2f5952; border-color: #2f5952; color: #fff; }
 .duration.is-running:not(:disabled):hover { background: #26493f; }
@@ -925,9 +946,9 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: calc(var(--floa
 .shopping-items li:last-child { border-bottom: 0; }
 .shopping-items label { flex: 1; min-width: 0; display: flex; flex-direction: row; align-items: center; gap: 14px; margin: 0; padding: 12px 0; font-weight: 400; font-size: 18px; cursor: pointer; }
 .shopping-items input { flex: none; width: 26px; height: 26px; min-height: 0; margin: 0; padding: 0; accent-color: #5b8c85; }
-.shopping-text { display: flex; flex-direction: column; min-width: 0; }
+.shopping-text { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .shopping-text .muted { font-size: 14px; }
-.shopping-items .is-ticked .shopping-text > span:first-child { color: #8a817a; text-decoration: line-through; }
+.shopping-items .is-ticked .shopping-text > span:first-child { color: #736a63; text-decoration: line-through; }
 .clear-bought { display: block; margin: 14px auto 0; }
 
 .week-nav { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; margin-bottom: 14px; }
@@ -942,12 +963,13 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: calc(var(--floa
 .menu-days h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 17px; }
 .today-pill { padding: 2px 10px; border-radius: 12px; background: #e2efec; color: #2f5952; font-size: 13px; font-weight: 800; }
 .menu-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 6px; }
-/* Under the title, lined up with it past the photo. */
-.menu-servings { grid-column: 1 / -1; padding: 0 0 6px 70px; }
+/* Under the title, lined up with it past the photo; moves left when its 204px would not fit. */
+.menu-servings { grid-column: 1 / -1; padding: 0 0 6px clamp(0px, 100% - 204px, 70px); }
 .menu-recipe, .picker-results button { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding: 6px; border: 0; border-radius: 12px; background: transparent; text-align: left; font-size: 17px; font-weight: 700; }
 .menu-recipe:not(:disabled):hover, .picker-results button:not(:disabled):hover { background: #fbf4ee; transform: none; }
 .menu-recipe span, .picker-results span { overflow-wrap: anywhere; }
 .menu-thumb { flex: none; width: 52px; height: 52px; border-radius: 10px; object-fit: cover; overflow: hidden; }
+.menu-thumb.image-fallback svg { width: 28px; height: 28px; }
 .menu-add { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 4px; padding: 0 12px; border: 1.5px dashed #d9ccbd; border-radius: 12px; background: transparent; color: #9a4527; font-weight: 700; }
 .menu-to-shopping { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; margin-top: 16px; }
 
@@ -1172,6 +1194,9 @@ body:has(.timers-floating .timer) .app-content { padding-bottom: calc(var(--floa
   .list-greeting-actions { flex: 1 1 100%; flex-wrap: nowrap; justify-content: stretch; }
   .list-greeting-actions > button { flex: 1 1 0; min-width: 0; padding: 0 10px; }
 }
+@media (max-width: 360px) {
+  .list-greeting-actions > button { gap: 6px; padding: 0 4px; }
+}
 .cookbook-page > h1, .cookbook-tools h1 { display: flex; align-items: center; gap: 10px; }
 .cookbook-page > h1 svg, .cookbook-tools h1 svg { color: #5b8c85; }
 .cookbook-lead { margin: 0 0 6px; color: #4f4842; font-size: 17px; }
@@ -1240,7 +1265,7 @@ body:has(.timers-floating [aria-expanded="true"]) .cookbook-bar { position: stat
 .booklet-owner { margin: 0 0 4mm; color: #6b6b6b; font-size: 10.5pt; }
 .booklet-origin { margin: 0 0 1mm; font-size: 12pt; font-style: italic; color: #995133; overflow-wrap: anywhere; }
 .booklet-photo { display: block; width: 100%; height: 80mm; margin-bottom: 4mm; object-fit: cover; border-radius: 3mm; }
-@media (max-width: 600px) { .booklet-photo { height: 52vw; } }
+@media (max-width: 600px) { .booklet-photo { height: 52vw; } .booklet-stats { flex-wrap: wrap; } }
 .booklet-stats { display: flex; gap: 3mm; margin: 0 0 4mm; padding: 0; }
 .booklet-stats div { flex: 1; padding: 2mm 3mm; border-radius: 2.5mm; background: #fdf3ec; text-align: center; }
 .booklet-stats dt { font-size: 8.5pt; letter-spacing: 1pt; text-transform: uppercase; color: #6b6b6b; }

@@ -56,7 +56,7 @@ export default function AppSkeleton() {
             <Icon name="leaf" size={25} />
             <span>BakiniRecepti</span>
           </span>
-          <div className="skeleton skeleton-avatar" />
+          <div className="skeleton skeleton-avatar desktop-only" />
         </header>
         <div className="app-nav">
           <div className="skeleton skeleton-pill" />

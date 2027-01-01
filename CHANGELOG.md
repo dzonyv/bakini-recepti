@@ -13,6 +13,15 @@ Sve značajne promene biće dokumentovane u ovom fajlu. Format prati
 
 ### Fixed
 
+- Sa najvećim slovima na manjim telefonima ekran za kuvanje više ne izlazi van ivice: vide se dugme za zatvaranje i „Počni”, „Sledeći” i „Gotovo”. Dugačak naziv recepta tu zauzima najviše dva reda, pa ostaje više mesta za korak.
+- U administraciji duga adresa e-pošte prelazi u novi red, pa dugmad „Odbij” i „Onemogući” ostaju na ekranu. Nazivi kartica se sa velikim slovima više ne preklapaju.
+- U jelovniku su dugmad za broj porcija pune veličine i sa velikim slovima; ranije su bila preuska, a „+” je mogao da bude odsečen.
+- U prozoru za potvrdu, na primer pri brisanju recepta, dugmad su uvek vidljiva, a dugačak tekst se pomera iznad njih.
+- Vreme u koraku recepta lakše se pogađa prstom: promašaj za koji piksel više ne označava korak umesto da pokrene tajmer.
+- Na ekranu „Nalog” sa velikim slovima strelice i broj zahteva koji čekaju više ne izlaze iz okvira.
+- Brojač zahteva na čekanju i tekst označenih sastojaka, koraka i kupljenih stavki imaju jači kontrast.
+- Recept bez slike u jelovniku i ostavi ima sličicu prave veličine, na sredini polja. Sastojak bez količine u prikazu za kuvanje poravnat je sa ostalima.
+- Pri učitavanju na telefonu naziv aplikacije više ne skače u stranu.
 - Na telefonu kartica „Niste povezani na internet” više nije zalepljena za sliku recepta: između njih je isti razmak kao na ostalim stranicama.
 - Tajmer više ne prekriva traku „Niste povezani na internet”, a ta traka i „Nova verzija je dostupna” više ne prekrivaju kraj stranice, dugmad za čuvanje recepta ni izbor recepata za porodični kuvar.
 - Tajmer više ne prekriva „Napravi knjižicu” u porodičnom kuvaru ni „Odustani” u formi za recept na računaru.
